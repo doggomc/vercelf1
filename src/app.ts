@@ -493,7 +493,8 @@ interface StreamSource {
 /* Minimum vertical resolution we will ever put on screen. */
 const MIN_QUALITY = 720;
 
-const EMBDLOL_EMBED = 'https://embdlol.st/embed/';
+const EMBDLOL_EMBED = 'https://realembeds.xyz/embed/';
+const EMBDLOL_LEGACY_EMBED = 'https://embdlol.st/embed/';
 
 /* ═══ Provider catalogues ═══
    embdlol ids rotate and cdnlivetv publishes status, so both come from the lazy catalogue chunk. */
@@ -1047,14 +1048,14 @@ const selectedQuality = new Map<string, 'HD' | 'SD'>();
 function linkPool(index: number): string[] {
   const source = sources[index];
   if (!source || !sourceEnabled(source)) return [];
-  if (source.sdUrl && selectedQuality.get(source.id) === 'SD') return [source.sdUrl];
+  if (source.sdUrl && selectedQuality.get(source.id) === 'SD') return source.autoProvider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(source.sdUrl) ? [source.sdUrl, source.sdUrl.replace('https://realembeds.xyz/', 'https://embdlol.st/')] : [source.sdUrl];
   /* A pasted link is the feed; the catalogue below must not overwrite it. */
   const custom = source.links[0]?.provider === 'custom';
   source.custom = custom;
   const pasted = source.links.find((l) => l.provider === 'custom' && l.url);
   if (pasted) {
     // RacingLap's published backups are additional direct players for this same feed.
-    if (source.managedAuto && source.autoProvider === 'weelo') return source.links.map(link => customLink(link.url || '')).filter(Boolean);
+    if (source.managedAuto && ['weelo','embdlol'].includes(source.autoProvider || '')) return source.links.map(link => customLink(link.url || '')).filter(Boolean);
     const url = customLink(pasted.url!);
     return url ? [url] : [];
   }
@@ -1091,7 +1092,7 @@ function linkPool(index: number): string[] {
     links = id
       ? [source.stripped
           ? { provider: 'embdlol-stripped', quality: 0, url: embdlolStrippedEmbedUrl(id) }
-          : { provider: 'embdlol', quality: 0, url: EMBDLOL_EMBED + id }]
+          : { provider: 'embdlol', quality: 0, url: EMBDLOL_EMBED + id }, ...(!source.stripped ? [{provider:'embdlol', quality:0, url:EMBDLOL_LEGACY_EMBED + id}] : [])]
       : [];
   }
 
@@ -2547,7 +2548,7 @@ async function refreshAutoStreams() {
     autoWindowState = window.active ? 'active' : window.reason === 'schedule-unavailable' ? 'unavailable' : 'closed';
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
         if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|cdnlive|wikisport)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {

@@ -52,8 +52,9 @@ export interface Catalogues {
 import { canonicalSessionSlug } from './session-guard';
 export { staleSession, canonicalSessionSlug } from './session-guard';
 
-export const EMBDLOL_STRUCT = 'https://api.embdlol.st/struct';
-export const EMBDLOL_EMBED = 'https://embdlol.st/embed/';
+export const EMBDLOL_STRUCT = 'https://api.realembeds.xyz/struct';
+const EMBDLOL_FALLBACK_STRUCT = 'https://api.embdlol.st/struct';
+export const EMBDLOL_EMBED = 'https://realembeds.xyz/embed/';
 /* embdlol renames its F1 channels for every race — f1frisky, f1mexicosatsky, … — so a channel is
    matched by the feed it carries, not by its full name. */
 /* Longest first: 'fullhd1' must win over 'de', 'italian' over 'ita'. 'uhd' is matched but never
@@ -141,24 +142,20 @@ function channelsOf(json: unknown): Record<string, unknown>[] {
 
 async function fetchEmbdlol(deps: CatalogueDeps): Promise<Record<string, string>> {
   const next: Record<string, string> = {};
-  try {
-    const response = await deps.fetchWithTimeout(EMBDLOL_STRUCT, { cache: 'no-store', headers: { Accept: 'application/json' } }, 5000);
-    if (response.ok) {
+  for (const url of [EMBDLOL_STRUCT, EMBDLOL_FALLBACK_STRUCT]) {
+    try {
+      const response = await deps.fetchWithTimeout(url, { cache: 'no-store', headers: { Accept: 'application/json' } }, 5000);
+      if (!response.ok) continue;
       const json = await response.json();
       for (const channel of channelsOf(json)) {
-        /* Keyed by feed, not by the published name: the name changes every race weekend and only the
-           feed is stable. Allowlist, not a blocklist — the 4K channel is resolved server-side and must
-           never be named or id'd in a public bundle. */
         const key = feedKey(channel?.channelname);
         if (key && key !== 'uhd' && channel?.id) next[key] = String(channel.id);
       }
       if (next.sky && !next.fullhd1) next.fullhd1 = next.sky;
       if (next.apple && !next.fullhd3) next.fullhd3 = next.apple;
-    }
-  } catch (_) {
-    /* Fall through to f1admin relay if api.embdlol.st is blocked or slow on the visitor's network. */
+      if (Object.keys(next).length) return next;
+    } catch (_) { /* Try the older domain, then the backend relay. */ }
   }
-  if (Object.keys(next).length) return next;
 
   const relay = await deps.fetchWithTimeout(`${deps.backend}${EMBDLOL_RELAY}`, {
     cache: 'default',

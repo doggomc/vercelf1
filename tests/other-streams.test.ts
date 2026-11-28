@@ -325,7 +325,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       '33333333-4444-5555-6666-777777777777',
     ]);
     expect(parsed[0]?.embedUrl).toBe(
-      'https://embdlol.st/embed/22222222-3333-4444-5555-666666666666',
+      'https://realembeds.xyz/embed/22222222-3333-4444-5555-666666666666',
     );
     expect(parsed[0]?.fallbackUrl).toBe(
       'https://embdlol.st/embed/22222222-3333-4444-5555-666666666666',

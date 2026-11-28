@@ -10,6 +10,7 @@ describe('published SD variants', () => {
   });
   it('only accepts validated EMB embeds', () => {
     expect(validSdUrl('embdlol','https://embdlol.st/embed/hd','https://embdlol.st/embed/sd')).toBe('https://embdlol.st/embed/sd');
+    expect(validSdUrl('embdlol','https://realembeds.xyz/embed/hd','https://realembeds.xyz/embed/sd')).toBe('https://realembeds.xyz/embed/sd');
     expect(validSdUrl('embdlol','https://embdlol.st/embed/hd','https://evil.test/embed/sd')).toBe('');
     expect(validSdUrl('embdlol','https://embdlol.st/embed/hd','https://embdlol.st/embed/sd?x=1')).toBe('');
   });

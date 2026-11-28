@@ -69,7 +69,7 @@ export function applySourceConfig(payload: any, host: {
     eventStart: item.provider === 'weelo' && Number.isFinite(item.eventStart) ? item.eventStart : undefined,
     weelo: item.provider === 'weelo' ? new URL(item.url).searchParams.get('stream') || undefined : undefined,
     special: ['weelo','embdlol'].includes(item.provider) && /^(?:f1)?driver[\s_-]*tracker$/i.test(item.label) ? 'feed' : ['onboard', 'data', 'feed'].includes(item.special) ? item.special : undefined,
-    links: [{ provider: 'custom', quality: 0, url: item.url }, ...(item.provider === 'weelo' && Array.isArray(item.backups) ? item.backups.filter((url: unknown) => isRacingLapBackup(url)).slice(0,5).map((url: string) => ({ provider: 'custom', quality: 0, url })) : [])]
+    links: [{ provider: 'custom', quality: 0, url: item.url }, ...(item.provider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(item.url) ? [{provider:'custom', quality:0, url:item.url.replace('https://realembeds.xyz/', 'https://embdlol.st/')}] : []), ...(item.provider === 'weelo' && Array.isArray(item.backups) ? item.backups.filter((url: unknown) => isRacingLapBackup(url)).slice(0,5).map((url: string) => ({ provider: 'custom', quality: 0, url })) : [])]
     };
     // Keep the direct StreamFree player unsandboxed, without marking it stripped.
     // Keep the original ID so Race Control ordering and disabled settings still apply.

@@ -14,7 +14,9 @@ describe('relay controls', () => {
   });
   it('uses direct providers for every Other Streams player and old private-cockpit links', () => {
     const rows = [buildEmbdlolUrls('abc123'), buildWeeloUrls('abc123'), buildPpvUrls('nfl-network'), buildStreamfreeUrls('soccer/abc123')];
-    for (const row of rows) { expect(row).not.toBeNull(); expect(row?.embedUrl).toBe(row?.fallbackUrl); expect(isStreamRelayUrl(row?.embedUrl)).toBe(false); }
+    for (const row of rows) { expect(row).not.toBeNull(); expect(isStreamRelayUrl(row?.embedUrl)).toBe(false); expect(isStreamRelayUrl(row?.fallbackUrl)).toBe(false); }
+    expect(rows[0]?.embedUrl).toBe('https://realembeds.xyz/embed/abc123');
+    expect(rows[0]?.fallbackUrl).toBe('https://embdlol.st/embed/abc123');
     for (const query of ['?s=1&id=abc123','?s=2&id=nfl-network','?s=3&id=abc123','?s=4&id=soccer%2Fabc123']) {
       const row = parsePrivateCockpitParams(query); expect(row).not.toBeNull(); expect(isStreamRelayUrl(row?.embedUrl)).toBe(false);
     }

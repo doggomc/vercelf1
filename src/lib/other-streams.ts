@@ -42,7 +42,8 @@ export interface OtherStreamsResult {
 }
 
 const DEFAULT_BACKEND = BACKEND_API;
-const EMBDLOL_STRUCT_URL = 'https://api.embdlol.st/struct';
+const EMBDLOL_STRUCT_URL = 'https://api.realembeds.xyz/struct';
+const EMBDLOL_FALLBACK_STRUCT_URL = 'https://api.embdlol.st/struct';
 const MATCHORA_URL = 'https://matchora.to/api/v1/schedule?watchable=1';
 const ESPORTEX_URL = 'https://api.esportex.site/api/streams';
 const LIVE24_URL = 'https://ntv.cx/api/get-matches?server=falcon&type=both';
@@ -196,8 +197,8 @@ export function buildEmbdlolUrls(rawId: string, backend = DEFAULT_BACKEND): { em
   const match = clean.match(/\/embed\/([A-Za-z0-9_-]{4,80})(?:[/?#]|$)/i);
   const id = match ? match[1] : clean;
   if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return null;
-  const direct = `https://embdlol.st/embed/${encodeURIComponent(id)}`;
-  return { embedUrl: direct, fallbackUrl: direct };
+  const direct = `https://realembeds.xyz/embed/${encodeURIComponent(id)}`;
+  return { embedUrl: direct, fallbackUrl: `https://embdlol.st/embed/${encodeURIComponent(id)}` };
 }
 
 export function buildWeeloUrls(rawStreamId: string, backend = DEFAULT_BACKEND): { embedUrl: string; fallbackUrl: string } | null {
@@ -778,7 +779,7 @@ export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: 
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
     const allowed = (['ehgembxe.cfd', 'shoewiki.click'].includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
-      (url.hostname === 'embdlol.st' && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
+      (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
     if (!allowed || isFormula1Text(url.pathname)) return null;
     const embedUrl = `https://bintv-sources.pages.dev/?id=${encodeURIComponent(encoded)}`;
     return { embedUrl, fallbackUrl: embedUrl };
@@ -1232,7 +1233,13 @@ export async function fetchAllOtherStreams(options: {
     }
   };
   const [embRes, ppvRes, weeloRes, streamfreeRes, timstreamsRes, zliveRes, auraRes, bintvRes, ntvRes, matchoraRes, live24Res, esportexRes] = await Promise.allSettled([
-    fetchJsonWithTimeout(EMBDLOL_STRUCT_URL, {}, 8500, fetchImpl),
+    (async () => {
+      let primary: any;
+      try { primary = await fetchJsonWithTimeout(EMBDLOL_STRUCT_URL, {}, 8500, fetchImpl); if (Array.isArray(primary?.channels) && primary.channels.length) return primary; } catch (_) { /* try old domain */ }
+      try { const fallback: any = await fetchJsonWithTimeout(EMBDLOL_FALLBACK_STRUCT_URL, {}, 8500, fetchImpl); if (Array.isArray(fallback?.channels)) return fallback; } catch (_) { /* preserve valid empty primary */ }
+      if (Array.isArray(primary?.channels)) return primary;
+      throw new Error('EMB catalogue unavailable');
+    })(),
     fetchJsonWithTimeout(PPV_STREAMS_URL, {}, 8500, fetchImpl),
     options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(),
     fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh),
