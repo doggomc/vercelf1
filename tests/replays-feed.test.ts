@@ -25,6 +25,12 @@ describe('replays feed', () => {
     expect(qatar.sessions.map(s => s.key)).toEqual(expect.arrayContaining(['fp1', 'fp2']));
     expect(qatar.sessions.filter(s => ['fp1','fp2'].includes(s.key)).every(s => s.replay.sources.some(p => p.url.startsWith('https://ok.ru/videoembed/')))).toBe(true);
     const merged = mergeRacingLap([qatar], archive.racinglap)[0];
+    const qualifying = merged.sessions.find(s => s.key === 'qualifying')!;
+    expect(qualifying.replay.sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
+    expect(qualifying.replay.sources.map(s => s.url)).toEqual(['https://weellz.live/replay?id=qCeEK5gEL1j', 'https://weellz.live/replay?id=qCeEK5gEL1j-f1tv']);
+    const fp3 = merged.sessions.find(s => s.key === 'fp3')!;
+    expect(fp3.replay.sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
+    expect(fp3.replay.sources.map(s => s.url)).toEqual(['https://weellz.live/replay?id=rjczS3llXCT', 'https://weellz.live/replay?id=rjczS3llXCT-f1tv']);
     for (const key of ['fp1', 'fp2']) {
       const sources = merged.sessions.find(s => s.key === key)!.replay.sources;
       expect(sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV', 'OK.ru 1080p']);
