@@ -14,7 +14,7 @@ type SourceLike = {
 const MAIN_PROVIDERS = new Set(['strmfree', 'weelo', 'weelo-stripped', 'embdlol', 'embdlol-stripped', 'ppv', 'ppv-stripped', 'taifood']);
 
 export function sourceTier(source: SourceLike): SourceTier {
-  if (source.managedAuto) return source.autoProvider === 'cdnlive' || source.autoProvider === 'wikisport' ? 'backup' : 'main';
+  if (source.managedAuto) return ['cdnlive','wikisport','westream','hakunamatata','ehgembxe'].includes(source.autoProvider || '') ? 'backup' : 'main';
   if (source.managedCustom || source.id.startsWith('custom-')) return 'custom';
   if (source.id === 'sky-uk' || source.id.startsWith('emb-') || source.id.startsWith('weelo-')) return 'main';
   const links = source.base?.links || source.links || [];

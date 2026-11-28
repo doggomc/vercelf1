@@ -37,7 +37,7 @@ export function applySourceConfig(payload: any, host: {
   render: () => void;
   reload: () => void;
 }) {
-  const signature = JSON.stringify({ disabled: payload?.disabled || [], overrides: payload?.overrides || {}, custom: payload?.custom || [], order: payload?.order || [], autoStreams: payload?.autoStreams === true, relaysDisabled: payload?.relaysDisabled === true, autoEntries: payload?.autoEntries || [] });
+  const signature = JSON.stringify({ disabled: payload?.disabled || [], autoDisabled: payload?.autoDisabled || [], overrides: payload?.overrides || {}, custom: payload?.custom || [], order: payload?.order || [], autoStreams: payload?.autoStreams === true, relaysDisabled: payload?.relaysDisabled === true, autoEntries: payload?.autoEntries || [] });
   if (signature === previousSignature) return;
   previousSignature = signature;
   const previous = host.sources[host.current()];
@@ -63,13 +63,13 @@ export function applySourceConfig(payload: any, host: {
   const automatic: StreamSource[] = payload?.autoStreams && Array.isArray(payload?.autoEntries) ? payload.autoEntries.flatMap((item: any) => {
     const original: StreamSource = {
     id: item.id, label: item.label, lang: item.tab === 'other' ? 'other' : 'en',
-    managedAuto: true, autoProvider: item.provider, autoTag: item.tag,
+    managedAuto: true, autoProvider: item.provider, autoTag: item.tag, controlKey: typeof item.controlKey === 'string' && /^auto-[a-f0-9]{32}$/.test(item.controlKey) ? item.controlKey : undefined,
     sdUrl: validSdUrl(item.provider, item.url, item.sdUrl) || undefined, quality: item.quality === 'SD' ? 'SD' : undefined,
     eventSession: ['bintv','weelo'].includes(item.provider) && typeof item.eventSession === 'string' ? item.eventSession.slice(0,120) : undefined,
     eventStart: item.provider === 'weelo' && Number.isFinite(item.eventStart) ? item.eventStart : undefined,
     weelo: item.provider === 'weelo' ? new URL(item.url).searchParams.get('stream') || undefined : undefined,
     special: ['weelo','embdlol'].includes(item.provider) && /^(?:f1)?driver[\s_-]*tracker$/i.test(item.label) ? 'feed' : ['onboard', 'data', 'feed'].includes(item.special) ? item.special : undefined,
-    links: [{ provider: 'custom', quality: 0, url: item.url }, ...(item.provider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(item.url) ? [{provider:'custom', quality:0, url:item.url.replace('https://realembeds.xyz/', 'https://embdlol.st/')}] : []), ...(item.provider === 'weelo' && Array.isArray(item.backups) ? item.backups.filter((url: unknown) => isRacingLapBackup(url)).slice(0,5).map((url: string) => ({ provider: 'custom', quality: 0, url })) : [])]
+    links: [ ...(item.provider === 'ehgembxe' && /^ehgembxe\/f596f98r-(?:7758|4089|5690)$/.test(item.resolvePath || '') ? [{provider:'ehgembxe', addressing:'dynamic' as const, quality:0, url:item.resolvePath}] : [{ provider: 'custom', quality: 0, url: item.url }]), ...(item.provider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(item.url) ? [{provider:'custom', quality:0, url:item.url.replace('https://realembeds.xyz/', 'https://embdlol.st/')}] : []), ...(item.provider === 'weelo' && Array.isArray(item.backups) ? item.backups.filter((url: unknown) => isRacingLapBackup(url)).slice(0,5).map((url: string) => ({ provider: 'custom', quality: 0, url })) : [])]
     };
     // Keep the direct StreamFree player unsandboxed, without marking it stripped.
     // Keep the original ID so Race Control ordering and disabled settings still apply.

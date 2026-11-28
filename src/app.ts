@@ -486,7 +486,7 @@ interface StreamSource {
   base?: { label: string; links: StreamLink[] };
   hidden?: boolean;
   sdUrl?: string; quality?: 'SD';
-  managedAuto?: boolean; autoProvider?: string; autoTag?: string; eventSession?: string; eventStart?: number;
+  managedAuto?: boolean; autoProvider?: string; autoTag?: string; controlKey?: string; eventSession?: string; eventStart?: number;
   custom?: boolean;             // Race Control pasted an address: play it as given, never judge it
 }
 
@@ -754,12 +754,13 @@ const sources: StreamSource[] = [
 
 let multiViewerControl: any = null;
 let autoStreamsActive = false;
+let disabledAutoKeys = new Set<string>();
 let relaysDisabled = false;
 let sourceConfigKnown = false;
 let disabledSourceIds = new Set<string>();
 let autoWindowState: 'unknown' | 'active' | 'closed' | 'unavailable' = 'unknown';
 let autoWindowStart: number | null = null;
-const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && !(s.managedAuto && s.autoProvider === 'strmfree' && disabledSourceIds.has(s.stripped ? 'sky-strmfree-stripped' : 'sky-strmfree')) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && !(relaysDisabled && ((s.stripped && !s.sandboxDirect && s.id !== 'sky-strmfree') || s.links?.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url)))) && (autoStreamsActive ? Boolean(s.managedAuto) && (s.autoProvider !== 'ppv' || autoPpvMatchesSession(s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)) : !s.managedAuto && !s.hidden);
+const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && !(s.managedAuto && !!s.controlKey && disabledAutoKeys.has(s.controlKey)) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && !(relaysDisabled && ((s.stripped && !s.sandboxDirect && s.id !== 'sky-strmfree') || s.links?.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url)))) && (autoStreamsActive ? Boolean(s.managedAuto) && (s.autoProvider !== 'ppv' || autoPpvMatchesSession(s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)) : !s.managedAuto && !s.hidden);
 
 /* ═══ Session key ═══
    Every source URL is derived from the live event + session, and the key is stamped onto feeds
@@ -2538,7 +2539,7 @@ async function refreshAutoStreams() {
   // Also prevents repeated site-configuration updates from multiplying requests while one is pending.
   autoNextCheckAt = Infinity;
   try {
-    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, cache: 'default' }, 25000);
+    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, cache: 'no-store' }, 25000);
     if (!response.ok) throw new Error('Auto-Streams unavailable');
     const json = await response.json();
     if (epoch !== autoEpoch || !autoStreamsActive) return;
@@ -2548,9 +2549,9 @@ async function refreshAutoStreams() {
     autoWindowState = window.active ? 'active' : window.reason === 'schedule-unavailable' ? 'unavailable' : 'closed';
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], hakunamatata: ['hakunamatata5.org'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
-        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|cdnlive|wikisport)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
+        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|cdnlive|wikisport|westream|hakunamatata|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
@@ -2566,14 +2567,17 @@ async function refreshAutoStreams() {
           if (row.provider === 'zlive') return !url.search && !url.hash && /^\/embed\/[a-z0-9_-]{1,150}$/i.test(url.pathname);
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
           if (row.provider === 'cdnlive') return url.pathname === '/api/v1/channels/player/' && ['Sky Sports F1 FHD UK', 'DAZN F1 FHD'].includes(url.searchParams.get('name') || '');
-          if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname));
+          if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname)) || (url.hostname === 'thedaddy.li' && /^\/stream\/stream-[0-9]+\.php$/i.test(url.pathname));
+          if (row.provider === 'westream') return url.href === 'https://westreamf1.com/westreamf1.php';
+          if (row.provider === 'hakunamatata') return url.href === 'https://hakunamatata5.org/sky-main-event/clean.html';
+          if (row.provider === 'ehgembxe') return /^ehgembxe\/f596f98r-(?:7758|4089|5690)$/.test(row.resolvePath || '') && url.href === `https://ehgembxe.cfd/${row.resolvePath.slice('ehgembxe/'.length)}`;
           return true;
         } catch { return false; }
       });
       // Do not unmount an active player just because the provider's next listing changes or fails.
       const playing = sources[currentSource];
       const playingEntryId = playing?.sandboxDirect ? playing.id.replace(/-sandbox$/, '') : playing?.id;
-      if (playing?.managedAuto && stageBox?.querySelector('iframe, video') && !nextEntries.some((entry: any) => entry.id === playingEntryId)) {
+      if (playing?.managedAuto && !(playing.controlKey && disabledAutoKeys.has(playing.controlKey)) && stageBox?.querySelector('iframe, video') && !nextEntries.some((entry: any) => entry.id === playingEntryId)) {
         const previous = autoEntries.find((entry: any) => entry.id === playingEntryId);
         if (previous) nextEntries.push(previous);
       }
@@ -2597,6 +2601,10 @@ function applySourceConfig(payload) {
   sourceConfigKnown = true;
   autoConfig = payload;
   disabledSourceIds = new Set<string>(payload?.disabled || []);
+  const nextDisabledAutoKeys = new Set<string>(payload?.autoDisabled || []);
+  const autoVisibilityChanged = nextDisabledAutoKeys.size !== disabledAutoKeys.size || [...nextDisabledAutoKeys].some(key => !disabledAutoKeys.has(key));
+  disabledAutoKeys = nextDisabledAutoKeys;
+  if (autoVisibilityChanged) { autoEpoch++; autoNextCheckAt = 0; }
   const wasRelayDisabled = relaysDisabled;
   relaysDisabled = payload?.relaysDisabled === true;
   if (!wasRelayDisabled && relaysDisabled) {
@@ -2622,6 +2630,7 @@ function applySourceConfig(payload) {
     return;
   }
   paintAutoSourceConfig();
+  if (disabledAutoKeys.size) autoEntries = autoEntries.filter((entry: any) => !disabledAutoKeys.has(entry.controlKey));
   scheduleAutoCheck();
 }
 

@@ -32,7 +32,7 @@ export interface SiteConfig {
   maintenance?: Maintenance;
   pages?: PageControl;
   streamOverride?: StreamOverride;
-  sources?: { autoStreams?: boolean; relaysDisabled?: boolean; disabled: string[]; overrides?: Record<string, { label?: string; url?: string }>; custom?: { id: string; label: string; url: string; tab: 'en' | 'other' }[]; order?: string[] };
+  sources?: { autoStreams?: boolean; autoDisabled?: string[]; relaysDisabled?: boolean; disabled: string[]; overrides?: Record<string, { label?: string; url?: string }>; custom?: { id: string; label: string; url: string; tab: 'en' | 'other' }[]; order?: string[] };
   streamWindow?: StreamWindow;
   news?: unknown[];
 }
@@ -67,7 +67,7 @@ export function parseSiteConfig(value: unknown): SiteConfig | null {
     result.streamOverride = { active: override.active && Boolean(safeUrl), url: safeUrl, type: text(override.type, 12) };
   }
   if (record(value.sources) && Array.isArray(value.sources.disabled)) {
-    result.sources = { autoStreams: value.sources.autoStreams === true, relaysDisabled: value.sources.relaysDisabled === true, disabled: [...new Set([...value.sources.disabled, ...(Array.isArray(value.sources.removed) ? value.sources.removed : [])].filter((id): id is string => typeof id === 'string'))].slice(0, 240) };
+    result.sources = { autoStreams: value.sources.autoStreams === true, autoDisabled: Array.isArray(value.sources.autoDisabled) ? value.sources.autoDisabled.filter((v): v is string => typeof v === 'string' && /^auto-[a-f0-9]{32}$/.test(v)).slice(0,500) : [], relaysDisabled: value.sources.relaysDisabled === true, disabled: [...new Set([...value.sources.disabled, ...(Array.isArray(value.sources.removed) ? value.sources.removed : [])].filter((id): id is string => typeof id === 'string'))].slice(0, 240) };
     /* Race Control's per-chip name and link. HTTPS only, the rule the backend enforces. */
     const overrides: Record<string, { label?: string; url?: string }> = {};
     for (const [id, entry] of Object.entries(record(value.sources.overrides) ? value.sources.overrides : {}).slice(0, 120)) {

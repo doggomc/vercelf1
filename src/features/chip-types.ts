@@ -11,5 +11,5 @@ export interface StreamSource {
   custom?: boolean;
   managedCustom?: boolean;
   sdUrl?: string; quality?: 'SD';
-  managedAuto?: boolean; autoProvider?: string; autoTag?: string; eventSession?: string; eventStart?: number;
+  managedAuto?: boolean; autoProvider?: string; autoTag?: string; controlKey?: string; eventSession?: string; eventStart?: number;
 }

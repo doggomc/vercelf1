@@ -123,3 +123,14 @@ it('retains only validated SD alternatives for discovered feeds', () => {
   applySourceConfig({autoStreams:true,autoEntries:[{...item,sdUrl:'https://evil.test/embed/f1/race_540p'}]},host);
   expect(sources[0].sdUrl).toBeUndefined();
 });
+
+it('validates individual Auto-Streams visibility keys and keeps dynamic backups selectable', () => {
+  const key = 'auto-0123456789abcdef0123456789abcdef';
+  const parsed = parseSiteConfig({sources:{disabled:[],autoStreams:true,autoDisabled:[key,'bad']}});
+  expect(parsed?.sources?.autoDisabled).toEqual([key]);
+  const sources: StreamSource[] = []; let index=-1;
+  const host={sources,current:()=>index,setCurrent:(i:number)=>{index=i},usable:(s:StreamSource|undefined)=>!!s,normalize:()=>{index=0},render:()=>{},reload:()=>{}};
+  applySourceConfig({autoStreams:true,disabled:[],autoEntries:[{id:'auto-ehgembxe-abcdef1234567890',controlKey:key,provider:'ehgembxe',label:'EHG',url:'https://ehgembxe.cfd/f596f98r-7758',resolvePath:'ehgembxe/f596f98r-7758',tab:'en'}]},host);
+  expect(sources[0].controlKey).toBe(key);
+  expect(sources[0].links[0]).toMatchObject({addressing:'dynamic',url:'ehgembxe/f596f98r-7758'});
+});
