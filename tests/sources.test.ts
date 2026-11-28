@@ -223,6 +223,10 @@ describe('stream source link pools', () => {
     expect(feedKey('skyf1it')).toBe('skyit');
     expect(feedKey('skyeventit')).toBe('skyeventit');
     expect(feedKey('skyeventit2')).toBe('skyeventit2');
+    expect(feedKey('DZNf1')).toBe('dazn');
+    expect(feedKey('DEUF1')).toBe('german');
+    expect(feedKey('ESPF1')).toBe('spanish');
+    expect(feedKey('ITAF1')).toBe('italian');
     expect(feedKey('ATVF1')).toBe('apple');
     expect(feedKey('UHDF1')).toBe('uhd');
     expect(feedKey('F1DE')).toBe('skyde');

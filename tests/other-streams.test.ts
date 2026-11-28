@@ -303,7 +303,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(isEmbdlolF1Channel('Formula 1 Qatar Grand Prix')).toBe(true);
     expect(isEmbdlolF1Channel('Sky Sports F1')).toBe(true);
     expect(isEmbdlolF1Channel('fullhd1')).toBe(true);
-    for (const name of ['skyf1', 'skyf1uhd', 'f1atvp', 'daznf1', 'skyf1de', 'skyf1it']) expect(isEmbdlolF1Channel(name), name).toBe(true);
+    for (const name of ['skyf1', 'skyf1uhd', 'f1atvp', 'daznf1', 'skyf1de', 'skyf1it', 'DZNf1', 'DEUF1', 'ESPF1', 'ITAF1', 'ATVF1', 'UHDF1', '506F1']) expect(isEmbdlolF1Channel(name), name).toBe(true);
     expect(isEmbdlolF1Channel('SkyMainEvent')).toBe(false);
 
     expect(isEmbdlolF1Channel('ufc310main')).toBe(false);
