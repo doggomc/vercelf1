@@ -417,9 +417,10 @@ export function init(ctx: any) {
       </div>
     </header>
     <div class="mvx-editor" data-mvx-editor hidden>
-      <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag a feed label to move; drag its corner to resize.</span><label><input type="checkbox" data-mvx-snap checked> Snap to grid</label><button type="button" data-mvx-editor-done>Done</button></div>
+      <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag anywhere on a tile to move it; drag its corner to resize.</span><label><input type="checkbox" data-mvx-snap> Snap to grid</label><button type="button" data-mvx-layout-undo disabled>Undo</button><button type="button" data-mvx-layout-restore disabled>Restore custom</button><button type="button" data-mvx-editor-collapse aria-expanded="true">Hide controls</button><button type="button" data-mvx-editor-done>Done</button></div>
       <div class="mvx-editor-row"><input data-mvx-layout-name maxlength="40" aria-label="Layout name" placeholder="Layout name"><button type="button" data-mvx-layout-save>Save</button><select data-mvx-layout-list aria-label="Saved layouts"><option value="">Saved layouts</option></select><button type="button" data-mvx-layout-load>Load</button><button type="button" data-mvx-layout-delete>Delete</button><button type="button" data-mvx-layout-share>Copy share link</button></div>
       <p data-mvx-layout-status role="status" aria-live="polite"></p>
+      <input data-mvx-share-fallback aria-label="Shareable layout link" readonly hidden>
     </div>
     <div class="mvx-stage" data-mvx-stage>
       <div class="mvx-tiles" data-mvx-tiles></div>
@@ -452,6 +453,10 @@ export function init(ctx: any) {
   const nameInput = panel.querySelector<HTMLInputElement>('[data-mvx-layout-name]')!;
   const layoutList = panel.querySelector<HTMLSelectElement>('[data-mvx-layout-list]')!;
   const layoutStatus = panel.querySelector<HTMLElement>('[data-mvx-layout-status]')!;
+  const undoBtn = panel.querySelector<HTMLButtonElement>('[data-mvx-layout-undo]')!;
+  const restoreBtn = panel.querySelector<HTMLButtonElement>('[data-mvx-layout-restore]')!;
+  const collapseBtn = panel.querySelector<HTMLButtonElement>('[data-mvx-editor-collapse]')!;
+  const shareFallback = panel.querySelector<HTMLInputElement>('[data-mvx-share-fallback]')!;
   const stageEl = panel.querySelector<HTMLElement>('[data-mvx-stage]')!;
   const tilesEl = panel.querySelector<HTMLElement>('[data-mvx-tiles]')!;
   const libEl = panel.querySelector<HTMLElement>('[data-mvx-lib]')!;
@@ -478,7 +483,9 @@ export function init(ctx: any) {
   let open = false;
   let previewMode = false;
   let editing = false;
+  let undoStack: LayoutBox[][] = [];
   let customBoxes: LayoutBox[] = [];
+  let lastCustomBoxes: LayoutBox[] = [];
   let sharedBoxes = decodeLayout(new URLSearchParams(location.search).get('mv-layout') || '');
   const LAYOUTS_KEY = 'freef1_mvx_layouts_v1';
   const previewFeeds: WeeloStream[] = Array.from({length: 9}, (_, i) => ({
@@ -534,11 +541,11 @@ export function init(ctx: any) {
   function saveState() {
     if (previewMode) return; // Never persist placeholder IDs or replace real feed selections.
     try {
-      ctx.store?.set?.(STATE_KEY, JSON.stringify({ ids, audio, mode, customBoxes: mode === 'custom' ? customBoxes : undefined }));
+      ctx.store?.set?.(STATE_KEY, JSON.stringify({ ids, audio, mode, customBoxes: mode === 'custom' ? customBoxes : undefined, lastCustomBoxes }));
     } catch { /* ignore storage quota errors */ }
   }
 
-  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: MultiviewMode; customBoxes?: LayoutBox[] } {
+  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: MultiviewMode; customBoxes?: LayoutBox[]; lastCustomBoxes?: LayoutBox[] } {
     try {
       const raw = ctx.store?.get?.(STATE_KEY);
       return raw ? JSON.parse(raw) : {};
@@ -637,6 +644,8 @@ export function init(ctx: any) {
   }
 
   function setMode(nextMode: MultiviewMode) {
+    if (editing && ids.length) rememberUndo();
+    if (mode === 'custom' && nextMode !== 'custom') lastCustomBoxes = captureBoxes();
     mode = nextMode;
     if (mode !== 'grid' && mode !== 'custom' && audio && ids.includes(audio) && ids[0] !== audio) {
       ids = [audio, ...ids.filter((x) => x !== audio)];
@@ -644,6 +653,7 @@ export function init(ctx: any) {
     paintChrome();
     relayout();
     if (editing && mode !== 'custom') { customBoxes = captureBoxes(); mode = 'custom'; paintChrome(); relayout(); }
+    restoreBtn.disabled = !validateLayout(lastCustomBoxes);
     saveState();
   }
 
@@ -663,6 +673,13 @@ export function init(ctx: any) {
     const tile = document.createElement('div');
     tile.className = 'mvx-tile';
     tile.dataset.feed = id;
+    const moveHandle = document.createElement('button');
+    moveHandle.type = 'button';
+    moveHandle.className = 'mvx-edit-move';
+    moveHandle.dataset.mvxEditMove = '';
+    moveHandle.setAttribute('aria-label', 'Move ' + (stream?.title || 'feed') + ' with arrow keys');
+    moveHandle.title = 'Drag to move';
+    moveHandle.textContent = stream?.title || 'Feed';
     const resizeHandle = document.createElement('button');
     resizeHandle.type = 'button';
     resizeHandle.className = 'mvx-resize-handle';
@@ -676,7 +693,7 @@ export function init(ctx: any) {
       tile.innerHTML = `<div class="mvx-preview-content"><span>LAYOUT PREVIEW</span><strong>${escapeText(stream.title)}</strong><small>No live video</small></div>
         <div class="mvx-tile-bar"><span class="mvx-handle mvx-tile-name" data-mvx-drag tabindex="0" role="button" aria-label="Move feed with arrow keys" title="Drag to move"><span class="mvx-preview-number">${escapeText(id.replace('preview-', ''))}</span><span class="mvx-name"><span class="mvx-name-t">${escapeText(stream.title)}</span><span class="mvx-name-s">Preview only</span></span></span>
         <span class="mvx-tools"><button type="button" class="mvx-tool" data-mvx-big aria-label="Make ${escapeText(stream.title)} the big player" title="Make big">${icon('maximize')}</button><button type="button" class="mvx-tool" data-mvx-remove aria-label="Remove ${escapeText(stream.title)}" title="Remove">${icon('close')}</button></span></div>`;
-      tile.append(resizeHandle);
+      tile.append(moveHandle, resizeHandle);
       tiles.set(id, tile);
       return tile;
     }
@@ -728,7 +745,7 @@ export function init(ctx: any) {
       </span>
     `;
 
-    tile.append(f, loadRing, bar, resizeHandle);
+    tile.append(f, loadRing, bar, moveHandle, resizeHandle);
     tiles.set(id, tile);
     frames.set(id, f);
     return tile;
@@ -762,6 +779,7 @@ export function init(ctx: any) {
     if (ids.includes(id) || ids.length >= MAX_TILES || !byId(id)) return;
     if (!previewMode && !didPark) { park(true); didPark = true; }
     ids.push(id);
+    if (sharedBoxes) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }
     if (!audio && !previewMode) audio = id;
     draw();
     saveState();
@@ -777,7 +795,7 @@ export function init(ctx: any) {
     draw();
     if (hadAudio && audio) paintAudio(true);
     saveState();
-    if (!ids.length) library(true);
+    if (!ids.length) { if (editing) setEditing(false); library(true); }
   }
 
   function library(on?: boolean) {
@@ -962,8 +980,16 @@ export function init(ctx: any) {
       const saved = readSavedState();
       if (!ids.length) {
         const restored = Array.isArray(saved.ids) ? saved.ids.filter((id) => list.some((s) => s.id === id)) : [];
-        ids = (restored.length ? restored : list.slice(0, 3).map((s) => s.id)).slice(0, MAX_TILES);
+        if (sharedBoxes) {
+          // Shared layouts contain positions, not feed identities. Fill the
+          // available slots using the user's selection first, then other feeds.
+          const pool = [...restored, ...list.map(s => s.id).filter(id => !restored.includes(id))];
+          ids = pool.slice(0, sharedBoxes.length);
+        } else {
+          ids = (restored.length ? restored : list.slice(0, 3).map((s) => s.id)).slice(0, MAX_TILES);
+        }
         const savedBoxes = validateLayout(saved.customBoxes);
+        lastCustomBoxes = validateLayout(saved.lastCustomBoxes) || [];
         mode = saved.mode === 'custom' && savedBoxes ? 'custom' : MULTIVIEW_MODES.includes(saved.mode as MultiviewMode) ? saved.mode as MultiviewMode : 'grid';
         if (mode === 'custom' && savedBoxes) customBoxes = savedBoxes;
         if (sharedBoxes && ids.length) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }
@@ -993,6 +1019,7 @@ export function init(ctx: any) {
       audio = null;
       tilesEl.replaceChildren();
       previewMode = false;
+      editDrag = null; panel.classList.remove('is-dragging');
       editing = false; editor.hidden = true; panel.classList.remove('is-editing'); editorToggle.setAttribute('aria-expanded', 'false');
       panel.classList.remove('is-preview');
       library(false);
@@ -1078,8 +1105,8 @@ export function init(ctx: any) {
     return ids.map((id, i) => {
       if (mode === 'custom' && customBoxes[i]) return {...customBoxes[i]};
       const tile = tiles.get(id)!;
-      const x = Math.max(0, Math.min(1, (Number(tile?.dataset.x || 2) - 2) / w));
-      const y = Math.max(0, Math.min(1, (Number(tile?.dataset.y || 2) - 2) / h));
+      const x = Math.max(0, Math.min(.975, (Number(tile?.dataset.x || 2) - 2) / w));
+      const y = Math.max(0, Math.min(.975, (Number(tile?.dataset.y || 2) - 2) / h));
       return {x, y, w: Math.max(.025, Math.min(1-x, (parseFloat(tile?.style.width || '0') || w) / w)), h: Math.max(.025, Math.min(1-y, (parseFloat(tile?.style.height || '0') || h) / h))};
     });
   }
@@ -1088,9 +1115,30 @@ export function init(ctx: any) {
     if (on && mode !== 'custom') { customBoxes = captureBoxes(); mode = 'custom'; }
     editing = on; editor.hidden = !on; panel.classList.toggle('is-editing', on);
     editorToggle.setAttribute('aria-expanded', String(on));
-    if (on) refreshLayoutList();
+    if (on) { undoStack = []; undoBtn.disabled = true; restoreBtn.disabled = !validateLayout(lastCustomBoxes); refreshLayoutList(); }
+    else { shareFallback.hidden = true; editor.classList.remove('is-collapsed'); collapseBtn.textContent = 'Hide controls'; collapseBtn.setAttribute('aria-expanded', 'true'); }
     paintChrome(); relayout(); saveState();
   }
+  function rememberUndo() {
+    const boxes = validateLayout(captureBoxes());
+    if (!boxes) return;
+    undoStack.push(boxes); if (undoStack.length > 20) undoStack.shift();
+    undoBtn.disabled = false;
+  }
+  function undoLayout() {
+    const previous = undoStack.pop();
+    if (!previous) return;
+    customBoxes = previous; mode = 'custom'; undoBtn.disabled = !undoStack.length;
+    layoutStatus.textContent = 'Last layout change undone.'; paintChrome(); relayout(); saveState();
+  }
+  function restoreCustom() {
+    const previous = validateLayout(lastCustomBoxes);
+    if (!previous) return;
+    rememberUndo(); customBoxes = previous; mode = 'custom';
+    layoutStatus.textContent = 'Restored the previous custom layout.';
+    paintChrome(); relayout(); saveState();
+  }
+  function minTileSize() { return {w: Math.max(.05, Math.min(1, 44 / Math.max(1, stageEl.clientWidth - 4))), h: Math.max(.05, Math.min(1, 44 / Math.max(1, stageEl.clientHeight - 4)))}; }
   type NamedLayout = {name:string; boxes:LayoutBox[]};
   function readLayouts(): NamedLayout[] {
     try { const parsed = JSON.parse(localStorage.getItem(LAYOUTS_KEY) || '[]');
@@ -1119,7 +1167,7 @@ export function init(ctx: any) {
     if (!layoutList.value) { layoutStatus.textContent = 'Choose a saved layout first.'; return; }
     const item = readLayouts()[Number(layoutList.value)];
     if (!item) return;
-    customBoxes = item.boxes.map(b => ({...b})); mode = 'custom'; nameInput.value = item.name;
+    rememberUndo(); customBoxes = item.boxes.map(b => ({...b})); mode = 'custom'; nameInput.value = item.name;
     layoutStatus.textContent = `Loaded “${item.name}”. Layouts apply to feed positions, not feed identities.`;
     paintChrome(); relayout(); saveState();
   }
@@ -1133,36 +1181,48 @@ export function init(ctx: any) {
     const boxes = validateLayout(captureBoxes());
     if (!boxes) { layoutStatus.textContent = 'Add at least one feed first.'; return; }
     const url = new URL(location.pathname, location.origin); url.searchParams.set('mv', '1'); url.searchParams.set('mv-layout', encodeLayout(boxes));
+    shareFallback.hidden = true;
     try { await navigator.clipboard.writeText(url.href); layoutStatus.textContent = 'Link copied. It shares positions only, not streams.'; }
-    catch { layoutStatus.textContent = 'Copy this link: ' + url.href; }
+    catch { shareFallback.value = url.href; shareFallback.hidden = false; shareFallback.focus(); shareFallback.select(); layoutStatus.textContent = 'Clipboard unavailable. Copy the selected link below.'; }
   }
-  let editDrag: {index:number; box:LayoutBox; x:number; y:number; resize:boolean} | null = null;
+  let editDrag: {id:string; pointer:number; box:LayoutBox; x:number; y:number; resize:boolean} | null = null;
   stageEl.addEventListener('pointerdown', e => {
-    if (!editing || e.button !== 0) return;
+    if (!editing || editDrag || e.button !== 0) return;
     const target = e.target as HTMLElement;
     const resize = !!target.closest('[data-mvx-resize]');
-    if (!resize && !target.closest('[data-mvx-drag]')) return;
+    if (!resize && !target.closest('[data-mvx-edit-move]')) return;
     const tile = target.closest<HTMLElement>('.mvx-tile'); const index = ids.indexOf(tile?.dataset.feed || '');
     if (index < 0) return;
-    customBoxes = captureBoxes(); editDrag = {index, box:{...customBoxes[index]}, x:e.clientX, y:e.clientY, resize};
+    rememberUndo(); customBoxes = captureBoxes(); editDrag = {id:ids[index], pointer:e.pointerId, box:{...customBoxes[index]}, x:e.clientX, y:e.clientY, resize};
     panel.classList.add('is-dragging'); tile?.classList.add('is-lifted');
     try { stageEl.setPointerCapture(e.pointerId); } catch { /* unsupported */ }
     e.preventDefault();
   });
   stageEl.addEventListener('pointermove', e => {
-    if (!editDrag) return;
-    customBoxes[editDrag.index] = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked);
+    if (!editDrag || editDrag.pointer !== e.pointerId) return;
+    const index = ids.indexOf(editDrag.id);
+    if (index < 0) return;
+    customBoxes[index] = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked, minTileSize());
     relayout();
   });
-  const endEditDrag = () => { if (!editDrag) return; tiles.get(ids[editDrag.index])?.classList.remove('is-lifted'); editDrag = null; panel.classList.remove('is-dragging'); saveState(); };
-  stageEl.addEventListener('pointerup', endEditDrag); stageEl.addEventListener('pointercancel', endEditDrag);
+  const endEditDrag = (e: PointerEvent, cancelled = false) => {
+    if (!editDrag || e.pointerId !== editDrag.pointer) return;
+    const index = ids.indexOf(editDrag.id);
+    if (cancelled && index >= 0) { customBoxes[index] = editDrag.box; undoStack.pop(); undoBtn.disabled = !undoStack.length; }
+    tiles.get(editDrag.id)?.classList.remove('is-lifted');
+    editDrag = null; panel.classList.remove('is-dragging'); relayout();
+    if (!cancelled) saveState();
+  };
+  stageEl.addEventListener('pointerup', e => endEditDrag(e));
+  stageEl.addEventListener('pointercancel', e => endEditDrag(e, true));
+  stageEl.addEventListener('lostpointercapture', e => endEditDrag(e, true));
   stageEl.addEventListener('keydown', e => {
     if (!editing || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     const target = e.target as HTMLElement; const resize = !!target.closest('[data-mvx-resize]');
-    if (!resize && !target.closest('[data-mvx-drag]')) return;
+    if (!resize && !target.closest('[data-mvx-edit-move]')) return;
     const index = ids.indexOf(target.closest<HTMLElement>('.mvx-tile')?.dataset.feed || ''); if (index < 0) return;
-    customBoxes = captureBoxes(); const step = snap.checked ? .05 : .01;
-    customBoxes[index] = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked);
+    rememberUndo(); customBoxes = captureBoxes(); const step = snap.checked ? .05 : .01;
+    customBoxes[index] = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked, minTileSize());
     e.preventDefault(); relayout(); saveState();
   });
   wireDrag();
@@ -1171,7 +1231,10 @@ export function init(ctx: any) {
     const target = e.target as HTMLElement | null;
     if (!target) return;
     if (target.closest('[data-mvx-editor-toggle]')) { setEditing(!editing); return; }
+    if (target.closest('[data-mvx-editor-collapse]')) { const collapsed = editor.classList.toggle('is-collapsed'); collapseBtn.textContent = collapsed ? 'Show controls' : 'Hide controls'; collapseBtn.setAttribute('aria-expanded', String(!collapsed)); return; }
     if (target.closest('[data-mvx-editor-done]')) { setEditing(false); return; }
+    if (target.closest('[data-mvx-layout-restore]')) { restoreCustom(); return; }
+    if (target.closest('[data-mvx-layout-undo]')) { undoLayout(); return; }
     if (target.closest('[data-mvx-layout-save]')) { saveNamedLayout(); return; }
     if (target.closest('[data-mvx-layout-load]')) { loadNamedLayout(); return; }
     if (target.closest('[data-mvx-layout-delete]')) { deleteNamedLayout(); return; }
@@ -1183,7 +1246,7 @@ export function init(ctx: any) {
     if (target.closest('[data-mvx-start-preview]')) {
       if (streams().length) return;
       previewMode = true;
-      ids = previewFeeds.slice(0, 6).map(feed => feed.id);
+      ids = previewFeeds.slice(0, sharedBoxes?.length || 6).map(feed => feed.id);
       audio = null;
       mode = sharedBoxes ? 'custom' : 'mosaic';
       if (sharedBoxes) { customBoxes = sharedBoxes; sharedBoxes = null; }
@@ -1192,6 +1255,7 @@ export function init(ctx: any) {
     }
     if (target.closest('[data-mvx-stop-preview]')) {
       if (!previewMode) return;
+      if (editing) setEditing(false);
       ids = []; audio = null;
       draw(); // remove placeholder tiles while still in preview mode
       previewMode = false;
@@ -1257,6 +1321,7 @@ export function init(ctx: any) {
     }
     if (e.key === 'Escape') {
       if (!libEl.hidden) { library(false); return; }
+      if (editing) { setEditing(false); return; }
       if (!document.fullscreenElement) show(false);
       return;
     }

@@ -12,11 +12,11 @@ export function validateLayout(value: unknown): LayoutBox[] | null {
   }
   return result;
 }
-export function transformLayoutBox(box: LayoutBox, dx: number, dy: number, resize: boolean, snap: boolean): LayoutBox {
+export function transformLayoutBox(box: LayoutBox, dx: number, dy: number, resize: boolean, snap: boolean, minimum: {w:number;h:number} = {w:.05,h:.05}): LayoutBox {
   const clamp = (n:number, lo:number, hi:number) => Math.min(hi, Math.max(lo,n));
   const round = (n:number) => snap ? Math.round(n*20)/20 : Math.round(n*10000)/10000;
-  if (resize) return {...box, w: clamp(round(box.w+dx), .05, 1-box.x), h: clamp(round(box.h+dy), .05, 1-box.y)};
-  return {...box, x: clamp(round(box.x+dx), 0, 1-box.w), y: clamp(round(box.y+dy), 0, 1-box.h)};
+  if (resize) return {...box, w: clamp(dx ? round(box.w+dx) : box.w, Math.min(minimum.w,1-box.x), 1-box.x), h: clamp(dy ? round(box.h+dy) : box.h, Math.min(minimum.h,1-box.y), 1-box.y)};
+  return {...box, x: clamp(dx ? round(box.x+dx) : box.x, 0, 1-box.w), y: clamp(dy ? round(box.y+dy) : box.y, 0, 1-box.h)};
 }
 export function encodeLayout(boxes: LayoutBox[]): string {
   return btoa(JSON.stringify({v:1, boxes})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
