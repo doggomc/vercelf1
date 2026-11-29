@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {validateLayout, transformLayoutBox, encodeLayout, decodeLayout, boxesOverlap, constrainLayoutChange, findFreeLayoutSlot} from '../src/features/custom-layout';
+import {validateLayout, transformLayoutBox, encodeLayout, decodeLayout, boxesOverlap, constrainLayoutChange, findFreeLayoutSlot, fitLayout16x9, resizeLayout16x9} from '../src/features/custom-layout';
 describe('custom multiview layouts', () => {
   const box = {x:.1,y:.2,w:.4,h:.3};
   it('round trips geometry only and rejects invalid or oversized links', () => {
@@ -69,5 +69,33 @@ describe('collision-safe layout editing', () => {
     expect(slot).not.toBeNull();
     expect([a,right,below].some(box => boxesOverlap(box,slot!))).toBe(false);
     expect(findFreeLayoutSlot([{x:0,y:0,w:1,h:1}], 1200,800)).toBeNull();
+  });
+});
+
+
+describe('16:9 custom tiles', () => {
+  const ratio = (b: {w:number;h:number}, w:number,h:number) => b.w*w/(b.h*h);
+  it('fits saved shapes inside their footprint on desktop and mobile', () => {
+    const original = {x:.1,y:.1,w:.5,h:.4};
+    for (const [w,h] of [[1400,800],[380,800]]) {
+      const fitted = fitLayout16x9(original,w,h);
+      expect(ratio(fitted,w,h)).toBeCloseTo(16/9,10);
+      expect(fitted.w).toBeLessThanOrEqual(original.w);
+      expect(fitted.h).toBeLessThanOrEqual(original.h);
+    }
+  });
+  it('resizes at 16:9, obeying bounds and neighbouring tiles', () => {
+    const [w,h] = [1200,800];
+    const b = fitLayout16x9({x:.1,y:.1,w:.2,h:.25},w,h);
+    const obstacle = {x:.4,y:.1,w:.25,h:.4};
+    const resized = resizeLayout16x9(b, .8, .5, w,h,[obstacle],false);
+    expect(ratio(resized,w,h)).toBeCloseTo(16/9,10);
+    expect(boxesOverlap(resized,obstacle)).toBe(false);
+    expect(resized.x+resized.w).toBeLessThanOrEqual(obstacle.x+1e-7);
+    const smaller = resizeLayout16x9(b,-.1,0,w,h,[],false);
+    expect(ratio(smaller,w,h)).toBeCloseTo(16/9,10);
+    expect(smaller.w).toBeLessThan(b.w);
+    const snapped = resizeLayout16x9(b,.06,0,w,h,[],true);
+    expect(ratio(snapped,w,h)).toBeCloseTo(16/9,10);
   });
 });

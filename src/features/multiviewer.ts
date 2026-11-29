@@ -1,4 +1,4 @@
-import { boxesOverlap, constrainLayoutChange, decodeLayout, encodeLayout, findFreeLayoutSlot, layoutOverlaps, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
+import { boxesOverlap, constrainLayoutChange, decodeLayout, encodeLayout, findFreeLayoutSlot, fitLayout16x9, layoutOverlaps, resizeLayout16x9, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
 import { isStreamRelayUrl } from '../lib/stream-relays';
 /* Multiviewer — full-viewport multi-stream theater inspired by Rerace.
    Supports up to 9 simultaneous weellz.live F1 feeds (3x3 ceiling), Grid & Focus ("one big player,
@@ -417,7 +417,7 @@ export function init(ctx: any) {
       </div>
     </header>
     <div class="mvx-editor" data-mvx-editor hidden>
-      <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag anywhere on a tile to move it; drag its corner to resize.</span><label><input type="checkbox" data-mvx-snap> Snap to grid</label><button type="button" data-mvx-layout-undo disabled>Undo</button><button type="button" data-mvx-layout-restore disabled>Restore custom</button><button type="button" data-mvx-editor-collapse aria-expanded="true">Hide controls</button><button type="button" data-mvx-editor-done>Done</button></div>
+      <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag a tile to move it; resize from the corner. Tiles stay 16:9.</span><label><input type="checkbox" data-mvx-snap> Snap to grid</label><button type="button" data-mvx-layout-undo disabled>Undo</button><button type="button" data-mvx-layout-restore disabled>Restore custom</button><button type="button" data-mvx-editor-collapse aria-expanded="true">Hide controls</button><button type="button" data-mvx-editor-done>Done</button></div>
       <div class="mvx-editor-row"><input data-mvx-layout-name maxlength="40" aria-label="Layout name" placeholder="Layout name"><button type="button" data-mvx-layout-save>Save</button><select data-mvx-layout-list aria-label="Saved layouts"><option value="">Saved layouts</option></select><button type="button" data-mvx-layout-load>Load</button><button type="button" data-mvx-layout-delete>Delete</button><button type="button" data-mvx-layout-share>Copy share link</button></div>
       <p data-mvx-layout-status role="status" aria-live="polite"></p>
       <input data-mvx-share-fallback aria-label="Shareable layout link" readonly hidden>
@@ -576,8 +576,9 @@ export function init(ctx: any) {
     const layouts = {grid:layout, focus:focusLayout, mosaic:mosaicLayout, strip:stripLayout};
     const fallback = layout(ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
     const boxes = mode === 'custom' ? ids.map((_, i) => {
-      const b = customBoxes[i];
-      if (!b) return fallback[i];
+      const box = customBoxes[i];
+      if (!box) return fallback[i];
+      const b = fitLayout16x9(box, w - 4, h - 4);
       return {x:b.x*(w-4), y:b.y*(h-4), w:b.w*(w-4), h:b.h*(h-4)};
     }) : layouts[mode](ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
     ids.forEach((id, i) => {
@@ -1128,7 +1129,7 @@ export function init(ctx: any) {
   function captureBoxes(): LayoutBox[] {
     const w = Math.max(1, stageEl.clientWidth - 4), h = Math.max(1, stageEl.clientHeight - 4);
     return ids.map((id, i) => {
-      if (mode === 'custom' && customBoxes[i]) return {...customBoxes[i]};
+      if (mode === 'custom' && customBoxes[i]) return fitLayout16x9(customBoxes[i], w, h);
       const tile = tiles.get(id)!;
       const x = Math.max(0, Math.min(.975, (Number(tile?.dataset.x || 2) - 2) / w));
       const y = Math.max(0, Math.min(.975, (Number(tile?.dataset.y || 2) - 2) / h));
@@ -1227,8 +1228,15 @@ export function init(ctx: any) {
     if (!editDrag || editDrag.pointer !== e.pointerId) return;
     const index = ids.indexOf(editDrag.id);
     if (index < 0) return;
-    const desired = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked, minTileSize());
-    customBoxes[index] = constrainLayoutChange(customBoxes[index], desired, customBoxes.filter((_, i) => i !== index && i < ids.length), editDrag.resize);
+    const w = Math.max(1, stageEl.clientWidth - 4), h = Math.max(1, stageEl.clientHeight - 4);
+    const dx = (e.clientX - editDrag.x) / w, dy = (e.clientY - editDrag.y) / h;
+    const others = customBoxes.filter((_, i) => i !== index && i < ids.length);
+    if (editDrag.resize) {
+      customBoxes[index] = resizeLayout16x9(editDrag.box, dx, dy, w, h, others, snap.checked);
+    } else {
+      const desired = transformLayoutBox(editDrag.box, dx, dy, false, snap.checked, minTileSize());
+      customBoxes[index] = constrainLayoutChange(customBoxes[index], desired, others, false);
+    }
     relayout();
   });
   const endEditDrag = (e: PointerEvent, cancelled = false) => {
@@ -1248,8 +1256,11 @@ export function init(ctx: any) {
     if (!resize && !target.closest('[data-mvx-edit-move]')) return;
     const index = ids.indexOf(target.closest<HTMLElement>('.mvx-tile')?.dataset.feed || ''); if (index < 0) return;
     rememberUndo(); customBoxes = captureBoxes(); const step = snap.checked ? .05 : .01;
-    const desired = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked, minTileSize());
-    customBoxes[index] = constrainLayoutChange(customBoxes[index], desired, customBoxes.filter((_, i) => i !== index && i < ids.length), resize);
+    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+    const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+    const others = customBoxes.filter((_, i) => i !== index && i < ids.length);
+    if (resize) customBoxes[index] = resizeLayout16x9(customBoxes[index], dx, dy, Math.max(1, stageEl.clientWidth - 4), Math.max(1, stageEl.clientHeight - 4), others, snap.checked);
+    else customBoxes[index] = constrainLayoutChange(customBoxes[index], transformLayoutBox(customBoxes[index], dx, dy, false, snap.checked, minTileSize()), others, false);
     e.preventDefault(); relayout(); saveState();
   });
   wireDrag();

@@ -7,7 +7,7 @@ export function validateLayout(value: unknown): LayoutBox[] | null {
   for (const raw of value) {
     if (!raw || typeof raw !== 'object') return null;
     const {x,y,w,h} = raw as LayoutBox;
-    if (![x,y,w,h].every(n => typeof n === 'number' && Number.isFinite(n)) || x < 0 || y < 0 || w < .025 || h < .025 || x+w > 1.00001 || y+h > 1.00001) return null;
+    if (![x,y,w,h].every(n => typeof n === 'number' && Number.isFinite(n)) || x < 0 || y < 0 || w < .001 || h < .001 || x+w > 1.00001 || y+h > 1.00001) return null;
     result.push({x,y,w,h});
   }
   return result;
@@ -85,4 +85,35 @@ export function findFreeLayoutSlot(boxes: LayoutBox[], width: number, height: nu
     }
   }
   return null;
+}
+
+/** Fit the saved rectangle inside its original footprint at 16:9 in pixels.
+ * Normalized coordinates alone do not preserve aspect on different screens. */
+export function fitLayout16x9(box: LayoutBox, stageWidth: number, stageHeight: number): LayoutBox {
+  if (stageWidth <= 0 || stageHeight <= 0) return {...box};
+  const normalizedRatio = (16 / 9) * stageHeight / stageWidth;
+  const width = Math.min(box.w, box.h * normalizedRatio);
+  return {...box, w: width, h: width / normalizedRatio};
+}
+
+/** Resize the bottom-right corner while maintaining 16:9 and stopping at
+ * the first obstacle or stage edge. dx/dy are normalized stage distances. */
+export function resizeLayout16x9(box: LayoutBox, dx: number, dy: number, stageWidth: number, stageHeight: number, others: LayoutBox[], snap: boolean): LayoutBox {
+  if (stageWidth <= 0 || stageHeight <= 0) return box;
+  const ratio = (16 / 9) * stageHeight / stageWidth;
+  const change = Math.abs(dx) >= Math.abs(dy * ratio) ? dx : dy * ratio;
+  if (!change) return box;
+  const minWidth = Math.min(box.w, Math.max(.025, 44 / stageWidth, .025 * ratio, 44 / stageHeight * ratio));
+  let maxWidth = Math.min(1 - box.x, (1 - box.y) * ratio);
+  for (const other of others) {
+    if (other.x + other.w <= box.x + 1e-7 || other.y + other.h <= box.y + 1e-7) continue;
+    // A growing 16:9 rectangle meets this obstacle when both axes intersect.
+    const limit = Math.max(other.x - box.x, (other.y - box.y) * ratio);
+    if (limit >= box.w - 1e-7) maxWidth = Math.min(maxWidth, limit);
+  }
+  let desired = box.w + change;
+  if (snap) desired = Math.round(desired * 20) / 20;
+  const w = Math.max(Math.min(minWidth, maxWidth), Math.min(maxWidth, desired));
+  const result = {...box, w, h: w / ratio};
+  return others.some(other => boxesOverlap(result, other)) ? box : result;
 }
