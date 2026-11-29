@@ -1651,7 +1651,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
     status.setAttribute('role', 'status');
     status.textContent = autoWindowState === 'closed'
       ? `Auto-Streams is paused outside race weekends.${autoWindowStart ? ` Next check starts ${new Date(autoWindowStart).toLocaleString()}.` : ''}`
-      : autoWindowState === 'unavailable' ? 'Auto-Streams is waiting for the race schedule.' : 'Checking the race-weekend schedule…';
+      : autoWindowState === 'unavailable' ? 'Auto-Streams is temporarily unavailable. Retrying shortly.' : 'Checking the race-weekend schedule…';
     linksEl.appendChild(status);
   }
 
