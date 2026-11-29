@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import archive from '../src/data/replays-browser.json';
-import { groupWeekends, safeSource, replayHref, fullRacesEvents, mergeRacingLap, type Event } from '../src/lib/replays-feed';
+import { groupWeekends, safeSource, replayHref, fullRacesEvents, mergeRacingLap, parseRacingLapReplays, fetchWeekends, type Event } from '../src/lib/replays-feed';
 const event = (series: Event['series'], round=13): Event => ({ id:`${series}-${round}`, title:'Grand Prix', series, season:2026, round, circuit:'Monza', country:'Italy', sessions:[{ key:'race', name:'Race', startsAt:'', replay:{ id:'abc', publishedAt:'2026-01-01', sources:[{label:'International Feed',url:'https://weellz.live/replay?id=abc'}] } }] });
 describe('replays feed', () => {
   it('groups series by race weekend and orders newest first', () => { const w=groupWeekends([event('f2'),event('f1',14),event('f1')]); expect(w.map(x=>x.round)).toEqual([14,13]);expect(w[1].events).toHaveLength(2); });
@@ -51,6 +51,28 @@ describe('replays feed', () => {
     const item = {season:2026,round:19,key:'race',id:'abc',sources:[{label:'Weellz',url:'https://weellz.live/replay?id=abc'}]};
     const merged = mergeRacingLap([], [item,{...item,season:2025}]);
     expect(merged).toHaveLength(1); expect(merged[0].round).toBe(19); expect(merged[0].sessions[0].key).toBe('race');
+  });
+  it('automatically picks up newly published RacingLap race sessions and rejects unsafe feeds', async () => {
+    const row={id:'newrace',series:{key:'f1'},year:2026,round:22,type:'race',feeds:[{name:'International Feed',embed:'https://weellz.live/replay?id=newrace'},{name:'bad',embed:'https://weellz.live/replay?id=abc&url=https://evil.test'}]};
+    const payload={api:'racinglap',version:1,replays:[row,{...row,series:{key:'f2'}},{...row,year:2025}]};
+    expect(parseRacingLapReplays(payload)).toHaveLength(1);
+    expect(parseRacingLapReplays(payload)[0].sources).toHaveLength(1);
+    expect(()=>parseRacingLapReplays({api:'racinglap',version:2,replays:[]})).toThrow();
+    vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify(payload))));
+    try {
+      const weekends=await fetchWeekends();
+      const race=weekends.find(w=>w.round===22&&w.season===2026)!.events[0].sessions.find(s=>s.key==='race')!;
+      expect(race.replay.sources[0].url).toBe('https://weellz.live/replay?id=newrace');
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('falls back to the bundled archive when the live catalogue fails', async () => {
+    vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new Error('offline')));
+    try {
+      const weekends=await fetchWeekends();
+      const race=weekends.find(w=>w.round===22&&w.season===2026)!.events[0].sessions.find(s=>s.key==='race')!;
+      expect(race.replay.sources.some(s=>s.url==='https://weellz.live/replay?id=nVvDAzB3o6d')).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
   });
   it('uses event and session identifiers in links', () => { const e=event('f1');expect(replayHref(e,e.sessions[0])).toBe('/replay-cockpit?e=f1-13&s=race'); });
 });

@@ -4,6 +4,22 @@
     {
       "season": 2026,
       "round": 22,
+      "key": "race",
+      "id": "nVvDAzB3o6d",
+      "sources": [
+        {
+          "label": "RacingLap · International Feed",
+          "url": "https://weellz.live/replay?id=nVvDAzB3o6d"
+        },
+        {
+          "label": "RacingLap · F1 TV",
+          "url": "https://weellz.live/replay?id=nVvDAzB3o6d-f1tv"
+        }
+      ]
+    },
+    {
+      "season": 2026,
+      "round": 22,
       "key": "qualifying",
       "id": "qCeEK5gEL1j",
       "sources": [

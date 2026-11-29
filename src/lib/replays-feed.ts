@@ -31,7 +31,7 @@ export function safeSource(url: string): string | null {
       clean.searchParams.set('nochat', '1');
       return clean.href;
     }
-    if (u.hostname === 'weellz.live' && u.pathname === '/replay' && /^[\w-]+$/.test(u.searchParams.get('id') || '')) return u.href;
+    if (u.hostname === 'weellz.live' && u.pathname === '/replay' && [...u.searchParams.keys()].length === 1 && /^[\w-]{1,120}$/.test(u.searchParams.get('id') || '')) return u.href;
     return null;
   } catch { return null; }
 }
@@ -77,7 +77,7 @@ export function fullRacesEvents(items: FullRacesItem[]): Event[] {
   for (const event of events.values()) event.sessions.sort((a,b) => rank.indexOf(a.key)-rank.indexOf(b.key));
   return [...events.values()];
 }
-type RacingLapItem = {season:number; round:number; key:string; id:string; sources:{label:string;url:string}[]};
+export type RacingLapItem = {season:number; round:number; key:string; id:string; sources:{label:string;url:string}[]};
 /** Merge Weellz feeds into matching FullRaces sessions, without changing existing event links. */
 export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[] {
   const result = events.map(e => ({...e, sessions:e.sessions.map(s => ({...s, replay:{...s.replay, sources:[...s.replay.sources]}}))}));
@@ -105,11 +105,58 @@ export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[]
   for (const event of result) event.sessions.sort((a,b) => rank.indexOf(a.key)-rank.indexOf(b.key));
   return result;
 }
+const RACINGLAP_URL = 'https://racinglap.net/api/v1/replays.json';
+const RACINGLAP_CACHE_KEY = 'freef1-racinglap-replays-v1';
+const RACINGLAP_CACHE_MS = 5 * 60_000;
+const RACINGLAP_TYPES: Record<string,string> = {fp1:'fp1',fp2:'fp2',fp3:'fp3',race:'race',qualifying:'qualifying',sprint:'sprint',shootout:'sprint-qualifying','sprint-qualifying':'sprint-qualifying'};
+/** Convert only explicitly supported F1 sessions and safe replay player URLs. */
+export function parseRacingLapReplays(value: unknown): RacingLapItem[] {
+  const data = value as any;
+  if (!data || data.api !== 'racinglap' || data.version !== 1 || !Array.isArray(data.replays) || data.replays.length > 1000) throw new Error('Invalid RacingLap catalogue');
+  return data.replays.flatMap((row: any) => {
+    const key = RACINGLAP_TYPES[row?.type];
+    if (row?.series?.key !== 'f1' || row.year !== 2026 || !Number.isInteger(row.round) || row.round < 1 || row.round > 24 || !key || typeof row.id !== 'string' || !/^[\w-]{1,120}$/.test(row.id) || !Array.isArray(row.feeds)) return [];
+    const sources: RacingLapItem['sources'] = [], seen = new Set<string>();
+    for (const feed of row.feeds.slice(0, 50)) {
+      if (typeof feed?.name !== 'string' || !feed.name.trim() || typeof feed.embed !== 'string') continue;
+      const url = safeSource(feed.embed);
+      if (!url || new URL(url).hostname !== 'weellz.live' || seen.has(url)) continue;
+      seen.add(url); sources.push({label:`RacingLap · ${feed.name.trim().slice(0,60)}`,url});
+    }
+    return sources.length ? [{season:row.year,round:row.round,key,id:row.id,sources}] : [];
+  });
+}
+async function freshRacingLap(signal?: AbortSignal): Promise<RacingLapItem[]> {
+  try {
+    const cache = JSON.parse(localStorage.getItem(RACINGLAP_CACHE_KEY) || 'null');
+    if (cache && Date.now() - cache.at >= 0 && Date.now() - cache.at < RACINGLAP_CACHE_MS) return parseRacingLapReplays(cache.data);
+  } catch { /* Storage is optional. */ }
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort, {once:true});
+  if (signal?.aborted) controller.abort();
+  const timer = setTimeout(abort, 6000);
+  try {
+    const response = await fetch(RACINGLAP_URL, {signal:controller.signal, headers:{Accept:'application/json'}, credentials:'omit'});
+    if (!response.ok) throw new Error('RacingLap unavailable');
+    const text = await response.text();
+    if (text.length > 3_000_000) throw new Error('RacingLap catalogue too large');
+    const data = JSON.parse(text), entries = parseRacingLapReplays(data);
+    try { localStorage.setItem(RACINGLAP_CACHE_KEY, JSON.stringify({at:Date.now(),data})); } catch { /* Storage is optional. */ }
+    return entries;
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+}
 export async function fetchWeekends(signal?: AbortSignal): Promise<Weekend[]> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const { default: data } = await import('../data/replays-browser.json');
+  let live: RacingLapItem[] = [];
+  try { live = await freshRacingLap(signal); } catch { /* Always retain the bundled archive if the provider is down. */ }
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const weekends = groupWeekends(mergeRacingLap(fullRacesEvents(data.items as FullRacesItem[]), data.racinglap as RacingLapItem[]));
+  // Fresh catalogue replaces the bundled copy of the same session. Older
+  // bundled sessions remain available if the provider no longer lists them.
+  const latest = new Map((data.racinglap as RacingLapItem[]).map(item => [`${item.season}:${item.round}:${item.key}`,item]));
+  for (const item of live) latest.set(`${item.season}:${item.round}:${item.key}`,item);
+  const weekends = groupWeekends(mergeRacingLap(fullRacesEvents(data.items as FullRacesItem[]), [...latest.values()]));
   if (!weekends.length) throw new Error('FullRaces index unavailable');
   return weekends;
 }
