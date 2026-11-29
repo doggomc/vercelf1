@@ -10,7 +10,14 @@ describe('cockpit Race Control styling', () => {
     expect(refresh).toContain('--cockpit-card: #18191d');
     expect(refresh).toContain("'Archivo','Inter',sans-serif");
     expect(refresh).toContain('border-radius: 20px');
-    expect(refresh).not.toContain('.watch-head');
+    expect(refresh).not.toMatch(/\.watch-head h2\s*\{/);
+  });
+  it('uses neutral cards without red halos and rounded controls', () => {
+    expect(refresh).toContain('background: var(--cockpit-card)');
+    expect(refresh).not.toContain('radial-gradient(120% 90% at 50% 0%,rgba(225,6,0');
+    expect(refresh).toContain('#speedCanvas { display: none; }');
+    expect(refresh).toContain('.wplayer-dot i { animation: none; box-shadow: none; }');
+    expect(refresh).toContain('border-radius: 999px');
   });
   it('does not modify the player stage or theater layout and keeps the existing controls', () => {
     expect(refresh).not.toMatch(/\.wplayer-stage\s*\{/);

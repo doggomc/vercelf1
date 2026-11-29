@@ -7101,7 +7101,7 @@ body[data-page="cockpit"] #watch .wplayer-actions,
 body[data-page="cockpit"] #watch .wsources,
 body[data-page="cockpit"] #watch .side-card,
 body[data-page="cockpit"] #watch .compact-timing {
-  background: radial-gradient(120% 90% at 50% 0%,rgba(225,6,0,.055),transparent 62%),var(--cockpit-card);
+  background: var(--cockpit-card);
   border: 1px solid var(--cockpit-border); border-radius: 20px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.06),0 20px 48px rgba(0,0,0,.25);
 }
@@ -7177,3 +7177,22 @@ body[data-page="cockpit"] #watch .nostream h3 {
   text-transform: none;
 }
 body[data-page="cockpit"] #watch .nostream p { color: #a9abaf; font-family: 'Inter', system-ui, sans-serif; }
+
+
+/* No coloured halos in the cockpit; preserve the original heading and
+   semantic status colours, with a quieter neutral surface behind them. */
+body[data-page="cockpit"] #speedCanvas { display: none; }
+body[data-page="cockpit"] #watch .watch-head .eyebrow::before { animation: none; box-shadow: none; }
+body[data-page="cockpit"] #watch .wplayer-dot i { animation: none; box-shadow: none; }
+body[data-page="cockpit"] #watch .wsource-list button.chip.active:not(.chip-special)::before { box-shadow: none; }
+body[data-page="cockpit"] #watch .wplayer-actions-main .btn,
+body[data-page="cockpit"] #watch .side-timing-enable,
+body[data-page="cockpit"] #watch .side-others-links a,
+body[data-page="cockpit"] #watch .wsource-list > button.chip,
+body[data-page="cockpit"] #watch .wsource-list .special-row button.chip,
+body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip {
+  border-radius: 999px;
+}
+body[data-page="cockpit"] #watch .wtabs,
+body[data-page="cockpit"] #watch .wtabs::before,
+body[data-page="cockpit"] #watch .wsource-list .source-choice { border-radius: 999px; }
