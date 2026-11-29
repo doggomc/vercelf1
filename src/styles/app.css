@@ -7302,3 +7302,6 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 .mvx-editor.is-collapsed p,
 .mvx-editor.is-collapsed [data-mvx-share-fallback] { display: none !important; }
 @media (max-width: 767px) { .mvx.is-editing .mvx-library { grid-area: auto; } .mvx.is-editing .mvx-editor { top: 56px; max-height: 40vh; } }
+/* Leave the stage visible throughout an edit gesture; pointer capture still
+   delivers move/up/cancel even when the toolbar disappears. */
+.mvx.is-editing.is-dragging .mvx-editor { visibility: hidden; pointer-events: none; }

@@ -28,3 +28,61 @@ export function decodeLayout(value: string): LayoutBox[] | null {
     return parsed?.v === 1 ? validateLayout(parsed.boxes) : null;
   } catch { return null; }
 }
+
+/** Strict intersection: edges may touch, but positive-area overlap is forbidden. */
+export function boxesOverlap(a: LayoutBox, b: LayoutBox): boolean {
+  const eps = 1e-7;
+  return a.x < b.x + b.w - eps && a.x + a.w > b.x + eps &&
+    a.y < b.y + b.h - eps && a.y + a.h > b.y + eps;
+}
+export function layoutOverlaps(boxes: LayoutBox[]): boolean {
+  return boxes.some((box, i) => boxes.slice(i + 1).some(other => boxesOverlap(box, other)));
+}
+
+/** Sweep each axis up to the nearest obstacle. This prevents tunnelling even
+ * when a pointer event skips over a tile and allows sliding along its edges. */
+export function constrainLayoutChange(start: LayoutBox, desired: LayoutBox, others: LayoutBox[], resize: boolean): LayoutBox {
+  const result = {...start};
+  if (resize) {
+    let right = desired.x + desired.w;
+    if (right > start.x + start.w) for (const o of others) {
+      if (start.y < o.y + o.h - 1e-7 && start.y + start.h > o.y + 1e-7 && o.x >= start.x + start.w - 1e-7) right = Math.min(right, o.x);
+    }
+    result.w = Math.max(0, right - start.x);
+    let bottom = desired.y + desired.h;
+    if (bottom > start.y + start.h) for (const o of others) {
+      if (result.x < o.x + o.w - 1e-7 && result.x + result.w > o.x + 1e-7 && o.y >= start.y + start.h - 1e-7) bottom = Math.min(bottom, o.y);
+    }
+    result.h = Math.max(0, bottom - start.y);
+  } else {
+    let x = desired.x;
+    for (const o of others) if (start.y < o.y + o.h - 1e-7 && start.y + start.h > o.y + 1e-7) {
+      if (x > start.x && o.x >= start.x + start.w - 1e-7) x = Math.min(x, o.x - start.w);
+      if (x < start.x && o.x + o.w <= start.x + 1e-7) x = Math.max(x, o.x + o.w);
+    }
+    result.x = x;
+    let y = desired.y;
+    for (const o of others) if (result.x < o.x + o.w - 1e-7 && result.x + result.w > o.x + 1e-7) {
+      if (y > start.y && o.y >= start.y + start.h - 1e-7) y = Math.min(y, o.y - start.h);
+      if (y < start.y && o.y + o.h <= start.y + 1e-7) y = Math.max(y, o.y + o.h);
+    }
+    result.y = y;
+  }
+  // Fail closed for old malformed/overlapping layouts and rounding edge cases.
+  return others.some(o => boxesOverlap(result, o)) ? start : result;
+}
+
+/** Find a usable free slot without moving the existing custom arrangement. */
+export function findFreeLayoutSlot(boxes: LayoutBox[], width: number, height: number): LayoutBox | null {
+  if (width <= 0 || height <= 0) return null;
+  const minW = Math.max(.025, 44 / width), minH = Math.max(.025, 44 / height);
+  for (const frac of [.3, .24, .18, .12, .08, .05]) {
+    const w = Math.max(minW, frac), h = Math.max(minH, w * width * 9 / (16 * height));
+    if (w > 1 || h > 1) continue;
+    for (let y = 0; y <= 1 - h + 1e-8; y += .02) for (let x = 0; x <= 1 - w + 1e-8; x += .02) {
+      const box = {x, y, w, h};
+      if (!boxes.some(other => boxesOverlap(box, other))) return box;
+    }
+  }
+  return null;
+}

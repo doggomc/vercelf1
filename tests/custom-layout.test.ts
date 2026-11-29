@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {validateLayout, transformLayoutBox, encodeLayout, decodeLayout} from '../src/features/custom-layout';
+import {validateLayout, transformLayoutBox, encodeLayout, decodeLayout, boxesOverlap, constrainLayoutChange, findFreeLayoutSlot} from '../src/features/custom-layout';
 describe('custom multiview layouts', () => {
   const box = {x:.1,y:.2,w:.4,h:.3};
   it('round trips geometry only and rejects invalid or oversized links', () => {
@@ -35,5 +35,39 @@ describe('editor interaction safeguards', () => {
     const nearEdge = transformLayoutBox({x:.95,y:.95,w:.05,h:.05},-1,-1,true,false,{w:.2,h:.15});
     expect(nearEdge.x+nearEdge.w).toBeLessThanOrEqual(1);
     expect(nearEdge.y+nearEdge.h).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('collision-safe layout editing', () => {
+  const a = {x:.1, y:.1, w:.2, h:.2};
+  const right = {x:.4, y:.1, w:.2, h:.2};
+  const below = {x:.1, y:.4, w:.2, h:.2};
+  it('allows touching edges but detects positive overlap', () => {
+    expect(boxesOverlap(a, {...a, x:.3})).toBe(false);
+    expect(boxesOverlap(a, {...a, x:.29})).toBe(true);
+  });
+  it('blocks large pointer jumps from tunnelling through tiles', () => {
+    const moved = constrainLayoutChange(a, {...a,x:.7}, [right], false);
+    expect(moved.x).toBeCloseTo(.2);
+    expect(boxesOverlap(moved,right)).toBe(false);
+  });
+  it('allows sliding along a blocking tile and movement away from it', () => {
+    const moved = constrainLayoutChange(a, {...a,x:.7,y:.5}, [right], false);
+    expect(moved.x).toBeCloseTo(.2);
+    expect(moved.y).toBeCloseTo(.5);
+    expect(boxesOverlap(moved,right)).toBe(false);
+    expect(constrainLayoutChange(a, {...a,x:0}, [right], false).x).toBe(0);
+  });
+  it('blocks resize at neighbouring tiles in both axes', () => {
+    const resized = constrainLayoutChange(a, {...a,w:.7,h:.7}, [right,below], true);
+    expect(resized.w).toBeCloseTo(.3);
+    expect(resized.h).toBeCloseTo(.3);
+    expect([right,below].some(box => boxesOverlap(box,resized))).toBe(false);
+  });
+  it('finds free space or reports that the stage is full', () => {
+    const slot = findFreeLayoutSlot([a,right,below], 1200,800);
+    expect(slot).not.toBeNull();
+    expect([a,right,below].some(box => boxesOverlap(box,slot!))).toBe(false);
+    expect(findFreeLayoutSlot([{x:0,y:0,w:1,h:1}], 1200,800)).toBeNull();
   });
 });

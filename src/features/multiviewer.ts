@@ -1,4 +1,4 @@
-import { decodeLayout, encodeLayout, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
+import { boxesOverlap, constrainLayoutChange, decodeLayout, encodeLayout, findFreeLayoutSlot, layoutOverlaps, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
 import { isStreamRelayUrl } from '../lib/stream-relays';
 /* Multiviewer — full-viewport multi-stream theater inspired by Rerace.
    Supports up to 9 simultaneous weellz.live F1 feeds (3x3 ceiling), Grid & Focus ("one big player,
@@ -538,6 +538,17 @@ export function init(ctx: any) {
 
   const byId = (id: string) => streams().find((s) => s.id === id);
 
+  function safeCustomBoxes(boxes: LayoutBox[]): LayoutBox[] {
+    if (!layoutOverlaps(boxes)) return boxes.map(box => ({...box}));
+    // Older versions allowed overlaps. Recover them into a safe grid instead
+    // of leaving tiles inaccessible underneath one another.
+    const w = stageEl.clientWidth > 20 ? stageEl.clientWidth - 4 : 1000;
+    const h = stageEl.clientHeight > 20 ? stageEl.clientHeight - 4 : 600;
+    const positions = layout(boxes.length, w, h);
+    layoutStatus.textContent = 'Overlapping tiles were arranged into a grid. You can adjust them.';
+    return positions.map(b => ({x:b.x/w, y:b.y/h, w:b.w/w, h:b.h/h}));
+  }
+
   function saveState() {
     if (previewMode) return; // Never persist placeholder IDs or replace real feed selections.
     try {
@@ -575,8 +586,10 @@ export function init(ctx: any) {
       if (!tile || !b) return;
       const x = Math.round(b.x + pad);
       const y = Math.round(b.y + pad);
-      const tw = Math.round(b.w);
-      const th = Math.round(b.h);
+      // Floor custom dimensions so touching normalized edges cannot overlap
+      // by a pixel when positions and sizes round independently.
+      const tw = mode === 'custom' ? Math.floor(b.w) : Math.round(b.w);
+      const th = mode === 'custom' ? Math.floor(b.h) : Math.round(b.h);
       tile.style.transform = `translate(${x}px, ${y}px)`;
       tile.style.width = `${tw}px`;
       tile.style.height = `${th}px`;
@@ -777,9 +790,21 @@ export function init(ctx: any) {
 
   function add(id: string) {
     if (ids.includes(id) || ids.length >= MAX_TILES || !byId(id)) return;
+    if (mode === 'custom' && !sharedBoxes) {
+      const existing = captureBoxes();
+      const suggested = customBoxes[ids.length];
+      const slot = suggested && !existing.some(box => boxesOverlap(box, suggested)) ? suggested
+        : findFreeLayoutSlot(existing, stageEl.clientWidth - 4, stageEl.clientHeight - 4);
+      if (!slot) {
+        noteEl.hidden = false;
+        noteEl.textContent = 'No free space for another feed. Resize or move tiles first.';
+        return;
+      }
+      customBoxes = [...existing, slot, ...customBoxes.slice(ids.length + 1)];
+    }
     if (!previewMode && !didPark) { park(true); didPark = true; }
     ids.push(id);
-    if (sharedBoxes) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }
+    if (sharedBoxes) { customBoxes = safeCustomBoxes(sharedBoxes); mode = 'custom'; sharedBoxes = null; }
     if (!audio && !previewMode) audio = id;
     draw();
     saveState();
@@ -991,8 +1016,8 @@ export function init(ctx: any) {
         const savedBoxes = validateLayout(saved.customBoxes);
         lastCustomBoxes = validateLayout(saved.lastCustomBoxes) || [];
         mode = saved.mode === 'custom' && savedBoxes ? 'custom' : MULTIVIEW_MODES.includes(saved.mode as MultiviewMode) ? saved.mode as MultiviewMode : 'grid';
-        if (mode === 'custom' && savedBoxes) customBoxes = savedBoxes;
-        if (sharedBoxes && ids.length) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }
+        if (mode === 'custom' && savedBoxes) customBoxes = safeCustomBoxes(savedBoxes);
+        if (sharedBoxes && ids.length) { customBoxes = safeCustomBoxes(sharedBoxes); mode = 'custom'; sharedBoxes = null; }
         audio = saved.audio && ids.includes(saved.audio) ? saved.audio : ids[0] || null;
       } else {
         ids = ids.filter((id) => byId(id));
@@ -1112,7 +1137,7 @@ export function init(ctx: any) {
   }
   function setEditing(on: boolean) {
     if (on && !ids.length) { layoutStatus.textContent = 'Add feeds or start the preview first.'; library(true); return; }
-    if (on && mode !== 'custom') { customBoxes = captureBoxes(); mode = 'custom'; }
+    if (on && mode !== 'custom') { customBoxes = safeCustomBoxes(captureBoxes()); mode = 'custom'; }
     editing = on; editor.hidden = !on; panel.classList.toggle('is-editing', on);
     editorToggle.setAttribute('aria-expanded', String(on));
     if (on) { undoStack = []; undoBtn.disabled = true; restoreBtn.disabled = !validateLayout(lastCustomBoxes); refreshLayoutList(); }
@@ -1134,7 +1159,7 @@ export function init(ctx: any) {
   function restoreCustom() {
     const previous = validateLayout(lastCustomBoxes);
     if (!previous) return;
-    rememberUndo(); customBoxes = previous; mode = 'custom';
+    rememberUndo(); customBoxes = safeCustomBoxes(previous); mode = 'custom';
     layoutStatus.textContent = 'Restored the previous custom layout.';
     paintChrome(); relayout(); saveState();
   }
@@ -1167,7 +1192,7 @@ export function init(ctx: any) {
     if (!layoutList.value) { layoutStatus.textContent = 'Choose a saved layout first.'; return; }
     const item = readLayouts()[Number(layoutList.value)];
     if (!item) return;
-    rememberUndo(); customBoxes = item.boxes.map(b => ({...b})); mode = 'custom'; nameInput.value = item.name;
+    rememberUndo(); customBoxes = safeCustomBoxes(item.boxes); mode = 'custom'; nameInput.value = item.name;
     layoutStatus.textContent = `Loaded “${item.name}”. Layouts apply to feed positions, not feed identities.`;
     paintChrome(); relayout(); saveState();
   }
@@ -1202,7 +1227,8 @@ export function init(ctx: any) {
     if (!editDrag || editDrag.pointer !== e.pointerId) return;
     const index = ids.indexOf(editDrag.id);
     if (index < 0) return;
-    customBoxes[index] = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked, minTileSize());
+    const desired = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked, minTileSize());
+    customBoxes[index] = constrainLayoutChange(customBoxes[index], desired, customBoxes.filter((_, i) => i !== index && i < ids.length), editDrag.resize);
     relayout();
   });
   const endEditDrag = (e: PointerEvent, cancelled = false) => {
@@ -1222,7 +1248,8 @@ export function init(ctx: any) {
     if (!resize && !target.closest('[data-mvx-edit-move]')) return;
     const index = ids.indexOf(target.closest<HTMLElement>('.mvx-tile')?.dataset.feed || ''); if (index < 0) return;
     rememberUndo(); customBoxes = captureBoxes(); const step = snap.checked ? .05 : .01;
-    customBoxes[index] = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked, minTileSize());
+    const desired = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked, minTileSize());
+    customBoxes[index] = constrainLayoutChange(customBoxes[index], desired, customBoxes.filter((_, i) => i !== index && i < ids.length), resize);
     e.preventDefault(); relayout(); saveState();
   });
   wireDrag();
@@ -1249,7 +1276,7 @@ export function init(ctx: any) {
       ids = previewFeeds.slice(0, sharedBoxes?.length || 6).map(feed => feed.id);
       audio = null;
       mode = sharedBoxes ? 'custom' : 'mosaic';
-      if (sharedBoxes) { customBoxes = sharedBoxes; sharedBoxes = null; }
+      if (sharedBoxes) { customBoxes = safeCustomBoxes(sharedBoxes); sharedBoxes = null; }
       draw(); library(false);
       return;
     }

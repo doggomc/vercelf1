@@ -12,7 +12,7 @@ describe('multiview custom editor regressions', () => {
   });
   it('retains incoming shared positions when sources arrive late and fills available slots', () => {
     expect(source).toContain('ids = pool.slice(0, sharedBoxes.length)');
-    expect(source).toContain("if (sharedBoxes) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }");
+    expect(source).toContain("if (sharedBoxes) { customBoxes = safeCustomBoxes(sharedBoxes); mode = 'custom'; sharedBoxes = null; }");
     expect(source).toContain('previewFeeds.slice(0, sharedBoxes?.length || 6)');
   });
   it('provides undo, restore and a selectable clipboard fallback without sharing feeds', () => {
