@@ -432,6 +432,7 @@ export function init(ctx: any) {
       </div>
       <div class="mvx-lib-body">
         <p class="mvx-lib-note" data-mvx-note hidden></p>
+        <button type="button" class="mvx-preview-btn" data-mvx-stop-preview hidden>Exit layout preview</button>
         <div data-mvx-list></div>
       </div>
     </aside>
@@ -446,6 +447,7 @@ export function init(ctx: any) {
   const onlineEl = panel.querySelector<HTMLElement>('[data-mvx-online]')!;
   const noteEl = panel.querySelector<HTMLElement>('[data-mvx-note]')!;
   const listEl = panel.querySelector<HTMLElement>('[data-mvx-list]')!;
+  const stopPreviewBtn = panel.querySelector<HTMLButtonElement>('[data-mvx-stop-preview]')!;
   const searchInput = panel.querySelector<HTMLInputElement>('[data-mvx-search]')!;
   const clearBtn = panel.querySelector<HTMLButtonElement>('[data-mvx-clear]')!;
   const filtersEl = panel.querySelector<HTMLElement>('[data-mvx-filters]')!;
@@ -461,6 +463,11 @@ export function init(ctx: any) {
   let query = '';
   let filter: 'all' | FeedCategory = 'all';
   let open = false;
+  let previewMode = false;
+  const previewFeeds: WeeloStream[] = Array.from({length: 9}, (_, i) => ({
+    id: `preview-${i+1}`, streamId: '', label: `Preview feed ${i+1}`, title: `Preview feed ${i+1}`,
+    subtitle: 'Layout preview · no live video', category: i === 0 ? 'broadcast' : 'onboard', driverKey: null, badgeKind: 'tv', live: true,
+  }));
 
   function clearTileLoading(tile: HTMLElement | undefined) {
     if (!tile) return;
@@ -481,7 +488,7 @@ export function init(ctx: any) {
     loadTimers.set(tile, timer);
   }
 
-  const streams = (): WeeloStream[] => (ctx.sources || [])
+  const streams = (): WeeloStream[] => previewMode ? previewFeeds : (ctx.sources || [])
     .filter((s: any) => (s.weelo || s.weellzUrls?.length) && !s.hidden && !(ctx.relaysDisabled && (s.stripped || /\/api\/stream\/(?:weellz-embed|embdlol-embed|strmfree-embed|ppv-embed)/i.test(String(s.links?.[0]?.url || '')))))
     .map((s: any): WeeloStream => {
       const custom = s.links?.[0]?.provider === 'custom' ? String(s.links[0].url || '') : '';
@@ -508,6 +515,7 @@ export function init(ctx: any) {
   const byId = (id: string) => streams().find((s) => s.id === id);
 
   function saveState() {
+    if (previewMode) return; // Never persist placeholder IDs or replace real feed selections.
     try {
       ctx.store?.set?.(STATE_KEY, JSON.stringify({ ids, audio, mode }));
     } catch { /* ignore storage quota errors */ }
@@ -554,7 +562,8 @@ export function init(ctx: any) {
 
   function paintChrome() {
     const n = ids.length;
-    countEl.textContent = n ? `${n} ${n === 1 ? 'feed' : 'feeds'}` : '';
+    countEl.textContent = previewMode ? `Preview · ${n} tiles` : n ? `${n} ${n === 1 ? 'feed' : 'feeds'}` : '';
+    panel.classList.toggle('is-preview', previewMode);
     panel.querySelectorAll<HTMLElement>('[data-mvx-mode]').forEach((btn) => {
       const active = btn.dataset.mvxMode === mode;
       btn.classList.toggle('is-on', active);
@@ -599,7 +608,7 @@ export function init(ctx: any) {
   }
 
   function setAudio(id: string) {
-    if (audio === id || !ids.includes(id)) return;
+    if (previewMode || audio === id || !ids.includes(id)) return;
     audio = id;
     paintAudio(true);
     saveState();
@@ -630,9 +639,18 @@ export function init(ctx: any) {
     const stream = byId(id);
     const tile = document.createElement('div');
     tile.className = 'mvx-tile';
-    markTileLoading(tile, 5500);
     tile.dataset.feed = id;
     if (!stream) return tile;
+    if (previewMode) {
+      // Placeholder-only: no iframe, network request, or fake live broadcast.
+      tile.classList.add('mvx-preview-tile');
+      tile.innerHTML = `<div class="mvx-preview-content"><span>LAYOUT PREVIEW</span><strong>${escapeText(stream.title)}</strong><small>No live video</small></div>
+        <div class="mvx-tile-bar"><span class="mvx-handle mvx-tile-name" data-mvx-drag title="Drag to move"><span class="mvx-preview-number">${escapeText(id.replace('preview-', ''))}</span><span class="mvx-name"><span class="mvx-name-t">${escapeText(stream.title)}</span><span class="mvx-name-s">Preview only</span></span></span>
+        <span class="mvx-tools"><button type="button" class="mvx-tool" data-mvx-big aria-label="Make ${escapeText(stream.title)} the big player" title="Make big">${icon('maximize')}</button><button type="button" class="mvx-tool" data-mvx-remove aria-label="Remove ${escapeText(stream.title)}" title="Remove">${icon('close')}</button></span></div>`;
+      tiles.set(id, tile);
+      return tile;
+    }
+    markTileLoading(tile, 5500);
     if (!stream.live) tile.classList.add('is-off');
 
     const f = document.createElement('iframe');
@@ -712,9 +730,9 @@ export function init(ctx: any) {
 
   function add(id: string) {
     if (ids.includes(id) || ids.length >= MAX_TILES || !byId(id)) return;
-    if (!didPark) { park(true); didPark = true; }
+    if (!previewMode && !didPark) { park(true); didPark = true; }
     ids.push(id);
-    if (!audio) audio = id;
+    if (!audio && !previewMode) audio = id;
     draw();
     saveState();
   }
@@ -762,14 +780,15 @@ export function init(ctx: any) {
   function drawLibrary() {
     const all = streams();
     drawFilters(all);
+    stopPreviewBtn.hidden = !previewMode;
 
     const full = ids.length >= MAX_TILES;
     if (full) {
       noteEl.hidden = false;
       noteEl.textContent = `Up to ${MAX_TILES} streams at once. Remove one to add another.`;
     } else {
-      noteEl.hidden = true;
-      noteEl.textContent = '';
+      noteEl.hidden = !previewMode;
+      noteEl.textContent = previewMode ? 'Preview only · these tiles do not play live video or use streams.' : '';
     }
 
     const q = query.trim().toLowerCase();
@@ -782,7 +801,7 @@ export function init(ctx: any) {
 
     if (!filtered.length) {
       const text = !all.length ? emptyMultiviewMessage(ctx.sourceConfigKnown, ctx.autoStreamsActive, ctx.autoWindowState, ctx.autoWindowStart) : q ? `Nothing found for “${query.trim()}”.` : 'No streams available in this category.';
-      listEl.innerHTML = `<p class="mvx-lib-empty">${escapeText(text)}</p>`;
+      listEl.innerHTML = `<p class="mvx-lib-empty">${escapeText(text)}</p>${!all.length ? '<button type="button" class="mvx-preview-btn" data-mvx-start-preview>Preview layouts</button><p class="mvx-preview-explainer">Use sample tiles to try the layouts. No live video.</p>' : ''}`;
       return;
     }
 
@@ -939,6 +958,8 @@ export function init(ctx: any) {
       ids = [];
       audio = null;
       tilesEl.replaceChildren();
+      previewMode = false;
+      panel.classList.remove('is-preview');
       library(false);
       markButton(false);
       if (didPark) {
@@ -1024,6 +1045,25 @@ export function init(ctx: any) {
     if (target.closest('[data-mvx-open-lib]')) { library(); return; }
     if (target.closest('[data-mvx-lib-close]')) { library(false); return; }
     if (target.closest('[data-mvx-full]')) { toggleFullscreen(); return; }
+    if (target.closest('[data-mvx-start-preview]')) {
+      if (streams().length) return;
+      previewMode = true;
+      ids = previewFeeds.slice(0, 6).map(feed => feed.id);
+      audio = null;
+      mode = 'mosaic';
+      draw(); library(false);
+      return;
+    }
+    if (target.closest('[data-mvx-stop-preview]')) {
+      if (!previewMode) return;
+      ids = []; audio = null;
+      draw(); // remove placeholder tiles while still in preview mode
+      previewMode = false;
+      panel.classList.remove('is-preview');
+      draw(); library(true);
+      return;
+    }
+
 
     const modeBtn = target.closest<HTMLElement>('[data-mvx-mode]');
     if (modeBtn) {

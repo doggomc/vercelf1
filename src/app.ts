@@ -1,3 +1,4 @@
+import { inScheduledSessionWindow } from './features/session-display-state';
 import { isDirectStreamfreeSkyUrl } from './lib/direct-streamfree';
 import { requestPlayerAutoplay } from './features/player-autoplay';
 import { sourceChipDisplay, sourceSpecialBadge } from './features/auto-label';
@@ -1271,11 +1272,11 @@ function updateWatchSessionState() {
   const meta = $('watchSessionMeta');
   if (!title || !currentEvent || !currentSession) return;
 
-  const live = getCurrentLiveSession();
-  const isLive = Boolean(live) || streamOverride.active;
-  setCounterContext(isLive && live ? {
-    kind: 'live', key: `${SITE_SEASON}:${live.event.round}:${live.session.ts}`,
-    label: `${SITE_SEASON} ${live.event.name} · ${live.session.name}`.replace(/[\x00-\x1f<>]/g, '').slice(0, 160)
+  // The five-hour playback allowance is not a session-duration indicator.
+  const isLive = streamOverride.active || inScheduledSessionWindow(currentSession, Date.now());
+  setCounterContext(isLive ? {
+    kind: 'live', key: `${SITE_SEASON}:${currentEvent.round}:${currentSession.ts}`,
+    label: `${SITE_SEASON} ${currentEvent.name} · ${currentSession.name}`.replace(/[\x00-\x1f<>]/g, '').slice(0, 160)
   } : null);
   const now = Date.now();
   const diff = currentSession.ts - now;
@@ -1306,9 +1307,9 @@ function updateWatchSessionState() {
   }
 
   if (!isSessionEnded(currentSession)) {
-    if (dot) dot.className = 'watch-session-dot is-live';
-    setTextIfChanged(badge, `Active · R${currentEvent.round}`);
-    setTextIfChanged(timer, 'In progress');
+    if (dot) dot.className = 'watch-session-dot';
+    setTextIfChanged(badge, `Scheduled window ended · R${currentEvent.round}`);
+    setTextIfChanged(timer, 'Session window ended');
     setTextIfChanged(title, `${currentEvent.name} · ${currentSession.name}`);
     setTextIfChanged(meta, `${currentEvent.locality}, ${currentEvent.country}`);
     return;
