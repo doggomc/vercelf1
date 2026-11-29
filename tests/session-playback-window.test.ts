@@ -33,3 +33,16 @@ describe('cockpit session playback window', () => {
     expect(open).toContain('m?.show(true)');
   });
 });
+
+ describe('standby upcoming session display', () => {
+  it('shows the next session without changing the player selection', () => {
+    const state = app.slice(app.indexOf('function updateWatchSessionState()'), app.indexOf('function isStreamPlayingOnStage()'));
+    expect(state).toContain(': getNextSession()');
+    expect(state).toContain('upcoming.event.round');
+    expect(state).toContain('upcoming.session.name');
+    expect(state).toContain('watchStartFmt.format(upcoming.session.ts)');
+    expect(state).not.toContain('Scheduled window ended');
+    expect(state).not.toContain('currentSession =');
+    expect(state).not.toContain('load()');
+  });
+});

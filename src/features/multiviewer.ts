@@ -1,3 +1,4 @@
+import { decodeLayout, encodeLayout, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
 import { isStreamRelayUrl } from '../lib/stream-relays';
 /* Multiviewer — full-viewport multi-stream theater inspired by Rerace.
    Supports up to 9 simultaneous weellz.live F1 feeds (3x3 ceiling), Grid & Focus ("one big player,
@@ -199,7 +200,7 @@ export function stripLayout(count: number, width: number, height: number): TileB
   return boxes;
 }
 
-type MultiviewMode = 'grid' | 'focus' | 'mosaic' | 'strip';
+type MultiviewMode = 'grid' | 'focus' | 'mosaic' | 'strip' | 'custom';
 const MULTIVIEW_MODES: MultiviewMode[] = ['grid','focus','mosaic','strip'];
 
 const DRIVER_MATCHERS: [string, RegExp][] = [
@@ -409,11 +410,17 @@ export function init(ctx: any) {
         <button type="button" aria-pressed="false" data-mvx-mode="strip" title="Large player with feeds below (G)" aria-label="Strip layout">${icon('strip')}<span>Strip</span></button>
       </div>
       <div class="mvx-actions">
+        <button type="button" class="mvx-btn mvx-edit-button" data-mvx-editor-toggle aria-expanded="false" title="Create a custom layout">Edit</button>
         <button type="button" class="mvx-btn mvx-add" data-mvx-open-lib>${icon('plus')}<span>Add feed</span></button>
         <button type="button" class="mvx-btn mvx-icon-btn" data-mvx-full aria-label="Full screen" title="Full screen (F)">${icon('maximize')}</button>
         <button type="button" class="mvx-btn mvx-icon-btn mvx-close" data-mvx-close aria-label="Close multiviewer" title="Close (Esc)">${icon('close')}</button>
       </div>
     </header>
+    <div class="mvx-editor" data-mvx-editor hidden>
+      <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag a feed label to move; drag its corner to resize.</span><label><input type="checkbox" data-mvx-snap checked> Snap to grid</label><button type="button" data-mvx-editor-done>Done</button></div>
+      <div class="mvx-editor-row"><input data-mvx-layout-name maxlength="40" aria-label="Layout name" placeholder="Layout name"><button type="button" data-mvx-layout-save>Save</button><select data-mvx-layout-list aria-label="Saved layouts"><option value="">Saved layouts</option></select><button type="button" data-mvx-layout-load>Load</button><button type="button" data-mvx-layout-delete>Delete</button><button type="button" data-mvx-layout-share>Copy share link</button></div>
+      <p data-mvx-layout-status role="status" aria-live="polite"></p>
+    </div>
     <div class="mvx-stage" data-mvx-stage>
       <div class="mvx-tiles" data-mvx-tiles></div>
     </div>
@@ -439,6 +446,12 @@ export function init(ctx: any) {
   `;
   host.appendChild(panel);
 
+  const editor = panel.querySelector<HTMLElement>('[data-mvx-editor]')!;
+  const editorToggle = panel.querySelector<HTMLButtonElement>('[data-mvx-editor-toggle]')!;
+  const snap = panel.querySelector<HTMLInputElement>('[data-mvx-snap]')!;
+  const nameInput = panel.querySelector<HTMLInputElement>('[data-mvx-layout-name]')!;
+  const layoutList = panel.querySelector<HTMLSelectElement>('[data-mvx-layout-list]')!;
+  const layoutStatus = panel.querySelector<HTMLElement>('[data-mvx-layout-status]')!;
   const stageEl = panel.querySelector<HTMLElement>('[data-mvx-stage]')!;
   const tilesEl = panel.querySelector<HTMLElement>('[data-mvx-tiles]')!;
   const libEl = panel.querySelector<HTMLElement>('[data-mvx-lib]')!;
@@ -464,6 +477,10 @@ export function init(ctx: any) {
   let filter: 'all' | FeedCategory = 'all';
   let open = false;
   let previewMode = false;
+  let editing = false;
+  let customBoxes: LayoutBox[] = [];
+  let sharedBoxes = decodeLayout(new URLSearchParams(location.search).get('mv-layout') || '');
+  const LAYOUTS_KEY = 'freef1_mvx_layouts_v1';
   const previewFeeds: WeeloStream[] = Array.from({length: 9}, (_, i) => ({
     id: `preview-${i+1}`, streamId: '', label: `Preview feed ${i+1}`, title: `Preview feed ${i+1}`,
     subtitle: 'Layout preview · no live video', category: i === 0 ? 'broadcast' : 'onboard', driverKey: null, badgeKind: 'tv', live: true,
@@ -517,11 +534,11 @@ export function init(ctx: any) {
   function saveState() {
     if (previewMode) return; // Never persist placeholder IDs or replace real feed selections.
     try {
-      ctx.store?.set?.(STATE_KEY, JSON.stringify({ ids, audio, mode }));
+      ctx.store?.set?.(STATE_KEY, JSON.stringify({ ids, audio, mode, customBoxes: mode === 'custom' ? customBoxes : undefined }));
     } catch { /* ignore storage quota errors */ }
   }
 
-  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: MultiviewMode } {
+  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: MultiviewMode; customBoxes?: LayoutBox[] } {
     try {
       const raw = ctx.store?.get?.(STATE_KEY);
       return raw ? JSON.parse(raw) : {};
@@ -539,7 +556,12 @@ export function init(ctx: any) {
     /* Reserve 2px around the stage perimeter so the 2px #e10600 outer ring on the audio tile never clips. */
     const pad = 2;
     const layouts = {grid:layout, focus:focusLayout, mosaic:mosaicLayout, strip:stripLayout};
-    const boxes = layouts[mode](ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
+    const fallback = layout(ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
+    const boxes = mode === 'custom' ? ids.map((_, i) => {
+      const b = customBoxes[i];
+      if (!b) return fallback[i];
+      return {x:b.x*(w-4), y:b.y*(h-4), w:b.w*(w-4), h:b.h*(h-4)};
+    }) : layouts[mode](ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
     ids.forEach((id, i) => {
       const tile = tiles.get(id);
       const b = boxes[i];
@@ -616,11 +638,12 @@ export function init(ctx: any) {
 
   function setMode(nextMode: MultiviewMode) {
     mode = nextMode;
-    if (mode !== 'grid' && audio && ids.includes(audio) && ids[0] !== audio) {
+    if (mode !== 'grid' && mode !== 'custom' && audio && ids.includes(audio) && ids[0] !== audio) {
       ids = [audio, ...ids.filter((x) => x !== audio)];
     }
     paintChrome();
     relayout();
+    if (editing && mode !== 'custom') { customBoxes = captureBoxes(); mode = 'custom'; paintChrome(); relayout(); }
     saveState();
   }
 
@@ -640,13 +663,20 @@ export function init(ctx: any) {
     const tile = document.createElement('div');
     tile.className = 'mvx-tile';
     tile.dataset.feed = id;
+    const resizeHandle = document.createElement('button');
+    resizeHandle.type = 'button';
+    resizeHandle.className = 'mvx-resize-handle';
+    resizeHandle.dataset.mvxResize = '';
+    resizeHandle.setAttribute('aria-label', 'Resize ' + (stream?.title || 'feed') + ' with arrow keys');
+    resizeHandle.title = 'Drag to resize';
     if (!stream) return tile;
     if (previewMode) {
       // Placeholder-only: no iframe, network request, or fake live broadcast.
       tile.classList.add('mvx-preview-tile');
       tile.innerHTML = `<div class="mvx-preview-content"><span>LAYOUT PREVIEW</span><strong>${escapeText(stream.title)}</strong><small>No live video</small></div>
-        <div class="mvx-tile-bar"><span class="mvx-handle mvx-tile-name" data-mvx-drag title="Drag to move"><span class="mvx-preview-number">${escapeText(id.replace('preview-', ''))}</span><span class="mvx-name"><span class="mvx-name-t">${escapeText(stream.title)}</span><span class="mvx-name-s">Preview only</span></span></span>
+        <div class="mvx-tile-bar"><span class="mvx-handle mvx-tile-name" data-mvx-drag tabindex="0" role="button" aria-label="Move feed with arrow keys" title="Drag to move"><span class="mvx-preview-number">${escapeText(id.replace('preview-', ''))}</span><span class="mvx-name"><span class="mvx-name-t">${escapeText(stream.title)}</span><span class="mvx-name-s">Preview only</span></span></span>
         <span class="mvx-tools"><button type="button" class="mvx-tool" data-mvx-big aria-label="Make ${escapeText(stream.title)} the big player" title="Make big">${icon('maximize')}</button><button type="button" class="mvx-tool" data-mvx-remove aria-label="Remove ${escapeText(stream.title)}" title="Remove">${icon('close')}</button></span></div>`;
+      tile.append(resizeHandle);
       tiles.set(id, tile);
       return tile;
     }
@@ -684,7 +714,7 @@ export function init(ctx: any) {
     else subParts.push('<b class="mvx-off-msg" hidden></b>');
 
     bar.innerHTML = `
-      <span class="mvx-handle mvx-tile-name" data-mvx-drag data-raw-label="${escapeText(stream.label)}" title="Drag to move">
+      <span class="mvx-handle mvx-tile-name" data-mvx-drag tabindex="0" role="button" aria-label="Move feed with arrow keys" data-raw-label="${escapeText(stream.label)}" title="Drag to move">
         ${renderAvatar(stream)}
         <span class="mvx-name">
           <span class="mvx-name-t">${escapeText(stream.title)}</span>
@@ -698,7 +728,7 @@ export function init(ctx: any) {
       </span>
     `;
 
-    tile.append(f, loadRing, bar);
+    tile.append(f, loadRing, bar, resizeHandle);
     tiles.set(id, tile);
     frames.set(id, f);
     return tile;
@@ -741,6 +771,7 @@ export function init(ctx: any) {
     const at = ids.indexOf(id);
     if (at < 0) return;
     ids.splice(at, 1);
+    if (mode === 'custom') customBoxes.splice(at, 1);
     const hadAudio = audio === id;
     if (hadAudio) audio = ids[0] || null;
     draw();
@@ -932,7 +963,10 @@ export function init(ctx: any) {
       if (!ids.length) {
         const restored = Array.isArray(saved.ids) ? saved.ids.filter((id) => list.some((s) => s.id === id)) : [];
         ids = (restored.length ? restored : list.slice(0, 3).map((s) => s.id)).slice(0, MAX_TILES);
-        mode = MULTIVIEW_MODES.includes(saved.mode as MultiviewMode) ? saved.mode as MultiviewMode : 'grid';
+        const savedBoxes = validateLayout(saved.customBoxes);
+        mode = saved.mode === 'custom' && savedBoxes ? 'custom' : MULTIVIEW_MODES.includes(saved.mode as MultiviewMode) ? saved.mode as MultiviewMode : 'grid';
+        if (mode === 'custom' && savedBoxes) customBoxes = savedBoxes;
+        if (sharedBoxes && ids.length) { customBoxes = sharedBoxes; mode = 'custom'; sharedBoxes = null; }
         audio = saved.audio && ids.includes(saved.audio) ? saved.audio : ids[0] || null;
       } else {
         ids = ids.filter((id) => byId(id));
@@ -959,6 +993,7 @@ export function init(ctx: any) {
       audio = null;
       tilesEl.replaceChildren();
       previewMode = false;
+      editing = false; editor.hidden = true; panel.classList.remove('is-editing'); editorToggle.setAttribute('aria-expanded', 'false');
       panel.classList.remove('is-preview');
       library(false);
       markButton(false);
@@ -976,6 +1011,7 @@ export function init(ctx: any) {
     let drag: { id: string; startX: number; startY: number; moved: boolean; over: string | null } | null = null;
 
     stageEl.addEventListener('pointerdown', (e) => {
+      if (editing) return;
       const handle = (e.target as HTMLElement | null)?.closest('[data-mvx-drag]');
       if (!handle || ids.length < 2 || e.button !== 0) return;
       const tile = handle.closest<HTMLElement>('.mvx-tile');
@@ -1036,11 +1072,110 @@ export function init(ctx: any) {
     stageEl.addEventListener('pointercancel', finishDrag);
   }
 
+  // Positions are normalized to the stage so they scale across screen sizes.
+  function captureBoxes(): LayoutBox[] {
+    const w = Math.max(1, stageEl.clientWidth - 4), h = Math.max(1, stageEl.clientHeight - 4);
+    return ids.map((id, i) => {
+      if (mode === 'custom' && customBoxes[i]) return {...customBoxes[i]};
+      const tile = tiles.get(id)!;
+      const x = Math.max(0, Math.min(1, (Number(tile?.dataset.x || 2) - 2) / w));
+      const y = Math.max(0, Math.min(1, (Number(tile?.dataset.y || 2) - 2) / h));
+      return {x, y, w: Math.max(.025, Math.min(1-x, (parseFloat(tile?.style.width || '0') || w) / w)), h: Math.max(.025, Math.min(1-y, (parseFloat(tile?.style.height || '0') || h) / h))};
+    });
+  }
+  function setEditing(on: boolean) {
+    if (on && !ids.length) { layoutStatus.textContent = 'Add feeds or start the preview first.'; library(true); return; }
+    if (on && mode !== 'custom') { customBoxes = captureBoxes(); mode = 'custom'; }
+    editing = on; editor.hidden = !on; panel.classList.toggle('is-editing', on);
+    editorToggle.setAttribute('aria-expanded', String(on));
+    if (on) refreshLayoutList();
+    paintChrome(); relayout(); saveState();
+  }
+  type NamedLayout = {name:string; boxes:LayoutBox[]};
+  function readLayouts(): NamedLayout[] {
+    try { const parsed = JSON.parse(localStorage.getItem(LAYOUTS_KEY) || '[]');
+      if (!Array.isArray(parsed)) return [];
+      return parsed.slice(0,20).flatMap(item => { const boxes = validateLayout(item?.boxes); return boxes && typeof item.name === 'string' && item.name.length <= 40 ? [{name:item.name,boxes}] : []; });
+    } catch { return []; }
+  }
+  function writeLayouts(list: NamedLayout[]): boolean {
+    try { localStorage.setItem(LAYOUTS_KEY, JSON.stringify(list)); return true; } catch { layoutStatus.textContent = 'Could not save in this browser.'; return false; }
+  }
+  function refreshLayoutList(selected = '') {
+    layoutList.replaceChildren(new Option('Saved layouts', ''));
+    readLayouts().forEach((item, i) => layoutList.add(new Option(item.name, String(i))));
+    layoutList.value = selected;
+  }
+  function saveNamedLayout() {
+    const name = nameInput.value.trim().slice(0,40);
+    if (!name || !ids.length) { layoutStatus.textContent = 'Enter a name and add at least one feed.'; return; }
+    const boxes = validateLayout(captureBoxes());
+    if (!boxes) { layoutStatus.textContent = 'Could not save this layout.'; return; }
+    const list = readLayouts(), index = list.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+    if (index >= 0) list[index] = {name,boxes}; else if (list.length < 20) list.push({name,boxes}); else { layoutStatus.textContent = 'You can save up to 20 layouts.'; return; }
+    if (writeLayouts(list)) { refreshLayoutList(String(index >= 0 ? index : list.length - 1)); layoutStatus.textContent = `Saved “${name}” on this device.`; }
+  }
+  function loadNamedLayout() {
+    if (!layoutList.value) { layoutStatus.textContent = 'Choose a saved layout first.'; return; }
+    const item = readLayouts()[Number(layoutList.value)];
+    if (!item) return;
+    customBoxes = item.boxes.map(b => ({...b})); mode = 'custom'; nameInput.value = item.name;
+    layoutStatus.textContent = `Loaded “${item.name}”. Layouts apply to feed positions, not feed identities.`;
+    paintChrome(); relayout(); saveState();
+  }
+  function deleteNamedLayout() {
+    if (!layoutList.value) { layoutStatus.textContent = 'Choose a saved layout first.'; return; }
+    const list = readLayouts(); const index = Number(layoutList.value); const item = list[index];
+    if (!item) return;
+    list.splice(index,1); if (writeLayouts(list)) { refreshLayoutList(); layoutStatus.textContent = `Deleted “${item.name}”.`; }
+  }
+  async function shareLayout() {
+    const boxes = validateLayout(captureBoxes());
+    if (!boxes) { layoutStatus.textContent = 'Add at least one feed first.'; return; }
+    const url = new URL(location.pathname, location.origin); url.searchParams.set('mv', '1'); url.searchParams.set('mv-layout', encodeLayout(boxes));
+    try { await navigator.clipboard.writeText(url.href); layoutStatus.textContent = 'Link copied. It shares positions only, not streams.'; }
+    catch { layoutStatus.textContent = 'Copy this link: ' + url.href; }
+  }
+  let editDrag: {index:number; box:LayoutBox; x:number; y:number; resize:boolean} | null = null;
+  stageEl.addEventListener('pointerdown', e => {
+    if (!editing || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    const resize = !!target.closest('[data-mvx-resize]');
+    if (!resize && !target.closest('[data-mvx-drag]')) return;
+    const tile = target.closest<HTMLElement>('.mvx-tile'); const index = ids.indexOf(tile?.dataset.feed || '');
+    if (index < 0) return;
+    customBoxes = captureBoxes(); editDrag = {index, box:{...customBoxes[index]}, x:e.clientX, y:e.clientY, resize};
+    panel.classList.add('is-dragging'); tile?.classList.add('is-lifted');
+    try { stageEl.setPointerCapture(e.pointerId); } catch { /* unsupported */ }
+    e.preventDefault();
+  });
+  stageEl.addEventListener('pointermove', e => {
+    if (!editDrag) return;
+    customBoxes[editDrag.index] = transformLayoutBox(editDrag.box, (e.clientX-editDrag.x)/Math.max(1,stageEl.clientWidth-4), (e.clientY-editDrag.y)/Math.max(1,stageEl.clientHeight-4), editDrag.resize, snap.checked);
+    relayout();
+  });
+  const endEditDrag = () => { if (!editDrag) return; tiles.get(ids[editDrag.index])?.classList.remove('is-lifted'); editDrag = null; panel.classList.remove('is-dragging'); saveState(); };
+  stageEl.addEventListener('pointerup', endEditDrag); stageEl.addEventListener('pointercancel', endEditDrag);
+  stageEl.addEventListener('keydown', e => {
+    if (!editing || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+    const target = e.target as HTMLElement; const resize = !!target.closest('[data-mvx-resize]');
+    if (!resize && !target.closest('[data-mvx-drag]')) return;
+    const index = ids.indexOf(target.closest<HTMLElement>('.mvx-tile')?.dataset.feed || ''); if (index < 0) return;
+    customBoxes = captureBoxes(); const step = snap.checked ? .05 : .01;
+    customBoxes[index] = transformLayoutBox(customBoxes[index], e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0, resize, snap.checked);
+    e.preventDefault(); relayout(); saveState();
+  });
   wireDrag();
 
   panel.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+    if (target.closest('[data-mvx-editor-toggle]')) { setEditing(!editing); return; }
+    if (target.closest('[data-mvx-editor-done]')) { setEditing(false); return; }
+    if (target.closest('[data-mvx-layout-save]')) { saveNamedLayout(); return; }
+    if (target.closest('[data-mvx-layout-load]')) { loadNamedLayout(); return; }
+    if (target.closest('[data-mvx-layout-delete]')) { deleteNamedLayout(); return; }
+    if (target.closest('[data-mvx-layout-share]')) { void shareLayout(); return; }
     if (target.closest('[data-mvx-close]')) { show(false); return; }
     if (target.closest('[data-mvx-open-lib]')) { library(); return; }
     if (target.closest('[data-mvx-lib-close]')) { library(false); return; }
@@ -1050,7 +1185,8 @@ export function init(ctx: any) {
       previewMode = true;
       ids = previewFeeds.slice(0, 6).map(feed => feed.id);
       audio = null;
-      mode = 'mosaic';
+      mode = sharedBoxes ? 'custom' : 'mosaic';
+      if (sharedBoxes) { customBoxes = sharedBoxes; sharedBoxes = null; }
       draw(); library(false);
       return;
     }
@@ -1150,7 +1286,7 @@ export function init(ctx: any) {
     btnUrl = (on) => {
       const url = new URL(location.href);
       if (on) url.searchParams.set('mv', '1');
-      else url.searchParams.delete('mv');
+      else { url.searchParams.delete('mv'); url.searchParams.delete('mv-layout'); }
       history.replaceState(null, '', url.pathname + url.search + url.hash);
     };
   }

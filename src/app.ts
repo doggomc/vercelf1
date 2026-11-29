@@ -1279,8 +1279,13 @@ function updateWatchSessionState() {
     label: `${SITE_SEASON} ${currentEvent.name} · ${currentSession.name}`.replace(/[\x00-\x1f<>]/g, '').slice(0, 160)
   } : null);
   const now = Date.now();
-  const diff = currentSession.ts - now;
-  if (standbyCountdown) standbyCountdown.hidden = isLive || diff <= 0;
+  // Keep the playback selection untouched: only the display advances to the
+  // next scheduled session after the current session's estimated end.
+  const upcoming = currentSession.ts > now
+    ? { event: currentEvent, session: currentSession }
+    : getNextSession();
+  const diff = upcoming ? upcoming.session.ts - now : 0;
+  if (standbyCountdown) standbyCountdown.hidden = isLive || !upcoming || diff <= 0;
 
   if (isLive) {
     if (dot) dot.className = 'watch-session-dot is-live';
@@ -1291,7 +1296,7 @@ function updateWatchSessionState() {
     return;
   }
 
-  if (diff > 0) {
+  if (upcoming && diff > 0) {
     const totalSec = Math.floor(diff / 1000);
     const d = Math.floor(totalSec / 86400);
     const h = Math.floor((totalSec % 86400) / 3600);
@@ -1299,19 +1304,10 @@ function updateWatchSessionState() {
     const s = totalSec % 60;
     const pad = (v: number) => String(v).padStart(2, '0');
     if (dot) dot.className = 'watch-session-dot is-next';
-    setTextIfChanged(badge, `Up next · R${currentEvent.round}`);
+    setTextIfChanged(badge, `Up next · R${upcoming.event.round}`);
     setTextIfChanged(timer, `${d > 0 ? `${pad(d)}:` : ''}${pad(h)}:${pad(m)}:${pad(s)}`);
-    setTextIfChanged(title, `${currentEvent.name} · ${currentSession.name}`);
-    setTextIfChanged(meta, `${currentEvent.locality}, ${currentEvent.country} · ${watchStartFmt.format(currentSession.ts)}`);
-    return;
-  }
-
-  if (!isSessionEnded(currentSession)) {
-    if (dot) dot.className = 'watch-session-dot';
-    setTextIfChanged(badge, `Scheduled window ended · R${currentEvent.round}`);
-    setTextIfChanged(timer, 'Session window ended');
-    setTextIfChanged(title, `${currentEvent.name} · ${currentSession.name}`);
-    setTextIfChanged(meta, `${currentEvent.locality}, ${currentEvent.country}`);
+    setTextIfChanged(title, `${upcoming.event.name} · ${upcoming.session.name}`);
+    setTextIfChanged(meta, `${upcoming.event.locality}, ${upcoming.event.country} · ${watchStartFmt.format(upcoming.session.ts)}`);
     return;
   }
 
@@ -2749,7 +2745,7 @@ window.addEventListener('online', refreshSiteConfigOnReturn, { passive: true });
 function updateCountdown() {
   if (!countdownEl) return;
   const live = getCurrentLiveSession();
-  if (live && (live.forced || hoursSince(live.session) >= 0)) {
+  if (live && (live.forced || inScheduledSessionWindow(live.session, Date.now()))) {
     const startedAt = live.forced ? (streamWindowState.startedAt || Date.now()) : live.session.ts;
     const elapsed = Math.max(0, Date.now() - startedAt);
     const h = Math.floor(elapsed / 3600000);

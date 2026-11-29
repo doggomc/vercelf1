@@ -7248,3 +7248,34 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 .mvx-preview-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffffff16; color: #fff; font: 700 12px 'Inter',system-ui,sans-serif; }
 .mvx.is-preview .mvx-count { display: inline; color: #fcd34d; }
 @media (max-width: 480px) { .mvx.is-preview .mvx-count { font-size: 10px; } .mvx.is-preview .mvx-brand-title { display: none; } }
+
+/* Custom layout controls are an overlay: the video stage keeps its dimensions. */
+.mvx-editor[hidden] { display: none !important; }
+.mvx-editor { position: absolute; z-index: 15; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(850px, calc(100% - 24px)); box-sizing: border-box; padding: 12px; border: 1px solid #ffffff26; border-radius: 16px; background: rgba(20,21,25,.97); box-shadow: 0 12px 35px #000a; color: #f4f4f5; font: 500 12px/1.4 'Inter',system-ui,sans-serif; }
+.mvx-editor-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mvx-editor-row + .mvx-editor-row { margin-top: 9px; }
+.mvx-editor-row strong { color: #fff; font-size: 13px; }
+.mvx-editor-row > span { color: #aaa; flex: 1 1 220px; }
+.mvx-editor-row label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mvx-editor button, .mvx-editor input:not([type=checkbox]), .mvx-editor select { min-height: 32px; border: 1px solid #ffffff29; border-radius: 999px; background: #28292e; color: #fff; padding: 6px 10px; font: inherit; }
+.mvx-editor button { cursor: pointer; }
+.mvx-editor button:hover { background: #414248; }
+.mvx-editor input:not([type=checkbox]) { width: 130px; min-width: 0; }
+.mvx-editor select { max-width: 180px; }
+.mvx-editor p { margin: 6px 2px 0; color: #bcbec4; overflow-wrap: anywhere; }
+.mvx-editor p:empty { display: none; }
+.mvx-resize-handle { display: none; position: absolute; z-index: 4; right: 5px; bottom: 5px; width: 28px; height: 28px; border: 1px solid #ffffff99; border-radius: 8px; background: #121318d9; cursor: nwse-resize; touch-action: none; }
+.mvx-resize-handle::after { content: '◢'; color: #fff; font-size: 16px; }
+.mvx.is-editing .mvx-resize-handle { display: block; }
+.mvx.is-editing .mvx-handle { touch-action: none; }
+.mvx.is-editing .mvx-tile { transition: none; }
+.mvx.is-editing .mvx-edit-button { background: #fff; color: #111; }
+.mvx-editor button:focus-visible, .mvx-resize-handle:focus-visible, .mvx.is-editing .mvx-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 767px) { .mvx-edit-button { padding-inline: 8px; font-size: 11px; } .mvx-editor { bottom: 8px; padding: 9px; max-height: 40vh; overflow-y: auto; } .mvx-editor-row { gap: 5px; } .mvx-editor-row > span { flex-basis: 100%; } .mvx-editor input:not([type=checkbox]) { width: 96px; } .mvx-editor select { max-width: 115px; } }
+/* Keep every tile reachable while editing, including on touch screens. */
+.mvx.is-editing { grid-template-rows: auto auto minmax(0, 1fr); }
+.mvx.is-editing .mvx-editor { position: relative; grid-area: 2 / 1 / 3 / -1; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin: 0 8px 8px; }
+.mvx.is-editing .mvx-stage { grid-area: 3 / 1; }
+.mvx.is-editing .mvx-library { grid-area: 3 / 2; }
+@media (max-width: 767px) { .mvx.is-editing .mvx-library { grid-area: auto; } .mvx.is-editing .mvx-editor { max-height: 35vh; } }
+.mvx-editor p, .mvx-editor p:empty { display: block; min-height: 30px; max-height: 30px; overflow-y: auto; }
