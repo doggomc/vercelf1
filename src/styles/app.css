@@ -7077,3 +7077,103 @@ body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip::aft
 #watch .stream-help-link span { color:#888b93; }
 #watch .stream-help-link:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
 #watch .stream-help-link:focus-visible { outline:2px solid #fff; outline-offset:4px; border-radius:3px; }
+
+
+/* Cockpit / Race Control: the quiet cards and typography used by the outage
+   screen and Discord artwork. Player dimensions and theater layout stay in
+   the existing rules; only the surrounding presentation is changed. */
+body[data-page="cockpit"] #watch {
+  --cockpit-card: #18191d;
+  --cockpit-raised: #212227;
+  --cockpit-border: rgba(255,255,255,.10);
+  --cockpit-muted: #a9abaf;
+}
+body[data-page="cockpit"] #watch .wplayer {
+  border-radius: 20px; box-shadow: 0 0 0 1px var(--cockpit-border), 0 24px 64px rgba(0,0,0,.38);
+}
+body[data-page="cockpit"] #watch .wplayer-bar {
+  min-height: 43px; padding-inline: 16px; background: #18191d; border-bottom: 1px solid var(--cockpit-border);
+}
+body[data-page="cockpit"] #watch .wplayer-bar::after { display: none; }
+body[data-page="cockpit"] #watch .wplayer-path { color: #a9abaf; font-size: 11px; letter-spacing: .035em; }
+body[data-page="cockpit"] #watch .wplayer-dot i { box-shadow: none; }
+body[data-page="cockpit"] #watch .wplayer-actions,
+body[data-page="cockpit"] #watch .wsources,
+body[data-page="cockpit"] #watch .side-card,
+body[data-page="cockpit"] #watch .compact-timing {
+  background: radial-gradient(120% 90% at 50% 0%,rgba(225,6,0,.055),transparent 62%),var(--cockpit-card);
+  border: 1px solid var(--cockpit-border); border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06),0 20px 48px rgba(0,0,0,.25);
+}
+body[data-page="cockpit"] #watch .wplayer-actions { padding: 0; overflow: hidden; }
+body[data-page="cockpit"] #watch .watch-session-info { padding: 20px 22px 18px; gap: 10px; }
+body[data-page="cockpit"] #watch .watch-session-eyebrow {
+  width: fit-content; max-width: 100%; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.055);
+  font: 600 11px/1.2 'Inter',system-ui,sans-serif; letter-spacing: .02em; text-transform: none;
+}
+body[data-page="cockpit"] #watch .watch-session-eyebrow:has(.is-live) { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.3); }
+body[data-page="cockpit"] #watch .watch-session-eyebrow:has(.is-live) #watchSessionBadge { color: #86efac; }
+body[data-page="cockpit"] #watch .watch-session-dot.is-live { background: #4ade80; box-shadow: none; }
+body[data-page="cockpit"] #watch .watch-session-eyebrow:has(.is-next) { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); }
+body[data-page="cockpit"] #watch .watch-session-eyebrow:has(.is-next) #watchSessionBadge { color: #fcd34d; }
+body[data-page="cockpit"] #watch .watch-session-dot.is-next { background: #f59e0b; box-shadow: none; }
+body[data-page="cockpit"] #watch .watch-session-title { font: 700 19px/1.3 'Archivo','Inter',sans-serif; letter-spacing: -.02em; }
+body[data-page="cockpit"] #watch .watch-session-meta { color: var(--cockpit-muted); font-size: 12px; }
+body[data-page="cockpit"] #watch .wplayer-actions-main { gap: 8px; padding: 14px 22px 16px; border-top: 1px solid rgba(255,255,255,.08); }
+body[data-page="cockpit"] #watch .wplayer-actions-main .btn,
+body[data-page="cockpit"] #watch .side-timing-enable,
+body[data-page="cockpit"] #watch .side-others-links a {
+  border-radius: 10px; background: var(--cockpit-raised); border: 1px solid rgba(255,255,255,.09);
+  color: #e4e5e9; box-shadow: none; font-family: 'Inter',system-ui,sans-serif; text-transform: none; letter-spacing: 0;
+}
+body[data-page="cockpit"] #watch .wplayer-actions-main .btn:hover,
+body[data-page="cockpit"] #watch .side-timing-enable:hover,
+body[data-page="cockpit"] #watch .side-others-links a:hover { background: #2b2c31; border-color: rgba(255,255,255,.22); transform: none; }
+body[data-page="cockpit"] #watch .wplayer-actions-main .btn[aria-pressed="true"] { background: rgba(225,6,0,.14); border-color: rgba(225,6,0,.48); color: #fff; }
+body[data-page="cockpit"] #watch .wsources { padding: 22px; }
+body[data-page="cockpit"] #watch .wsources-head h2 { font: 700 20px/1.2 'Archivo','Inter',sans-serif; color: #fff; letter-spacing: -.025em; }
+body[data-page="cockpit"] #watch .wsources-count { border-radius: 999px; color: #a9abaf; background: rgba(255,255,255,.055); }
+body[data-page="cockpit"] #watch .wtabs { border-radius: 12px; background: #111215; border-color: rgba(255,255,255,.08); }
+body[data-page="cockpit"] #watch .wtabs::before { border-radius: 9px; background: #2c2d32; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+body[data-page="cockpit"] #watch .wtabs .chip.active { color: #fff; }
+body[data-page="cockpit"] #watch .wsource-list > button.chip,
+body[data-page="cockpit"] #watch .wsource-list .special-row button.chip,
+body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip { border-radius: 10px; background: var(--cockpit-raised); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+body[data-page="cockpit"] #watch .wsource-list > button.chip:hover,
+body[data-page="cockpit"] #watch .wsource-list .special-row button.chip:hover,
+body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip:hover { background: #2b2c31; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); transform: none; }
+body[data-page="cockpit"] #watch .wsource-list > button.chip.active,
+body[data-page="cockpit"] #watch .wsource-list .special-row button.chip.active,
+body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip.active { background: color-mix(in srgb,var(--team,#e10600) 14%,#212227); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--team,#e10600) 65%,transparent); }
+body[data-page="cockpit"] #watch .side-card { padding: 20px; }
+body[data-page="cockpit"] #watch .side-link:hover { background: #202126; border-color: rgba(255,255,255,.2); transform: none; }
+body[data-page="cockpit"] #watch .side-link:hover svg { transform: none; }
+body[data-page="cockpit"] #watch .side-link b,
+body[data-page="cockpit"] #watch .side-others h2 { font: 700 15px/1.35 'Archivo','Inter',sans-serif; }
+body[data-page="cockpit"] #watch .side-link small,
+body[data-page="cockpit"] #watch .side-others p { color: var(--cockpit-muted); line-height: 1.5; }
+body[data-page="cockpit"] #watch .stream-help-link { color: #b8b9c0; }
+@media (max-width: 760px) {
+  body[data-page="cockpit"] #watch .wplayer-actions-main { padding: 12px 16px 16px; }
+  body[data-page="cockpit"] #watch .watch-session-info { padding: 18px 16px 16px; }
+  body[data-page="cockpit"] #watch .wsources { padding: 18px 16px; }
+  body[data-page="cockpit"] #watch .side-card { padding: 18px; }
+}
+/* The in-player loading and standby copy uses the same calm typography. */
+body[data-page="cockpit"] #watch .overlay .lt {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: #a9abaf;
+}
+body[data-page="cockpit"] #watch .nostream h3 {
+  font-family: 'Archivo', 'Inter', sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  text-transform: none;
+}
+body[data-page="cockpit"] #watch .nostream p { color: #a9abaf; font-family: 'Inter', system-ui, sans-serif; }

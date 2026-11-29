@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+const html = readFileSync('cockpit.html', 'utf8');
+const css = readFileSync('src/styles/app.css', 'utf8');
+const refresh = css.slice(css.indexOf('/* Cockpit / Race Control:'));
+describe('cockpit Race Control styling', () => {
+  it('preserves the original cockpit heading and adopts the outage card language', () => {
+    expect(html).toContain('<span class="eyebrow">Broadcast Control</span>');
+    expect(html).toContain('<h2>The <span class="accent">Cockpit</span></h2>');
+    expect(refresh).toContain('--cockpit-card: #18191d');
+    expect(refresh).toContain("'Archivo','Inter',sans-serif");
+    expect(refresh).toContain('border-radius: 20px');
+    expect(refresh).not.toContain('.watch-head');
+  });
+  it('does not modify the player stage or theater layout and keeps the existing controls', () => {
+    expect(refresh).not.toMatch(/\.wplayer-stage\s*\{/);
+    expect(refresh).not.toMatch(/\.watch-grid\s*\{/);
+    for (const id of ['player', 'loader', 'noStream', 'stageActions', 'mvToggle', 'compactTimingToggle', 'theaterBtn', 'sourcesToggle', 'raceTimesBtn', 'teamSelectBtn', 'feedTabs', 'links']) expect(html).toContain(`id="${id}"`);
+  });
+});
