@@ -187,6 +187,21 @@ export function formatEmbdlolTitle(channelName: string): string {
     .join(' ');
 }
 
+// EMB occasionally publishes opaque channel keys rather than display names.
+// Keep this mapping provider-specific; the generic formatter is also used by StreamFree.
+const EMB_CHANNEL_TITLES: Readonly<Record<string, string>> = {
+  tnt2: 'TNT 2',
+  mgpthree: 'MotoGP · Feed 3',
+  mgpes: 'MotoGP · Spanish',
+  mgpde: 'MotoGP · German',
+  skyitevent1: 'Sky Italy · Event 1',
+};
+
+function formatEmbdlolChannelTitle(rawName: string): string {
+  const key = rawName.trim().toLowerCase().replace(/[\s_-]+/g, '');
+  return EMB_CHANNEL_TITLES[key] || formatEmbdlolTitle(rawName);
+}
+
 export function pickStreamColor(provider: OtherStreamProvider, category: string): string {
   const key = String(category || '').trim().toLowerCase();
   return CATEGORY_COLORS[key] || PROVIDER_COLORS[provider];
@@ -308,7 +323,7 @@ function inferChannelCategory(rawName: string, rawCategory?: unknown): string {
   const s = rawName.toLowerCase();
   if (/\b(?:f2|formula\s*2)\b/.test(s)) return 'Formula 2';
   if (/\b(?:f3|formula\s*3)\b/.test(s)) return 'Formula 3';
-  if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup)\b/.test(s)) return 'Motorsport';
+  if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup|supercars)\b/.test(s)) return 'Motorsport';
   if (/\b(?:ufc|mma|boxing|fight)\b/.test(s)) return 'Combat';
   if (/\b(?:nfl|cfb)\b/.test(s)) return 'American Football';
   if (/\bnba\b/.test(s)) return 'Basketball';
@@ -334,8 +349,8 @@ export function parseEmbdlolStruct(payload: unknown, backend = DEFAULT_BACKEND):
     if (!urls || seen.has(rawId)) continue;
     seen.add(rawId);
 
-    const title = formatEmbdlolTitle(rawName);
-    const category = inferChannelCategory(rawName, entry.category);
+    const title = formatEmbdlolChannelTitle(rawName);
+    const category = inferChannelCategory(title, entry.category);
     const isUhd = /\b(?:uhd|4k)\b/i.test(rawName);
     const tag = isUhd ? '4K UHD' : 'Live HD';
 

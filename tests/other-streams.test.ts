@@ -332,6 +332,22 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     );
   });
 
+  it('formats current EMB channel keys without merging feeds or exposing F1 feeds', () => {
+    const names = ['tnt2', 'mgpthree', 'mgpes', 'mgpde', 'skyitevent1', 'Supercars 506', 'Supercars UHD', 'Everton vs Liverpool', 'SkyF1', 'DEUF1'];
+    const parsed = parseEmbdlolStruct({ channels: names.map((channelname, i) => ({ id: `channel-${i}`, channelname })) });
+    expect(parsed.map(item => item.title)).toEqual([
+      'TNT 2', 'MotoGP · Feed 3', 'MotoGP · Spanish', 'MotoGP · German',
+      'Sky Italy · Event 1', 'Supercars 506', 'Supercars UHD', 'Everton vs Liverpool',
+    ]);
+    expect(parsed.slice(1, 4).map(item => item.category)).toEqual(['Motorsport', 'Motorsport', 'Motorsport']);
+    expect(parsed.slice(5, 7).map(item => item.category)).toEqual(['Motorsport', 'Motorsport']);
+    expect(parsed[6]?.tag).toBe('4K UHD');
+    expect(new Set(parsed.map(item => item.key)).size).toBe(parsed.length);
+    expect(parsed[2]?.embedUrl).toBe('https://realembeds.xyz/embed/channel-2');
+    expect(parsed[2]?.fallbackUrl).toBe('https://embdlol.st/embed/channel-2');
+    expect(parseEmbdlolStruct({ channels: [{ id: 'feed-123', channelname: 'MGP_ES' }] })[0]?.title).toBe('MotoGP · Spanish');
+  });
+
   it('returns only live non-F1 HD PPV streams and expands distinct HD substreams', () => {
     const nowSec = 1_794_236_700;
     const parsed = parsePpvStreams(
