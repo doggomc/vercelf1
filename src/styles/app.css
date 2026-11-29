@@ -7130,7 +7130,6 @@ body[data-page="cockpit"] #watch .side-others-links a {
 body[data-page="cockpit"] #watch .wplayer-actions-main .btn:hover,
 body[data-page="cockpit"] #watch .side-timing-enable:hover,
 body[data-page="cockpit"] #watch .side-others-links a:hover { background: #2b2c31; border-color: rgba(255,255,255,.22); transform: none; }
-body[data-page="cockpit"] #watch .wplayer-actions-main .btn[aria-pressed="true"] { background: rgba(225,6,0,.14); border-color: rgba(225,6,0,.48); color: #fff; }
 body[data-page="cockpit"] #watch .wsources { padding: 22px; }
 body[data-page="cockpit"] #watch .wsources-head h2 { font: 700 20px/1.2 'Archivo','Inter',sans-serif; color: #fff; letter-spacing: -.025em; }
 body[data-page="cockpit"] #watch .wsources-count { border-radius: 999px; color: #a9abaf; background: rgba(255,255,255,.055); }
@@ -7196,3 +7195,50 @@ body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip {
 body[data-page="cockpit"] #watch .wtabs,
 body[data-page="cockpit"] #watch .wtabs::before,
 body[data-page="cockpit"] #watch .wsource-list .source-choice { border-radius: 999px; }
+
+/* A quiet directional cue for the in-cockpit timing action. No glow and no
+   movement of neighbouring cards; the existing button remains the control. */
+body[data-page="cockpit"] #watch .side-timing-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+body[data-page="cockpit"] #watch .side-timing-enable::after {
+  content: '→';
+  display: inline-block;
+  color: #a9abaf;
+  font-size: 14px;
+  line-height: 1;
+  animation: timing-action-nudge 3.4s ease-in-out infinite;
+}
+body[data-page="cockpit"] #watch .side-timing-enable:hover::after,
+body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
+  color: #fff;
+  animation: none;
+  transform: translateX(3px);
+}
+@keyframes timing-action-nudge {
+  0%, 70%, 100% { transform: translateX(0); }
+  80% { transform: translateX(3px); }
+  90% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="cockpit"] #watch .side-timing-enable { transition: none; }
+  body[data-page="cockpit"] #watch .side-timing-enable::after { animation: none; }
+  body[data-page="cockpit"] #watch .side-timing-enable:hover::after,
+  body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after { transform: none; }
+}
+
+/* Four multiview layouts use the existing segmented control. On narrow
+   screens, the individually labelled icons remain accessible without overlap. */
+@media (max-width: 767px) {
+  .mvx-seg { gap: 0; padding: 2px; }
+  .mvx-seg button { padding: 0 6px; }
+}
+@media (min-width: 768px) and (max-width: 1050px) {
+  .mvx-seg button { padding-inline: 8px; }
+  .mvx-seg span { display: none; }
+}
+@media (max-width: 480px) { .mvx-count { display: none; } }
+@media (max-width: 360px) { .mvx-brand-title { display: none; } }

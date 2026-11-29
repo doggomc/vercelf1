@@ -19,6 +19,18 @@ describe('cockpit Race Control styling', () => {
     expect(refresh).toContain('.wplayer-dot i { animation: none; box-shadow: none; }');
     expect(refresh).toContain('border-radius: 999px');
   });
+  it('uses the selected team colour and contrast ink for active timing and theater buttons', () => {
+    expect(css).toContain('background:var(--team, #e10600); border-color:var(--team, #e10600)');
+    expect(css).toContain('color:var(--team-ink, #fff); box-shadow:none');
+    expect(refresh).not.toContain('.btn[aria-pressed="true"] { background: rgba(225,6,0');
+  });
+  it('animates only the timing cue and respects reduced motion', () => {
+    const cue = css.slice(css.indexOf('/* A quiet directional cue'));
+    expect(cue).toContain('animation: timing-action-nudge 3.4s ease-in-out infinite');
+    expect(cue).toContain('prefers-reduced-motion: reduce');
+    expect(cue).toContain('animation: none');
+    expect(cue).toContain('transform: none');
+  });
   it('does not modify the player stage or theater layout and keeps the existing controls', () => {
     expect(refresh).not.toMatch(/\.wplayer-stage\s*\{/);
     expect(refresh).not.toMatch(/\.watch-grid\s*\{/);

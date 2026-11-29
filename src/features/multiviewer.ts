@@ -159,6 +159,49 @@ export function focusLayout(count: number, width: number, height: number): TileB
   return boxes;
 }
 
+/** Screenshot-inspired mosaic: a 2x2 hero, right-hand stack and bottom row.
+ * For seven to nine feeds it expands to four columns. All tiles retain 16:9. */
+export function mosaicLayout(count: number, width: number, height: number): TileBox[] {
+  if (count < 1 || width <= 0 || height <= 0) return [];
+  if (count < 4) return focusLayout(count, width, height);
+  const cols = count <= 6 ? 3 : 4;
+  const rows = 3;
+  const gx = GAP, gy = GAP * 9 / 16;
+  const tile = fit16x9((width - gx * (cols - 1)) / cols, (height - gy * (rows - 1)) / rows);
+  const fullW = cols * tile.w + (cols - 1) * gx;
+  const fullH = rows * tile.h + (rows - 1) * gy;
+  const left = (width - fullW) / 2, top = (height - fullH) / 2;
+  const boxes: TileBox[] = [{x:left,y:top,w:2 * tile.w + gx,h:2 * tile.h + gy}];
+  const slots: [number,number][] = [];
+  // Right stack first, then the two bottom slots underneath the hero.
+  for (let row = 0; row < rows; row++) for (let col = 2; col < cols; col++) slots.push([col,row]);
+  slots.splice((cols - 2) * 2, 0, [0,2], [1,2]);
+  for (const [col,row] of slots.slice(0,count - 1)) boxes.push({x:left+col*(tile.w+gx),y:top+row*(tile.h+gy),w:tile.w,h:tile.h});
+  return boxes;
+}
+
+/** A large player with an evenly spaced strip of supporting feeds below. */
+export function stripLayout(count: number, width: number, height: number): TileBox[] {
+  if (count < 1 || width <= 0 || height <= 0) return [];
+  if (count === 1) return layout(1, width, height);
+  const rest = count - 1, cols = Math.min(rest, 4), rows = Math.ceil(rest / cols);
+  // Solve for the largest hero width while reserving the rows below it.
+  const byHeight = (height - rows * GAP + rows * (cols - 1) * GAP * 9 / (16 * cols)) / ((9 / 16) * (1 + rows / cols));
+  const main = fit16x9(Math.min(width, Math.max(0, byHeight)), height);
+  const side = fit16x9((main.w - (cols - 1) * GAP) / cols, height);
+  const totalH = main.h + GAP + rows * side.h + (rows - 1) * GAP;
+  const startY = Math.max(0, (height - totalH) / 2);
+  const boxes: TileBox[] = [{x:(width-main.w)/2,y:startY,w:main.w,h:main.h}];
+  for (let i = 0; i < rest; i++) {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, rest - row * cols);
+    boxes.push({x:(width-(inRow*side.w+(inRow-1)*GAP))/2+(i%cols)*(side.w+GAP),y:startY+main.h+GAP+row*(side.h+GAP),w:side.w,h:side.h});
+  }
+  return boxes;
+}
+
+type MultiviewMode = 'grid' | 'focus' | 'mosaic' | 'strip';
+const MULTIVIEW_MODES: MultiviewMode[] = ['grid','focus','mosaic','strip'];
+
 const DRIVER_MATCHERS: [string, RegExp][] = [
   ['antonelli', /\b(antonelli|kimi)\b/i],
   ['russell', /\b(russell|george)\b/i],
@@ -287,6 +330,8 @@ const icon = (name: string) => {
   const paths: Record<string, string> = {
     grid: '<path d="M100,36H56A20,20,0,0,0,36,56v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,100,36ZM96,96H60V60H96ZM200,36H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V56A20,20,0,0,0,200,36Zm-4,60H160V60h36Zm-96,40H56a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,100,136Zm-4,60H60V160H96Zm104-60H156a20,20,0,0,0-20,20v44a20,20,0,0,0,20,20h44a20,20,0,0,0,20-20V156A20,20,0,0,0,200,136Zm-4,60H160V160h36Z"/>',
     focus: '<path d="M220,48V96a12,12,0,0,1-24,0V77l-39.51,39.52a12,12,0,0,1-17-17L179,60H160a12,12,0,0,1,0-24h48A12,12,0,0,1,220,48ZM99.51,139.51,60,179V160a12,12,0,0,0-24,0v48a12,12,0,0,0,12,12H96a12,12,0,0,0,0-24H77l39.52-39.51a12,12,0,0,0-17-17Z"/>',
+    mosaic: '<path d="M32 40h120v112H32zM168 40h56v48h-56zM168 104h56v48h-56zM32 168h56v48H32zM104 168h48v48h-48zM168 168h56v48h-56z"/>',
+    strip: '<path d="M32 36h192v124H32zM32 176h56v44H32zM100 176h56v44h-56zM168 176h56v44h-56z"/>',
     plus: '<path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/>',
     maximize: '<path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/>',
     minimize: '<path d="M148,96V48a12,12,0,0,1,24,0V84h36a12,12,0,0,1,0,24H160A12,12,0,0,1,148,96ZM96,148H48a12,12,0,0,0,0,24H84v36a12,12,0,0,0,24,0V160A12,12,0,0,0,96,148Zm112,0H160a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V172h36a12,12,0,0,0,0-24ZM96,36A12,12,0,0,0,84,48V84H48a12,12,0,0,0,0,24H96a12,12,0,0,0,12-12V48A12,12,0,0,0,96,36Z"/>',
@@ -358,8 +403,10 @@ export function init(ctx: any) {
         <span class="mvx-online" data-mvx-online-wrap hidden><i aria-hidden="true"></i><b data-mvx-online>—</b> watching</span>
       </div>
       <div class="mvx-seg" role="group" aria-label="Layout">
-        <button type="button" aria-pressed="true" data-mvx-mode="grid" title="All players the same size (G)">${icon('grid')}<span>Grid</span></button>
-        <button type="button" aria-pressed="false" data-mvx-mode="focus" title="One big player, the rest small (G)">${icon('focus')}<span>Focus</span></button>
+        <button type="button" aria-pressed="true" data-mvx-mode="grid" title="All players the same size (G)" aria-label="Grid layout">${icon('grid')}<span>Grid</span></button>
+        <button type="button" aria-pressed="false" data-mvx-mode="focus" title="One big player, the rest small (G)" aria-label="Focus layout">${icon('focus')}<span>Focus</span></button>
+        <button type="button" aria-pressed="false" data-mvx-mode="mosaic" title="Large player with side and bottom feeds (G)" aria-label="Mosaic layout">${icon('mosaic')}<span>Mosaic</span></button>
+        <button type="button" aria-pressed="false" data-mvx-mode="strip" title="Large player with feeds below (G)" aria-label="Strip layout">${icon('strip')}<span>Strip</span></button>
       </div>
       <div class="mvx-actions">
         <button type="button" class="mvx-btn mvx-add" data-mvx-open-lib>${icon('plus')}<span>Add feed</span></button>
@@ -410,7 +457,7 @@ export function init(ctx: any) {
   const loadTimers = new Map<HTMLElement, number>();
   let ids: string[] = [];
   let audio: string | null = null;
-  let mode: 'grid' | 'focus' = 'grid';
+  let mode: MultiviewMode = 'grid';
   let query = '';
   let filter: 'all' | FeedCategory = 'all';
   let open = false;
@@ -466,7 +513,7 @@ export function init(ctx: any) {
     } catch { /* ignore storage quota errors */ }
   }
 
-  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: 'grid' | 'focus' } {
+  function readSavedState(): { ids?: string[]; audio?: string | null; mode?: MultiviewMode } {
     try {
       const raw = ctx.store?.get?.(STATE_KEY);
       return raw ? JSON.parse(raw) : {};
@@ -483,7 +530,8 @@ export function init(ctx: any) {
     if (!w || !h || !ids.length) return;
     /* Reserve 2px around the stage perimeter so the 2px #e10600 outer ring on the audio tile never clips. */
     const pad = 2;
-    const boxes = (mode === 'focus' ? focusLayout : layout)(ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
+    const layouts = {grid:layout, focus:focusLayout, mosaic:mosaicLayout, strip:stripLayout};
+    const boxes = layouts[mode](ids.length, Math.max(0, w - pad * 2), Math.max(0, h - pad * 2));
     ids.forEach((id, i) => {
       const tile = tiles.get(id);
       const b = boxes[i];
@@ -497,8 +545,8 @@ export function init(ctx: any) {
       tile.style.height = `${th}px`;
       tile.dataset.x = String(x);
       tile.dataset.y = String(y);
-      tile.classList.toggle('is-big', mode === 'focus' && i === 0);
-      tile.classList.toggle('is-small', (mode === 'focus' && i > 0) || tw < 340);
+      tile.classList.toggle('is-big', mode !== 'grid' && i === 0);
+      tile.classList.toggle('is-small', (mode !== 'grid' && i > 0) || tw < 340);
       tile.classList.toggle('is-main', id === audio);
       tile.classList.toggle('has-audio', id === audio);
     });
@@ -557,9 +605,9 @@ export function init(ctx: any) {
     saveState();
   }
 
-  function setMode(nextMode: 'grid' | 'focus') {
+  function setMode(nextMode: MultiviewMode) {
     mode = nextMode;
-    if (mode === 'focus' && audio && ids.includes(audio) && ids[0] !== audio) {
+    if (mode !== 'grid' && audio && ids.includes(audio) && ids[0] !== audio) {
       ids = [audio, ...ids.filter((x) => x !== audio)];
     }
     paintChrome();
@@ -572,7 +620,7 @@ export function init(ctx: any) {
     /* Promote the tile into the Focus hero slot via pure GPU layout without reloading any iframe
        stream or interrupting active commentary audio (audio stays on the speaker toggle). */
     ids = [id, ...ids.filter((x) => x !== id)];
-    mode = 'focus';
+    if (mode === 'grid') mode = 'focus';
     paintChrome();
     relayout();
     saveState();
@@ -865,7 +913,7 @@ export function init(ctx: any) {
       if (!ids.length) {
         const restored = Array.isArray(saved.ids) ? saved.ids.filter((id) => list.some((s) => s.id === id)) : [];
         ids = (restored.length ? restored : list.slice(0, 3).map((s) => s.id)).slice(0, MAX_TILES);
-        mode = saved.mode === 'focus' ? 'focus' : 'grid';
+        mode = MULTIVIEW_MODES.includes(saved.mode as MultiviewMode) ? saved.mode as MultiviewMode : 'grid';
         audio = saved.audio && ids.includes(saved.audio) ? saved.audio : ids[0] || null;
       } else {
         ids = ids.filter((id) => byId(id));
@@ -979,7 +1027,8 @@ export function init(ctx: any) {
 
     const modeBtn = target.closest<HTMLElement>('[data-mvx-mode]');
     if (modeBtn) {
-      setMode(modeBtn.dataset.mvxMode === 'focus' ? 'focus' : 'grid');
+      const next = modeBtn.dataset.mvxMode as MultiviewMode;
+      if (MULTIVIEW_MODES.includes(next)) setMode(next);
       return;
     }
 
@@ -1045,7 +1094,7 @@ export function init(ctx: any) {
       return;
     }
     if (e.key === 'g' || e.key === 'G') {
-      setMode(mode === 'grid' ? 'focus' : 'grid');
+      setMode(MULTIVIEW_MODES[(MULTIVIEW_MODES.indexOf(mode) + 1) % MULTIVIEW_MODES.length]);
     }
   });
 

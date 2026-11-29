@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, strippedPlayerUrl, tileUrl } from '../src/features/multiviewer';
+import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
   it('explains the auto-streams state without inventing a restart time', () => {
@@ -59,6 +59,37 @@ describe('multiviewer geometry & feed classification', () => {
     expect(mobile[0].y).toBe(0);
     expect(mobile[1].y).toBeGreaterThan(mobile[0].h);
     expect(mobile[0].w).toBeGreaterThan(mobile[1].w);
+  });
+
+  it('matches the six-feed screenshot: one large player, three on the right, two below', () => {
+    const b = mosaicLayout(6, 1440, 810);
+    expect(b).toHaveLength(6);
+    expect(b[0].w).toBeGreaterThan(b[1].w * 2);
+    expect(b[1].x).toBeGreaterThan(b[0].x + b[0].w);
+    expect(b[1].y).toBeCloseTo(b[0].y, 5);
+    expect(b[2].y).toBeGreaterThan(b[1].y);
+    expect(b[3].y).toBeGreaterThan(b[0].y + b[0].h);
+    expect(b[3].x).toBeCloseTo(b[0].x, 5);
+    expect(b[4].x).toBeGreaterThan(b[3].x + b[3].w);
+    expect(b[5].x).toBeCloseTo(b[1].x, 5);
+  });
+  it('keeps mosaic and strip layouts in bounds, 16:9, and non-overlapping at all feed counts', () => {
+    for (const fn of [mosaicLayout, stripLayout]) for (const [width,height] of [[1440,810], [378,780], [900,400]]) for (let n=1;n<=MAX_TILES;n++) {
+      const boxes=fn(n,width,height); expect(boxes).toHaveLength(n);
+      for (const [i,b] of boxes.entries()) {
+        expect(b.w / b.h).toBeCloseTo(16/9, 4);
+        expect(b.x).toBeGreaterThanOrEqual(-0.001); expect(b.y).toBeGreaterThanOrEqual(-0.001);
+        expect(b.x+b.w).toBeLessThanOrEqual(width+.001); expect(b.y+b.h).toBeLessThanOrEqual(height+.001);
+        for (const other of boxes.slice(i+1)) expect(b.x+b.w<=other.x+.001 || other.x+other.w<=b.x+.001 || b.y+b.h<=other.y+.001 || other.y+other.h<=b.y+.001).toBe(true);
+      }
+    }
+  });
+  it('preserves layout selection and cycles all four modes without reloading players', () => {
+    const source=readFileSync(new URL('../src/features/multiviewer.ts', import.meta.url),'utf8');
+    expect(source).toContain("['grid','focus','mosaic','strip']");
+    expect(source).toContain('data-mvx-mode="mosaic"'); expect(source).toContain('data-mvx-mode="strip"');
+    expect(source).toContain('MULTIVIEW_MODES.includes(saved.mode as MultiviewMode)');
+    expect(source).toContain("if (mode === 'grid') mode = 'focus'");
   });
 
   it('classifies broadcast, driver onboard, and pit wall feeds with clean titles and driver portrait keys', () => {
