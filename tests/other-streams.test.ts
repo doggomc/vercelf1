@@ -9,6 +9,8 @@ import {
   buildAuraUrls,
   buildBintvUrls,
   buildNtvUrls,
+  buildEmbedMeUrls,
+  parseEmbedMe,
   buildMatchoraUrls,
   buildLive24Urls,
   parseMatchora,
@@ -32,14 +34,94 @@ import {
 } from '../src/lib/other-streams';
 
 describe('Other streams non-F1 filtering & private cockpit resolution', () => {
+  it('accepts only fresh live sports and validated EmbedMe gateway URLs', () => {
+    const now = Date.parse('2026-11-07T12:00:00Z');
+    const event = {id:'soccer_123',sport:'soccer',sport_label:'Soccer',league:'Premier League',status:'live',start_at:'2026-11-07T11:00:00Z',end_at:'2026-11-07T14:00:00Z',home:{name:'Home'},away:{name:'Away'},streams:[
+      {player_url:'https://embedme.st/play/game-soccer_123.php',label:'English'},
+      {player_url:'https://embedme.st/play/game-soccer_123-v22.php',label:'French'},
+      {player_url:'https://evil.example/play/game-soccer_123.php'},
+      {player_url:'https://embedme.st/play/game-soccer_999.php'},
+      {player_url:'https://embedme.st/play/game-soccer_123.php?bad=1'},
+      {player_url:'https://embedme.st/play/game-soccer_123.php'}
+    ]};
+    const data = {success:true,meta:{stale:false},data:[event,{...event,id:'600057450',sport:'f1',sport_label:'F1',league:'Formula 1'}, {...event,status:'finished'}, {...event,status:'upcoming'}, {...event,start_at:'2026-11-08T12:00:00Z'}, {...event,end_at:'2026-11-07T11:30:00Z'}]};
+    const items = parseEmbedMe(data,now);
+    expect(items).toHaveLength(2);
+    expect(items.map(item=>item.embedUrl)).toEqual(['https://embedme.st/play/game-soccer_123.php','https://embedme.st/play/game-soccer_123-v22.php']);
+    expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[1]).split('?')[1])?.embedUrl).toBe(items[1].embedUrl);
+    expect(buildEmbedMeUrls('../evil')).toBeNull();
+    expect(buildEmbedMeUrls('game-soccer_123.php?evil')).toBeNull();
+    expect(parseEmbedMe({...data,meta:{stale:true}},now)).toEqual([]);
+    expect(parseEmbedMe({...data,success:false},now)).toEqual([]);
+  });
+  it('maps EmbedMe sport codes and marks stale provider data unavailable', async () => {
+    const now = Date.now();
+    const event = {id:'40123',sport:'nfl',sport_label:'NFL',league:'NFL',status:'live',start_at:new Date(now-60000).toISOString(),end_at:new Date(now+60000).toISOString(),home:{name:'Home'},away:{name:'Away'},streams:[{player_url:'https://embedme.st/play/game-40123.php'}]};
+    expect(parseEmbedMe({success:true,meta:{stale:false},data:[event]},now)[0].category).toBe('American Football');
+    const mockFetch: typeof fetch = async input => {
+      if (String(input).startsWith('https://embedme.st/')) return new Response(JSON.stringify({success:true,data:[event],meta:{stale:true,total:1}}),{status:200});
+      throw new Error('offline');
+    };
+    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
+    expect(result.providerOk.embedme).toBe(false);
+    expect(result.counts.embedme).toBe(0);
+  });
+  it('fetches a bounded number of fresh EmbedMe live pages', async () => {
+    const calls:string[] = [];
+    const mockFetch: typeof fetch = async input => {
+      const url = String(input); if (!url.startsWith('https://embedme.st/')) throw new Error('offline');
+      calls.push(url); const offset = Number(new URL(url).searchParams.get('offset'));
+      return new Response(JSON.stringify({success:true,data:offset === 0 ? Array(100).fill(null) : [],meta:{stale:false,total:101}}),{status:200});
+    };
+    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
+    expect(result.providerOk.embedme).toBe(true);
+    expect(calls).toEqual(['https://embedme.st/api/v1/games.php?status=live&limit=100&offset=0','https://embedme.st/api/v1/games.php?status=live&limit=100&offset=100']);
+  });
   it('adds only live non-F1 Matchora sports channel players', () => {
     const now = 1900000000000;
     const base = {id:'event1', home:'Team A', away:'Team B', sport:'Football', league:'League', kickoff:1899999000, live:true, finished:false, channels:[{id:'12345',name:'Sports HD',playing:true,dead:false},{id:'12346',name:'F1',playing:true}]};
     const items = parseMatchora({events:[base, {...base,id:'future',kickoff:1900000001}, {...base,id:'f1',league:'Formula 1'}, {...base,id:'non-sport',sport:'Movies'}, {...base,id:'finished',finished:true}]},now);
     expect(items).toHaveLength(1);
-    expect(items[0].embedUrl).toBe('https://matchora.pro/embed/channel/12345');
+    expect(items[0].embedUrl).toBe('https://matchora.st/embed/channel/12345');
+    expect(items[0].fallbackUrl).toBe('https://matchora.pro/embed/channel/12345');
     expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[0]).split('?')[1])?.embedUrl).toBe(items[0].embedUrl);
     expect(buildMatchoraUrls('../unsafe')).toBeNull();
+  });
+  it('fetches the current Matchora API and falls back on failure or malformed data', async () => {
+    const now = Date.now();
+    const event = {id:'123',home:'Team A',away:'Team B',sport:'Soccer',league:'League',kickoff:Math.floor(now/1000)-60,live:true,finished:false,channels:[{id:'456',name:'Sport HD',playing:true,dead:false}]};
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async input => {
+      const url = String(input); calls.push(url);
+      if (url.startsWith('https://matchora.st/')) throw new Error('offline');
+      if (url.startsWith('https://matchora.pro/')) return new Response(JSON.stringify({notEvents: []}),{status:200});
+      if (url.startsWith('https://johoha.cyou/')) return new Response(JSON.stringify({events:[event]}),{status:200});
+      throw new Error('offline');
+    };
+    const result = await fetchAllOtherStreams({fetchImpl,skipRacingLap:true});
+    expect(result.providerOk.matchora).toBe(true);
+    expect(result.counts.matchora).toBe(1);
+    expect(calls.filter(x=>/matchora\.st|matchora\.pro|johoha\.cyou/.test(x))).toEqual([
+      'https://matchora.st/api/v1/schedule?watchable=1&live=1', 'https://matchora.pro/api/v1/schedule?watchable=1&live=1', 'https://johoha.cyou/api/v1/schedule?watchable=1&live=1'
+    ]);
+    expect(result.items.find(item=>item.provider==='matchora')?.embedUrl).toBe('https://matchora.st/embed/channel/456');
+  });
+  it('accepts a valid empty Matchora schedule without querying backups', async () => {
+    const calls:string[] = [];
+    const fetchImpl: typeof fetch = async input => {
+      const url = String(input); calls.push(url);
+      if (url.startsWith('https://matchora.st/')) return new Response(JSON.stringify({events:[]}),{status:200});
+      throw new Error('offline');
+    };
+    const result = await fetchAllOtherStreams({fetchImpl,skipRacingLap:true});
+    expect(result.providerOk.matchora).toBe(true);
+    expect(result.counts.matchora).toBe(0);
+    expect(calls.some(url=>url.startsWith('https://matchora.pro/') || url.startsWith('https://johoha.cyou/'))).toBe(false);
+  });
+  it('reports Matchora unavailable if every domain fails', async () => {
+    const fetchImpl: typeof fetch = async () => { throw new Error('offline'); };
+    const result = await fetchAllOtherStreams({fetchImpl,skipRacingLap:true});
+    expect(result.providerOk.matchora).toBe(false);
   });
   it('validates Live24 player URLs and excludes future and F1 events', () => {
     const now = 1900000000000;
@@ -58,7 +140,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   });
 
   it('orders PPV, EMB and StreamFree first, with the remaining providers alphabetically', () => {
-    const labels = {matchora:'Matchora', live24:'Live24', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
+    const labels = {embedme:'EmbedMe', matchora:'Matchora', live24:'Live24', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
     const providers: Array<keyof typeof labels> = ['zlive','embdlol','aura','strmfree','ppv','bintv'];
     expect(providers.sort((a,b)=>compareStreamProviders(a,b,labels))).toEqual(['ppv','embdlol','strmfree','aura','bintv','zlive']);
   });
