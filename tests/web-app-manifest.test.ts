@@ -12,7 +12,7 @@ describe('installable web app', () => {
     for (const size of [192, 512]) {
       const icon = manifest.icons.find((entry: { sizes: string }) => entry.sizes === `${size}x${size}`);
       expect(icon.type).toBe('image/png');
-      const png = readFileSync(`.${icon.src}`);
+      const png = readFileSync(`.${icon.src.split('?')[0]}`);
       expect(png.readUInt32BE(16)).toBe(size);
       expect(png.readUInt32BE(20)).toBe(size);
     }
