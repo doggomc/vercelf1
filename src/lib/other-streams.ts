@@ -50,6 +50,7 @@ const MATCHORA_URLS = [
   'https://johoha.cyou/api/v1/schedule?watchable=1&live=1',
 ];
 const EMBEDME_URL = 'https://embedme.st/api/v1/games.php?status=live&limit=100';
+const EMBEDME_CHANNELS_URL = 'https://embedme.st/api/v1/channels.php';
 const ESPORTEX_URL = 'https://api.esportex.site/api/streams';
 const LIVE24_URL = 'https://ntv.cx/api/get-matches?server=falcon&type=both';
 const NTV_RAPTOR_URL = 'https://ntv.cx/api/get-matches?server=raptor&type=both';
@@ -979,7 +980,7 @@ export function parseEsportexStreams(payload:unknown,now=Date.now()):OtherStream
 
 /** EmbedMe's public gateway, never arbitrary upstream URLs or player HTML. */
 export function buildEmbedMeUrls(id: string): {embedUrl:string; fallbackUrl:string} | null {
-  if (!/^game-[A-Za-z0-9_]{1,80}(?:-v[0-9]{1,10})?$/.test(id) || isFormula1Text(id)) return null;
+  if (!/^(?:game-[A-Za-z0-9_]{1,80}(?:-v[0-9]{1,10})?|channel-[0-9]{1,20})$/.test(id) || isFormula1Text(id)) return null;
   const url = `https://embedme.st/play/${id}.php`;
   return {embedUrl:url, fallbackUrl:url};
 }
@@ -1013,6 +1014,25 @@ export function parseEmbedMe(payload: unknown, now = Date.now()): OtherStreamIte
       seen.add(id);
       items.push({key:`embedme:${id}`,provider:'embedme',id,title,category,subtitle:[category,league,label].filter(Boolean).join(' · '),tag:label ? `EmbedMe · ${label}` : 'EmbedMe',viewers:0,alwaysLive:false,startAt,status:'live',...urls,color:pickStreamColor('embedme',category)});
     }
+  }
+  return items;
+}
+
+/** Channel metadata can be stale: retain the directory without claiming playback. */
+export function parseEmbedMeChannels(payload: unknown): OtherStreamItem[] {
+  const data = payload as {success?:unknown; data?:unknown; meta?:{stale?:unknown}} | null;
+  if (data?.success !== true || !Array.isArray(data.data)) return [];
+  const items: OtherStreamItem[] = [], seen = new Set<string>();
+  for (const raw of data.data.slice(0, 500)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const channel = raw as Record<string, any>;
+    const number = String(channel.id || ''), title = String(channel.name || '').trim().slice(0,140);
+    const id = `channel-${number}`, urls = buildEmbedMeUrls(id);
+    if (!urls || !title || isFormula1Text(title) || channel.embed?.available !== true || channel.embed?.url !== urls.embedUrl || seen.has(id)) continue;
+    seen.add(id);
+    const stale = data.meta?.stale === true;
+    const active = ['running','live'].includes(String(channel.status || '').toLowerCase());
+    items.push({key:`embedme:${id}`,provider:'embedme',id,title,category:'Sports',subtitle:'24/7 channel',tag:stale ? 'EmbedMe · Status unverified' : active ? 'EmbedMe · 24/7' : 'EmbedMe · Availability unverified',viewers:0,alwaysLive:true,stale:stale || !active,...urls,color:pickStreamColor('embedme','Sports')});
   }
   return items;
 }
@@ -1359,7 +1379,12 @@ export async function fetchAllOtherStreams(options: {
     track('matchora', fetchMatchora(fetchImpl), parseMatchora),
     track('live24', fetchJsonWithTimeout(LIVE24_URL, {}, 8500, fetchImpl), parseLive24),
     track('esportex', (async () => parseEsportexStreams(await fetchJsonWithTimeout(ESPORTEX_URL, {}, 8500, fetchImpl)))(), value => value),
-    track('embedme', fetchEmbedMe(fetchImpl), parseEmbedMe),
+    track('embedme', (async () => {
+      const [events, channels] = await Promise.allSettled([fetchEmbedMe(fetchImpl), fetchJsonWithTimeout(EMBEDME_CHANNELS_URL, {}, 8500, fetchImpl)]);
+      const validChannels = channels.status === 'fulfilled' && (channels.value as any)?.success === true && Array.isArray((channels.value as any)?.data);
+      if (events.status === 'rejected' && !validChannels) throw new Error('EmbedMe unavailable');
+      return [...(events.status === 'fulfilled' ? parseEmbedMe(events.value) : []), ...(validChannels ? parseEmbedMeChannels((channels as PromiseFulfilledResult<unknown>).value) : [])];
+    })(), value => value),
   ]);
 
   const embItems = embRes.status === 'fulfilled' ? parseEmbdlolStruct(embRes.value, backend) : [];
@@ -1377,7 +1402,7 @@ export async function fetchAllOtherStreams(options: {
   const matchoraItems = matchoraRes.status === 'fulfilled' ? parseMatchora(matchoraRes.value) : [];
   const live24Items = live24Res.status === 'fulfilled' ? parseLive24(live24Res.value) : [];
   const esportexItems = esportexRes.status === 'fulfilled' ? esportexRes.value : [];
-  const embedmeItems = embedmeRes.status === 'fulfilled' ? parseEmbedMe(embedmeRes.value) : [];
+  const embedmeItems = embedmeRes.status === 'fulfilled' ? embedmeRes.value : [];
   const items = [...embedmeItems, ...esportexItems, ...embItems, ...weeloItems, ...ppvItems, ...streamfreeItems, ...timstreamsItems, ...zliveItems, ...auraItems, ...bintvItems, ...ntvItems, ...matchoraItems, ...live24Items];
 
   return {

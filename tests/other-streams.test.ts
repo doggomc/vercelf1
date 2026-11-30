@@ -11,6 +11,7 @@ import {
   buildNtvUrls,
   buildEmbedMeUrls,
   parseEmbedMe,
+  parseEmbedMeChannels,
   buildMatchoraUrls,
   buildLive24Urls,
   parseMatchora,
@@ -59,6 +60,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const event = {id:'40123',sport:'nfl',sport_label:'NFL',league:'NFL',status:'live',start_at:new Date(now-60000).toISOString(),end_at:new Date(now+60000).toISOString(),home:{name:'Home'},away:{name:'Away'},streams:[{player_url:'https://embedme.st/play/game-40123.php'}]};
     expect(parseEmbedMe({success:true,meta:{stale:false},data:[event]},now)[0].category).toBe('American Football');
     const mockFetch: typeof fetch = async input => {
+      if (String(input).includes('/channels.php')) throw new Error('offline');
       if (String(input).startsWith('https://embedme.st/')) return new Response(JSON.stringify({success:true,data:[event],meta:{stale:true,total:1}}),{status:200});
       throw new Error('offline');
     };
@@ -75,7 +77,22 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     };
     const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
     expect(result.providerOk.embedme).toBe(true);
-    expect(calls).toEqual(['https://embedme.st/api/v1/games.php?status=live&limit=100&offset=0','https://embedme.st/api/v1/games.php?status=live&limit=100&offset=100']);
+    expect(calls).toEqual(['https://embedme.st/api/v1/games.php?status=live&limit=100&offset=0','https://embedme.st/api/v1/channels.php','https://embedme.st/api/v1/games.php?status=live&limit=100&offset=100']);
+  });
+  it('accepts validated channel gateways and labels stale availability without trusting URLs', async () => {
+    const channel = {id:'14',name:'ESPN',status:'running',embed:{available:true,url:'https://embedme.st/play/channel-14.php'}};
+    const data = {success:true,meta:{stale:true},data:[channel,channel,{...channel,id:'44',name:'Sky Sports F1',embed:{available:true,url:'https://embedme.st/play/channel-44.php'}},{...channel,id:'15',embed:{available:true,url:'https://evil.example/play/channel-15.php'}}]};
+    const items = parseEmbedMeChannels(data);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({id:'channel-14',stale:true,tag:'EmbedMe · Status unverified'});
+    expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[0]).split('?')[1])?.embedUrl).toBe(channel.embed.url);
+    const mockFetch: typeof fetch = async input => {
+      if (String(input).includes('/channels.php')) return new Response(JSON.stringify(data),{status:200});
+      throw new Error('offline');
+    };
+    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
+    expect(result.providerOk.embedme).toBe(true);
+    expect(result.items.filter(item => item.provider === 'embedme')).toEqual(items);
   });
   it('adds only live non-F1 Matchora sports channel players', () => {
     const now = 1900000000000;
