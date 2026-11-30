@@ -163,6 +163,37 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(buildNtvUrls('../bad')).toBeNull();
   });
 
+  it('reports fast providers before slow providers finish, without changing the final result', async () => {
+    vi.useFakeTimers();
+    try {
+      const updates: Array<{provider:string; ok:boolean; count:number}> = [];
+      const mockFetch: typeof fetch = async input => {
+        const url = String(input);
+        if (url.includes('api.ppv.st')) return new Response(JSON.stringify({streams:[{category:'American Football',streams:[{name:'NFL Network',always_live:1,uri_name:'nfl-network',iframe:'https://taifood-blog.asia/embed/nfl-network'}]}]}),{status:200});
+        if (url.includes('api.bintv.link')) return new Promise<Response>(resolve => setTimeout(() => resolve(new Response(JSON.stringify({'Live Events':[]}),{status:200})),10000));
+        throw new Error('offline');
+      };
+      let finished = false;
+      const pending = fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true,onProvider:update=>updates.push({provider:update.provider,ok:update.ok,count:update.items.length})}).then(result=>{finished=true; return result;});
+      await vi.advanceTimersByTimeAsync(1);
+      expect(finished).toBe(false);
+      expect(updates).toContainEqual({provider:'ppv',ok:true,count:1});
+      expect(updates.some(x=>x.provider==='bintv')).toBe(false);
+      await vi.advanceTimersByTimeAsync(10000);
+      const result = await pending;
+      expect(result.providerOk.bintv).toBe(true);
+      expect(result.counts.ppv).toBe(1);
+      expect(updates).toContainEqual({provider:'bintv',ok:true,count:0});
+    } finally { vi.useRealTimers(); }
+  });
+  it('ignores errors from progress observers', async () => {
+    const mockFetch: typeof fetch = async input => {
+      if (String(input).includes('api.ppv.st')) return new Response(JSON.stringify({streams:[]}),{status:200});
+      throw new Error('offline');
+    };
+    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true,onProvider:()=>{throw new Error('observer');}});
+    expect(result.providerOk.ppv).toBe(true);
+  });
   it('fetches NTV independently and avoids duplicate PPV player URLs', async () => {
     const mockFetch: typeof fetch = async input => {
       if (String(input).includes('ntv.cx')) return new Response(JSON.stringify({success:true,all:[{id:'ppv-1',title:'NFL Network',category:'American Football',tournament:'24/7 channel',live:true,sources:[{source:'main',url:'https://taifood-blog.asia/embed/nfl-network'}]}]}),{status:200});

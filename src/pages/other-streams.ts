@@ -120,7 +120,7 @@ function makeFilterButton(key: string, label: string, count: number, isActive: b
   return btn;
 }
 
-function renderFilters(immediateGlider = false): void {
+function renderFilters(immediateGlider = false, preserveMissing = false): void {
   if (!filtersEl) return;
   const categoryMap = new Map<string, number>();
   const providerItems = activeProvider === 'all' ? allItems : allItems.filter(item => item.provider === activeProvider);
@@ -129,7 +129,8 @@ function renderFilters(immediateGlider = false): void {
   }
 
   if (activeCategory !== 'all' && !categoryMap.has(activeCategory)) {
-    activeCategory = 'all';
+    if (preserveMissing) categoryMap.set(activeCategory, 0);
+    else activeCategory = 'all';
   }
 
   const sortedCategories = [...categoryMap.entries()].sort(compareStreamCategories);
@@ -186,7 +187,10 @@ function renderList(): void {
   emptyEl.hidden = !isEmpty;
 
   if (isEmpty && emptyTitleEl && emptyTextEl) {
-    if (providerWarning && !allItems.length) {
+    if (loading && !allItems.length) {
+      emptyTitleEl.textContent = 'Checking stream providers';
+      emptyTextEl.textContent = 'Available feeds will appear as providers respond.';
+    } else if (providerWarning && !allItems.length) {
       emptyTitleEl.textContent = 'Streams unavailable';
       emptyTextEl.textContent = 'Provider discovery failed. Try Refresh.';
     } else if (needle) {
@@ -223,6 +227,23 @@ function switchCategoryAnimated(next: string, direction: number): void {
   }, 115);
 }
 
+function refreshDirectory(initial: boolean, final: boolean): void {
+  if (providerFilter) {
+    const providers = [...new Set(allItems.map(item => item.provider))].sort((a, b) => compareStreamProviders(a, b, PROVIDER_LABELS));
+    // A selected provider may still be loading. Keep it in the selector until
+    // the refresh settles rather than unexpectedly changing the user's filter.
+    if (activeProvider !== 'all' && !providers.includes(activeProvider as OtherStreamItem['provider'])) {
+      if (final) activeProvider = 'all';
+      else providers.push(activeProvider as OtherStreamItem['provider']);
+    }
+    providerFilter.replaceChildren(new Option('All providers', 'all'), ...providers.map(provider => new Option(PROVIDER_LABELS[provider], provider)));
+    providerFilter.value = activeProvider;
+  }
+  if (liveTotalEl) liveTotalEl.textContent = String(allItems.length);
+  renderFilters(initial, !final);
+  renderList();
+}
+
 async function loadStreams(initial = false): Promise<void> {
   if (loading) return;
   loading = true;
@@ -231,29 +252,45 @@ async function loadStreams(initial = false): Promise<void> {
     refreshBtn.classList.add('is-spinning');
   }
   if (refreshLabel) refreshLabel.textContent = 'Syncing…';
-
+  // Keep existing cards visible while their providers are in flight.
+  const previous = allItems;
+  const byProvider = new Map<OtherStreamProvider, OtherStreamItem[]>();
+  for (const item of previous) byProvider.set(item.provider, [...(byProvider.get(item.provider) || []), item]);
+  let pendingPaint = 0;
+  let done = false;
+  const paintProgress = () => {
+    pendingPaint = 0;
+    if (done) return;
+    const items = [...byProvider.values()].flat();
+    const ppvUrls = new Set(items.filter(item => item.provider === 'ppv').map(item => item.embedUrl));
+    allItems = items.filter(item => item.provider !== 'ntv' || !ppvUrls.has(item.embedUrl));
+    // Leave the initial skeleton in place until there is something to show;
+    // an empty response from one provider says nothing about the others.
+    if (allItems.length || previous.length) refreshDirectory(initial, false);
+  };
   try {
-    const result = await fetchAllOtherStreams({ backend: backendMeta });
+    const result = await fetchAllOtherStreams({ backend: backendMeta, onProvider: ({provider, items, ok}) => {
+      const prior = byProvider.get(provider) || [];
+      const fresh = items.filter(isDirectoryLive).map(item => ({ ...item, category: streamCategory(item.category, item.title) }));
+      byProvider.set(provider, ok ? fresh : retainFailedProviderFeeds([], prior, [provider]));
+      if (!pendingPaint) pendingPaint = requestAnimationFrame(paintProgress);
+    }});
+    done = true;
+    if (pendingPaint) cancelAnimationFrame(pendingPaint);
     const failed = (Object.keys(result.providerOk) as OtherStreamProvider[]).filter(provider => !result.providerOk[provider]);
-    const old = allItems.filter(item => failed.includes(item.provider));
-    allItems = retainFailedProviderFeeds(result.items.filter(isDirectoryLive).map(item => ({ ...item, category: streamCategory(item.category, item.title) })), allItems, failed);
+    const old = previous.filter(item => failed.includes(item.provider));
+    allItems = retainFailedProviderFeeds(result.items.filter(isDirectoryLive).map(item => ({ ...item, category: streamCategory(item.category, item.title) })), previous, failed);
     setWarning(failed.length ? `Could not load: ${failed.map(p => PROVIDER_LABELS[p]).join(', ')}.${old.length ? ' Showing previously loaded feeds for affected providers; they may be out of date.' : ' Some feeds may be missing.'}` : '');
-    if (providerFilter) {
-      const providers = [...new Set(allItems.map(item => item.provider))].sort((a, b) => compareStreamProviders(a, b, PROVIDER_LABELS));
-      if (activeProvider !== 'all' && !providers.includes(activeProvider as OtherStreamItem['provider'])) activeProvider = 'all';
-      providerFilter.replaceChildren(new Option('All providers', 'all'), ...providers.map(provider => new Option(PROVIDER_LABELS[provider], provider)));
-      providerFilter.value = activeProvider;
-    }
     lastLoadedAt = Date.now();
-    if (liveTotalEl) liveTotalEl.textContent = String(allItems.length);
-    renderFilters(initial);
-    renderList();
+    loading = false;
+    refreshDirectory(initial, true);
   } catch {
+    done = true;
+    if (pendingPaint) cancelAnimationFrame(pendingPaint);
     allItems = allItems.map(item => ({...item, stale:true}));
     setWarning(allItems.length ? 'Refresh failed. Showing previously loaded feeds; they may be out of date.' : 'Could not load stream providers. Please try Refresh.');
-    if (liveTotalEl) liveTotalEl.textContent = String(allItems.length);
-    renderFilters(initial);
-    renderList();
+    loading = false;
+    refreshDirectory(initial, true);
   } finally {
     loading = false;
     if (refreshBtn) {

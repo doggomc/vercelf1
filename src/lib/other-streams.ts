@@ -1296,6 +1296,7 @@ export async function fetchAllOtherStreams(options: {
   fetchImpl?: typeof fetch;
   skipRacingLap?: boolean;
   forceRefresh?: boolean;
+  onProvider?: (update: { provider: OtherStreamProvider; items: OtherStreamItem[]; ok: boolean }) => void;
 } = {}): Promise<OtherStreamsResult> {
   const backend = resolveBackendOrigin(options.backend);
   const fetchImpl = options.fetchImpl || fetch;
@@ -1326,26 +1327,39 @@ export async function fetchAllOtherStreams(options: {
       return parseWeeloEvents(players.status==='fulfilled'?players.value:null,status.status==='fulfilled'?status.value:null,feed.status==='fulfilled'?feed.value:null,backend);
     }
   };
+  // Notify the UI independently as each provider settles. A slow provider must
+  // not block the other cards, and an observer failure must not affect fetching.
+  function track<T>(provider: OtherStreamProvider, promise: Promise<T>, parse: (value: T) => OtherStreamItem[]): Promise<T> {
+    return promise.then(value => {
+      if (options.onProvider) {
+        try { options.onProvider({ provider, items: parse(value), ok: true }); } catch { /* observers are optional */ }
+      }
+      return value;
+    }, error => {
+      try { options.onProvider?.({ provider, items: [], ok: false }); } catch { /* observers are optional */ }
+      throw error;
+    });
+  }
   const [embRes, ppvRes, weeloRes, streamfreeRes, timstreamsRes, zliveRes, auraRes, bintvRes, ntvRes, matchoraRes, live24Res, esportexRes, embedmeRes] = await Promise.allSettled([
-    (async () => {
+    track('embdlol', (async () => {
       let primary: any;
       try { primary = await fetchJsonWithTimeout(EMBDLOL_STRUCT_URL, {}, 8500, fetchImpl); if (Array.isArray(primary?.channels) && primary.channels.length) return primary; } catch (_) { /* try old domain */ }
       try { const fallback: any = await fetchJsonWithTimeout(EMBDLOL_FALLBACK_STRUCT_URL, {}, 8500, fetchImpl); if (Array.isArray(fallback?.channels)) return fallback; } catch (_) { /* preserve valid empty primary */ }
       if (Array.isArray(primary?.channels)) return primary;
       throw new Error('EMB catalogue unavailable');
-    })(),
-    fetchJsonWithTimeout(PPV_STREAMS_URL, {}, 8500, fetchImpl),
-    options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(),
-    fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh),
-    fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl),
-    fetchJsonWithTimeout(ZLIVE_MANIFEST_URL, {}, 8500, fetchImpl),
-    fetchJsonWithTimeout(AURA_SCHEDULE_URL, {}, 8500, fetchImpl),
-    fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh),
-    fetchNtv(fetchImpl, !options.fetchImpl && !options.forceRefresh),
-    fetchMatchora(fetchImpl),
-    fetchJsonWithTimeout(LIVE24_URL, {}, 8500, fetchImpl),
-    (async () => parseEsportexStreams(await fetchJsonWithTimeout(ESPORTEX_URL, {}, 8500, fetchImpl)))(),
-    fetchEmbedMe(fetchImpl),
+    })(), value => parseEmbdlolStruct(value, backend)),
+    track('ppv', fetchJsonWithTimeout(PPV_STREAMS_URL, {}, 8500, fetchImpl), value => parsePpvStreams(value, backend)),
+    track('weelo', options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(), value => value),
+    track('strmfree', fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseStreamfreeStreams),
+    track('timstreams', fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl), parseTimstreamsEvents),
+    track('zlive', fetchJsonWithTimeout(ZLIVE_MANIFEST_URL, {}, 8500, fetchImpl), parseZliveSports),
+    track('aura', fetchJsonWithTimeout(AURA_SCHEDULE_URL, {}, 8500, fetchImpl), parseAuraEvents),
+    track('bintv', fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseBintvStreams),
+    track('ntv', fetchNtv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseNtvRaptor),
+    track('matchora', fetchMatchora(fetchImpl), parseMatchora),
+    track('live24', fetchJsonWithTimeout(LIVE24_URL, {}, 8500, fetchImpl), parseLive24),
+    track('esportex', (async () => parseEsportexStreams(await fetchJsonWithTimeout(ESPORTEX_URL, {}, 8500, fetchImpl)))(), value => value),
+    track('embedme', fetchEmbedMe(fetchImpl), parseEmbedMe),
   ]);
 
   const embItems = embRes.status === 'fulfilled' ? parseEmbdlolStruct(embRes.value, backend) : [];
