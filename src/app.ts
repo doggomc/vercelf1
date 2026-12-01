@@ -2467,6 +2467,8 @@ function applyStreamWindow(payload) {
   const detailsChanged = activeChanged || next.reason !== streamWindowState.reason || next.startedAt !== streamWindowState.startedAt;
   if (!detailsChanged) return;
   streamWindowState = next;
+  // Force Live changes the server's discovery gate even outside race weekends.
+  if (activeChanged && autoStreamsActive) { autoEpoch++; autoNextCheckAt = 0; scheduleAutoCheck(); }
   updateHeader();
   updateCurrentStreamButton();
   if (!activeChanged || streamOverride.active) return;
