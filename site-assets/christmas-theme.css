@@ -68,3 +68,17 @@ html.christmas-brand body[data-page="home"] .hero-copy::before {
   font: 700 10px/1.2 var(--font-body, sans-serif);
   letter-spacing: .16em;
 }
+/* Anchored to the heading rather than a specific event name. */
+html.christmas-brand body[data-page="home"] #heroTitle { position: relative; }
+html.christmas-brand body[data-page="home"] #heroTitle::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  width: .68em;
+  height: .5em;
+  top: -.18em;
+  left: .02em;
+  background: url('/christmas-hat.svg') center / contain no-repeat;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
