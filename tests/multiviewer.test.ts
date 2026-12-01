@@ -3,6 +3,17 @@ import { readFileSync } from 'node:fs';
 import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
+  it('provides persistent, accessible idle settings and reduced-motion support', () => {
+    const source = readFileSync(new URL('../src/features/multiviewer.ts', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    expect(source).toContain('data-mvx-settings-toggle');
+    expect(source).toContain('aria-label="Auto-hide controls"');
+    expect(source).toContain("localStorage.setItem(AUTO_HIDE_KEY, String(autoHideInput.checked))");
+    expect(source).toContain('!autoHideInput.checked');
+    expect(css).toContain('.mvx.is-idle .mvx-top');
+    expect(css).toContain('prefers-reduced-motion: reduce');
+  });
+
   it('explains the auto-streams state without inventing a restart time', () => {
     expect(emptyMultiviewMessage(false, false, 'unknown', null)).toContain('Checking');
     expect(emptyMultiviewMessage(true, false, 'unknown', null)).toContain('disabled');

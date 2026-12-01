@@ -7308,8 +7308,28 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 
 /* Idle theater: preserve the iframe nodes, simply give their stage the viewport. */
 .mvx-wake { display: none; }
-.mvx.is-idle .mvx-top { display: none; }
+.mvx-top { overflow: hidden; opacity: 1; transform: translateY(0); transition: height .32s cubic-bezier(.22,1,.36,1), opacity .2s ease, transform .32s cubic-bezier(.22,1,.36,1), visibility 0s; }
+.mvx.is-idle .mvx-top { height: 0; opacity: 0; transform: translateY(-12px); visibility: hidden; pointer-events: none; transition: height .32s cubic-bezier(.22,1,.36,1), opacity .18s ease, transform .32s cubic-bezier(.22,1,.36,1), visibility 0s .32s; }
 .mvx.is-idle .mvx-stage { margin: 0; }
-.mvx.is-idle .mvx-tile-bar { visibility: hidden; pointer-events: none; }
+.mvx-tile-bar { opacity: 1; transform: translateY(0); transition: opacity .2s ease, transform .28s ease, visibility 0s; }
+.mvx.is-idle .mvx-tile-bar { opacity: 0; transform: translateY(-8px); visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .28s ease, visibility 0s .28s; }
 .mvx.is-idle .mvx-tile { border-radius: 0; box-shadow: none; }
 .mvx.is-idle .mvx-wake { display: block; position: absolute; inset: 0; z-index: 20; background: transparent; touch-action: manipulation; }
+
+.mvx-settings[hidden] { display: none !important; }
+.mvx-settings { position:absolute; z-index:25; top:62px; right:12px; width:min(300px, calc(100vw - 24px)); padding:16px; border:1px solid #ffffff24; border-radius:16px; background:#16171b; box-shadow:0 20px 48px #000a; color:#f4f4f5; font:500 13px/1.4 'Inter',system-ui,sans-serif; }
+.mvx-settings-heading { font-size:14px; font-weight:700; margin-bottom:14px; }
+.mvx-setting { display:flex; align-items:center; gap:12px; cursor:pointer; }
+.mvx-setting > span:first-child { flex:1; min-width:0; }
+.mvx-setting strong, .mvx-setting small { display:block; }
+.mvx-setting strong { font-size:13px; }
+.mvx-setting small { color:#a7a9af; font-size:11px; margin-top:3px; }
+.mvx-setting input { position:absolute; opacity:0; width:1px; height:1px; }
+.mvx-switch { width:38px; height:22px; border-radius:99px; background:#4c4e56; position:relative; flex:none; transition:background .2s ease; }
+.mvx-switch::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .2s ease; }
+.mvx-setting input:checked + .mvx-switch { background:#e10600; }
+.mvx-setting input:checked + .mvx-switch::after { transform:translateX(16px); }
+.mvx-setting input:focus-visible + .mvx-switch { outline:2px solid white; outline-offset:3px; }
+@media (max-width: 767px) { .mvx-settings { top:56px; right:8px; } }
+@media (max-width: 420px) { .mvx-brand-title, .mvx-count { display:none; } .mvx-top { gap:4px; } .mvx-seg button { padding-inline:8px; } }
+@media (prefers-reduced-motion: reduce) { .mvx-top, .mvx.is-idle .mvx-top, .mvx-tile-bar, .mvx.is-idle .mvx-tile-bar, .mvx-switch, .mvx-switch::after { transition:none; } }

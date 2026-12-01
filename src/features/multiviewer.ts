@@ -412,10 +412,15 @@ export function init(ctx: any) {
       <div class="mvx-actions">
         <button type="button" class="mvx-btn mvx-edit-button" data-mvx-editor-toggle aria-expanded="false" title="Create a custom layout">Edit</button>
         <button type="button" class="mvx-btn mvx-add" data-mvx-open-lib>${icon('plus')}<span>Add feed</span></button>
+        <button type="button" class="mvx-btn mvx-icon-btn" data-mvx-settings-toggle aria-label="Multiview settings" aria-expanded="false" aria-controls="mvx-settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-1.42 2.46-.09-.02a1.7 1.7 0 0 0-1.79.64l-.05.07h-2.84l-.03-.08a1.7 1.7 0 0 0-1.58-1.08 1.7 1.7 0 0 0-1.58 1.08l-.03.08H7.55l-.05-.07a1.7 1.7 0 0 0-1.79-.64l-.09.02-1.42-2.46.06-.06A1.7 1.7 0 0 0 4.6 15l-.07-.05v-2.9l.07-.05a1.7 1.7 0 0 0-.34-1.87l-.06-.06 1.42-2.46.09.02a1.7 1.7 0 0 0 1.79-.64l.05-.07h2.84l.03.08a1.7 1.7 0 0 0 3.16 0l.03-.08h2.84l.05.07a1.7 1.7 0 0 0 1.79.64l.09-.02 1.42 2.46-.06.06a1.7 1.7 0 0 0-.34 1.87l.07.05v2.9z"/></svg></button>
         <button type="button" class="mvx-btn mvx-icon-btn" data-mvx-full aria-label="Full screen" title="Full screen (F)">${icon('maximize')}</button>
         <button type="button" class="mvx-btn mvx-icon-btn mvx-close" data-mvx-close aria-label="Close multiviewer" title="Close (Esc)">${icon('close')}</button>
       </div>
     </header>
+    <section id="mvx-settings" class="mvx-settings" data-mvx-settings hidden aria-label="Multiview settings">
+      <div class="mvx-settings-heading">Settings</div>
+      <label class="mvx-setting"><span><strong>Auto-hide controls</strong><small>Hide menus after a few seconds</small></span><input type="checkbox" data-mvx-auto-hide aria-label="Auto-hide controls"><span class="mvx-switch" aria-hidden="true"></span></label>
+    </section>
     <div class="mvx-editor" data-mvx-editor hidden>
       <div class="mvx-editor-row"><strong>Custom layout</strong><span>Drag a tile to move it; resize from the corner. Tiles stay 16:9.</span><label><input type="checkbox" data-mvx-snap> Snap to grid</label><button type="button" data-mvx-layout-undo disabled>Undo</button><button type="button" data-mvx-layout-restore disabled>Restore custom</button><button type="button" data-mvx-editor-collapse aria-expanded="true">Hide controls</button><button type="button" data-mvx-editor-done>Done</button></div>
       <div class="mvx-editor-row"><input data-mvx-layout-name maxlength="40" aria-label="Layout name" placeholder="Layout name"><button type="button" data-mvx-layout-save>Save</button><select data-mvx-layout-list aria-label="Saved layouts"><option value="">Saved layouts</option></select><button type="button" data-mvx-layout-load>Load</button><button type="button" data-mvx-layout-delete>Delete</button><button type="button" data-mvx-layout-share>Copy share link</button></div>
@@ -449,6 +454,11 @@ export function init(ctx: any) {
   host.appendChild(panel);
 
   const editor = panel.querySelector<HTMLElement>('[data-mvx-editor]')!;
+  const settings = panel.querySelector<HTMLElement>('[data-mvx-settings]')!;
+  const settingsToggle = panel.querySelector<HTMLButtonElement>('[data-mvx-settings-toggle]')!;
+  const autoHideInput = panel.querySelector<HTMLInputElement>('[data-mvx-auto-hide]')!;
+  const AUTO_HIDE_KEY = 'freef1_mvx_auto_hide_v1';
+  try { autoHideInput.checked = localStorage.getItem(AUTO_HIDE_KEY) !== 'false'; } catch { autoHideInput.checked = true; }
   const editorToggle = panel.querySelector<HTMLButtonElement>('[data-mvx-editor-toggle]')!;
   const snap = panel.querySelector<HTMLInputElement>('[data-mvx-snap]')!;
   const nameInput = panel.querySelector<HTMLInputElement>('[data-mvx-layout-name]')!;
@@ -993,10 +1003,10 @@ export function init(ctx: any) {
     const wasIdle = panel.classList.contains('is-idle');
     panel.classList.remove('is-idle');
     if (wasIdle && open) requestAnimationFrame(relayout);
-    if (!open) return;
+    if (!open || !autoHideInput.checked) return;
     idleTimer = window.setTimeout(() => {
       idleTimer = undefined;
-      if (!open || !ids.length || editing || !libEl.hidden || panel.classList.contains('is-dragging')) return;
+      if (!open || !autoHideInput.checked || !ids.length || editing || !libEl.hidden || !settings.hidden || panel.classList.contains('is-dragging')) return;
       // Never remove controls while keyboard users are operating them.
       const focused = document.activeElement as HTMLElement | null;
       if (focused && panel.contains(focused) && focused.matches(':focus-visible')) return;
@@ -1065,6 +1075,7 @@ export function init(ctx: any) {
     } else {
       if (idleTimer !== undefined) window.clearTimeout(idleTimer);
       idleTimer = undefined; panel.classList.remove('is-idle');
+      settings.hidden = true; settingsToggle.setAttribute('aria-expanded', 'false');
       if (document.fullscreenElement) {
         void document.exitFullscreen?.().catch(() => {});
       }
@@ -1300,6 +1311,8 @@ export function init(ctx: any) {
   panel.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+    if (target.closest('[data-mvx-settings-toggle]')) { settings.hidden = !settings.hidden; settingsToggle.setAttribute('aria-expanded', String(!settings.hidden)); showControls(); return; }
+    if (!settings.hidden && !target.closest('[data-mvx-settings]')) { settings.hidden = true; settingsToggle.setAttribute('aria-expanded', 'false'); showControls(); }
     if (target.closest('[data-mvx-editor-toggle]')) { setEditing(!editing); return; }
     if (target.closest('[data-mvx-editor-collapse]')) { const collapsed = editor.classList.toggle('is-collapsed'); collapseBtn.textContent = collapsed ? 'Show controls' : 'Hide controls'; collapseBtn.setAttribute('aria-expanded', String(!collapsed)); return; }
     if (target.closest('[data-mvx-editor-done]')) { setEditing(false); return; }
@@ -1366,6 +1379,11 @@ export function init(ctx: any) {
     else if (target.closest('[data-mvx-remove]')) remove(tileId);
   });
 
+  autoHideInput.addEventListener('change', () => {
+    try { localStorage.setItem(AUTO_HIDE_KEY, String(autoHideInput.checked)); } catch { /* storage may be disabled */ }
+    showControls();
+  });
+
   searchInput.addEventListener('input', () => {
     query = searchInput.value;
     clearBtn.hidden = !query.trim();
@@ -1384,6 +1402,7 @@ export function init(ctx: any) {
 
   document.addEventListener('keydown', (e) => {
     if (!open) return;
+    if (e.key === 'Escape' && !settings.hidden) { settings.hidden = true; settingsToggle.setAttribute('aria-expanded', 'false'); settingsToggle.focus(); showControls(); e.preventDefault(); return; }
     const tag = (e.target as HTMLElement | null)?.closest?.('input, textarea, select');
     if (tag) {
       if (e.key === 'Escape') (tag as HTMLElement).blur();
