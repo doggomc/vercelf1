@@ -9,7 +9,7 @@ export function streamCategory(category: string, title: string): string {
     [/\b(?:basketball|nba|wnba|ncaam|ncaaw|ncaab|ncaa basketball)\b/, 'Basketball'],
     [/\b(?:ice hockey|hockey|nhl)\b/, 'Hockey'],
     [/\b(?:soccer|football|fussball|premier league|la liga|bundesliga|champions league|nations league|serie a|ligue 1|europa league|mls)\b/, 'Football'],
-    [/\b(?:motorsport|motorsports|formula [234e]|f[234]|motogp|moto gp|nascar|indycar|wec|wrc|imsa|supercup)\b/, 'Motorsport'],
+    [/\b(?:motorsport|motorsports|formula [234e]|f[234]|motogp|moto gp|sky moto|nascar|indycar|wec|wrc|imsa|supercup)\b/, 'Motorsport'],
     [/\b(?:mma|ufc|boxing|fight|fighting|combat|bellator)\b/, 'Combat Sports'],
     [/\b(?:wrestling|wwe|aew)\b/, 'Wrestling'],
     [/\b(?:baseball|mlb)\b/, 'Baseball'],

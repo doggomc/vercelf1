@@ -15,6 +15,8 @@ describe('stream categories', () => {
     expect(streamCategory('Sports', 'Sky Sports Cricket')).toBe('Cricket');
     expect(streamCategory('Sports', 'TSN 4')).toBe('Sports');
     expect(streamCategory('Sports', 'Sky Sports Racing')).toBe('Sports');
+    expect(streamCategory('Sports', 'Sky Moto · Italy')).toBe('Motorsport');
+    expect(streamCategory('Sports', 'DAZN ES MotoGP')).toBe('Motorsport');
   });
 });
 

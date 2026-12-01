@@ -1,3 +1,4 @@
+import { streamCategory } from '../src/lib/stream-categories';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildPrivateCockpitHref,
@@ -460,6 +461,14 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parsed[0]?.fallbackUrl).toBe(
       'https://embdlol.st/embed/22222222-3333-4444-5555-666666666666',
     );
+  });
+
+  it('categorises the current EMB broadcaster and MotoGP channels correctly', () => {
+    const names = ['TNT Sports 2', 'ABC NY', 'SkyMotoIT', 'DAZN ES MotoGP'];
+    const parsed = parseEmbdlolStruct({channels:names.map((channelname, i) => ({id:`channel-${i}`,channelname}))});
+    expect(parsed.map(item => item.title)).toEqual(['TNT Sports 2','ABC NY','Sky Moto · Italy','DAZN ES MotoGP']);
+    expect(parsed.map(item => item.category)).toEqual(['Live Channel','Live Channel','Motorsport','Motorsport']);
+    expect(parsed.map(item => streamCategory(item.category,item.title))).toEqual(['Sports','Sports','Motorsport','Motorsport']);
   });
 
   it('formats current EMB channel keys without merging feeds or exposing F1 feeds', () => {

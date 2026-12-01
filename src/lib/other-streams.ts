@@ -202,6 +202,7 @@ const EMB_CHANNEL_TITLES: Readonly<Record<string, string>> = {
   mgpes: 'MotoGP · Spanish',
   mgpde: 'MotoGP · German',
   skyitevent1: 'Sky Italy · Event 1',
+  skymotoit: 'Sky Moto · Italy',
 };
 
 function formatEmbdlolChannelTitle(rawName: string): string {
@@ -330,7 +331,7 @@ function inferChannelCategory(rawName: string, rawCategory?: unknown): string {
   const s = rawName.toLowerCase();
   if (/\b(?:f2|formula\s*2)\b/.test(s)) return 'Formula 2';
   if (/\b(?:f3|formula\s*3)\b/.test(s)) return 'Formula 3';
-  if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup|supercars)\b/.test(s)) return 'Motorsport';
+  if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup|supercars|sky moto)\b/.test(s)) return 'Motorsport';
   if (/\b(?:ufc|mma|boxing|fight)\b/.test(s)) return 'Combat';
   if (/\b(?:nfl|cfb)\b/.test(s)) return 'American Football';
   if (/\bnba\b/.test(s)) return 'Basketball';
