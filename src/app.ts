@@ -1785,7 +1785,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
   };
   if (main.length) {
     addHeading('Main streams');
-    const providers = ['STREAMFREE', 'PPV', 'RACINGLAP', 'EMB', 'BINTV', 'TIMSTREAMS', 'ZLIVE'];
+    const providers = ['STREAMFREE', 'PPV', 'RACINGLAP', 'EMB', 'BINTV', 'TIMSTREAMS', 'ZLIVE', 'MATCHORA'];
     const remaining = main.slice();
     for (const provider of providers) {
       const group = remaining.filter(i => displaySource(sources[i]).provider === provider);
@@ -2546,9 +2546,9 @@ async function refreshAutoStreams() {
     autoWindowState = window.active ? 'active' : window.reason === 'schedule-unavailable' ? 'unavailable' : 'closed';
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], hakunamatata: ['hakunamatata5.org'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], matchora: ['matchora.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], hakunamatata: ['hakunamatata5.org'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
-        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|cdnlive|wikisport|westream|hakunamatata|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
+        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|matchora|cdnlive|wikisport|westream|hakunamatata|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
@@ -2562,6 +2562,7 @@ async function refreshAutoStreams() {
           }
           if (row.provider === 'strmfree') return url.href === 'https://strmfree.st/embed/racing/skyf11080p';
           if (row.provider === 'zlive') return !url.search && !url.hash && /^\/embed\/[a-z0-9_-]{1,150}$/i.test(url.pathname);
+          if (row.provider === 'matchora') return !url.search && !url.hash && /^\/embed\/channel\/[0-9]{1,16}$/.test(url.pathname);
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
           if (row.provider === 'cdnlive') return url.pathname === '/api/v1/channels/player/' && ['Sky Sports F1 FHD UK', 'DAZN F1 FHD'].includes(url.searchParams.get('name') || '');
           if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname)) || (url.hostname === 'thedaddy.li' && /^\/stream\/stream-[0-9]+\.php$/i.test(url.pathname));
