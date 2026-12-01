@@ -16,7 +16,10 @@ describe('Christmas branding', () => {
     expect(check('2026-12-31T22:00:00Z')).toMatchObject({festive:false,links:{manifest:{href:'/manifest.webmanifest'},icon:{href:'/assets/favicon.svg'}}});
   });
   it('loads seasonal branding on every page and preserves the app identity', () => {
-    for (const file of readdirSync('.').filter(file => file.endsWith('.html'))) expect(readFileSync(file,'utf8'), file).toContain('/seasonal-brand.js');
+    for (const file of readdirSync('.').filter(file => file.endsWith('.html'))) {
+      expect(readFileSync(file,'utf8'), file).toContain('/seasonal-brand.js');
+      expect(readFileSync(file,'utf8'), file).toContain('/christmas-theme.css');
+    }
     const normal = JSON.parse(readFileSync('site-assets/manifest.webmanifest','utf8'));
     const christmas = JSON.parse(readFileSync('site-assets/manifest-christmas.webmanifest','utf8'));
     expect(christmas).toMatchObject({id:normal.id,scope:normal.scope,start_url:normal.start_url,display:'standalone'});

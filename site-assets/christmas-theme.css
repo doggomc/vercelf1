@@ -1,0 +1,70 @@
+/* Seasonal layer: activated by seasonal-brand.js and removed at New Year. */
+html.christmas-brand {
+  --festive-pine: #72b89b;
+  --festive-gold: #e7ce93;
+  --festive-frost: #e5f4ef;
+}
+html.christmas-brand body {
+  background-image: radial-gradient(ellipse 75% 380px at 88% 0, rgba(27, 82, 62, .17), transparent 75%);
+  background-repeat: no-repeat;
+}
+/* A quiet string of lights, contained in the navigation rather than over video. */
+html.christmas-brand .nav {
+  border-bottom: 1px solid rgba(159, 200, 179, .23);
+}
+html.christmas-brand .nav::after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 0; right: 0; bottom: -3px;
+  height: 5px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #e1c98f 0 2px, transparent 2.5px), radial-gradient(circle, #82b79b 0 2px, transparent 2.5px), radial-gradient(circle, #d2726c 0 2px, transparent 2.5px);
+  background-size: 96px 5px;
+  background-position: 12px 0, 44px 0, 76px 0;
+  background-repeat: repeat-x;
+  opacity: .85;
+}
+html.christmas-brand .brand-text::after {
+  content: '✦';
+  color: var(--festive-gold);
+  margin-left: 7px;
+  font-size: 10px;
+  vertical-align: 2px;
+}
+/* Restrict the snow to the home hero: no overlays over players or controls. */
+html.christmas-brand body[data-page="home"] .hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(236,248,242,.72) 0 1px, transparent 1.8px), radial-gradient(circle, rgba(236,248,242,.35) 0 1px, transparent 2px);
+  background-size: 83px 89px, 137px 127px;
+  background-position: 14px 12px, 58px 46px;
+  mask-image: linear-gradient(to bottom, #000, transparent 90%);
+  opacity: .65;
+}
+html.christmas-brand .hero-card,
+html.christmas-brand .page-head,
+html.christmas-brand .footer {
+  border-color: rgba(156, 197, 175, .20);
+}
+html.christmas-brand .hero-card {
+  box-shadow: 0 1px 0 rgba(232, 241, 224, .08) inset, 0 18px 40px -24px rgba(0,0,0,.9);
+}
+html.christmas-brand .page-head .tag,
+html.christmas-brand .hero .tag {
+  color: var(--festive-frost);
+  border-color: rgba(130, 183, 155, .35);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.christmas-brand .nav::after { animation: none; }
+}
+html.christmas-brand body[data-page="home"] .hero-copy::before {
+  content: '✦  THE FESTIVE SEASON';
+  display: block;
+  margin-bottom: 16px;
+  color: #c9decf;
+  font: 700 10px/1.2 var(--font-body, sans-serif);
+  letter-spacing: .16em;
+}
