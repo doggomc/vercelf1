@@ -424,6 +424,7 @@ export function init(ctx: any) {
     </div>
     <div class="mvx-stage" data-mvx-stage>
       <div class="mvx-tiles" data-mvx-tiles></div>
+      <div class="mvx-wake" data-mvx-wake aria-hidden="true"></div>
     </div>
     <aside class="mvx-library mvx-lib" data-mvx-lib hidden aria-label="Add streams">
       <div class="mvx-lib-top">
@@ -483,6 +484,7 @@ export function init(ctx: any) {
   let open = false;
   let previewMode = false;
   let editing = false;
+  let idleTimer: number | undefined;
   let undoStack: LayoutBox[][] = [];
   let customBoxes: LayoutBox[] = [];
   let lastCustomBoxes: LayoutBox[] = [];
@@ -830,6 +832,7 @@ export function init(ctx: any) {
     panel.classList.toggle('lib-open', next);
     addBtn.classList.toggle('is-open', next);
     addBtn.setAttribute('aria-expanded', String(next));
+    showControls();
     if (next) {
       drawLibrary();
       if (window.matchMedia?.('(pointer: fine)').matches && !query) {
@@ -981,6 +984,31 @@ export function init(ctx: any) {
     }
   }
 
+  // Iframes are cross-origin: pointer activity inside one cannot bubble to us.
+  // While idle a transparent first-interaction layer wakes the controls, then
+  // immediately yields pointer input back to the actual players.
+  function showControls() {
+    if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+    idleTimer = undefined;
+    const wasIdle = panel.classList.contains('is-idle');
+    panel.classList.remove('is-idle');
+    if (wasIdle && open) requestAnimationFrame(relayout);
+    if (!open) return;
+    idleTimer = window.setTimeout(() => {
+      idleTimer = undefined;
+      if (!open || !ids.length || editing || !libEl.hidden || panel.classList.contains('is-dragging')) return;
+      // Never remove controls while keyboard users are operating them.
+      const focused = document.activeElement as HTMLElement | null;
+      if (focused && panel.contains(focused) && focused.matches(':focus-visible')) return;
+      panel.classList.add('is-idle');
+      requestAnimationFrame(relayout);
+    }, 3500);
+  }
+  for (const event of ['pointermove', 'pointerdown', 'touchstart', 'focusin'] as const) {
+    panel.addEventListener(event, showControls, {passive:true});
+  }
+  document.addEventListener('keydown', () => { if (open) showControls(); });
+
   function syncFullscreenButton() {
     const isFs = Boolean(document.fullscreenElement);
     fullBtn.innerHTML = icon(isFs ? 'minimize' : 'maximize');
@@ -1001,6 +1029,7 @@ export function init(ctx: any) {
     panel.hidden = !on;
     document.documentElement.classList.toggle('has-mvx', on);
     if (on) {
+      showControls();
       savedSource = ctx.currentSource;
       const list = streams();
       const saved = readSavedState();
@@ -1034,6 +1063,8 @@ export function init(ctx: any) {
         if (!ids.length) library(true);
       });
     } else {
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      idleTimer = undefined; panel.classList.remove('is-idle');
       if (document.fullscreenElement) {
         void document.exitFullscreen?.().catch(() => {});
       }
@@ -1140,6 +1171,7 @@ export function init(ctx: any) {
     if (on && !ids.length) { layoutStatus.textContent = 'Add feeds or start the preview first.'; library(true); return; }
     if (on && mode !== 'custom') { customBoxes = safeCustomBoxes(captureBoxes()); mode = 'custom'; }
     editing = on; editor.hidden = !on; panel.classList.toggle('is-editing', on);
+    showControls();
     editorToggle.setAttribute('aria-expanded', String(on));
     if (on) { undoStack = []; undoBtn.disabled = true; restoreBtn.disabled = !validateLayout(lastCustomBoxes); refreshLayoutList(); }
     else { shareFallback.hidden = true; editor.classList.remove('is-collapsed'); collapseBtn.textContent = 'Hide controls'; collapseBtn.setAttribute('aria-expanded', 'true'); }

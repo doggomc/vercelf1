@@ -7305,3 +7305,11 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 /* Leave the stage visible throughout an edit gesture; pointer capture still
    delivers move/up/cancel even when the toolbar disappears. */
 .mvx.is-editing.is-dragging .mvx-editor { visibility: hidden; pointer-events: none; }
+
+/* Idle theater: preserve the iframe nodes, simply give their stage the viewport. */
+.mvx-wake { display: none; }
+.mvx.is-idle .mvx-top { display: none; }
+.mvx.is-idle .mvx-stage { margin: 0; }
+.mvx.is-idle .mvx-tile-bar { visibility: hidden; pointer-events: none; }
+.mvx.is-idle .mvx-tile { border-radius: 0; box-shadow: none; }
+.mvx.is-idle .mvx-wake { display: block; position: absolute; inset: 0; z-index: 20; background: transparent; touch-action: manipulation; }
