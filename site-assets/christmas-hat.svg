@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 110">
-  <path d="M28 77C40 57 52 30 74 21c20-8 36 7 47 20-16-4-28-1-33 6-6 9-6 20-5 29L28 77Z" fill="#c8171d" stroke="#7e1118" stroke-width="2"/>
-  <path d="M75 22c19-10 34-1 46 15 3 4 6 9 9 14-11-5-22-8-34-6-4-10-11-17-21-23Z" fill="#ed3035"/>
-  <path d="M121 37c8 5 13 11 16 19" fill="none" stroke="#bd171d" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="137" cy="60" r="11" fill="#f7fbfc" stroke="#d6e4ea" stroke-width="2"/>
-  <path d="M21 72c9-5 19-3 28-3 15 0 27-2 37-6 6-3 13 1 15 6l2 5c2 6-1 11-7 12-17 4-32 6-46 5-8 0-17 1-24 3-6 1-12-2-13-7-2-6 2-12 8-15Z" fill="#f8fcfd" stroke="#d7e7ec" stroke-width="2"/>
-  <path d="M22 85c20-3 44 2 73-7" fill="none" stroke="#d7e7ec" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 122">
+  <defs>
+    <linearGradient id="red" x1="0" y1="1" x2=".8" y2="0"><stop stop-color="#a90716"/><stop offset=".58" stop-color="#e52230"/><stop offset="1" stop-color="#f64c51"/></linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce9ef"/></linearGradient>
+  </defs>
+  <!-- Folded cap and the drooping end. -->
+  <path d="M34 86C42 66 50 38 68 24 82 12 101 13 117 19c17 6 29 18 35 33-10-5-21-6-33-3-11 3-16 12-15 26l2 8Z" fill="url(#red)" stroke="#9e1220" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M70 25c11-10 27-11 42-6 16 5 28 16 35 29-19-10-31-6-40 0-5-11-17-21-37-23Z" fill="#f34348" opacity=".5"/>
+  <path d="M51 63c5-13 11-25 19-34" fill="none" stroke="#ff7471" stroke-width="3" opacity=".55" stroke-linecap="round"/>
+  <circle cx="151" cy="55" r="14" fill="url(#fur)" stroke="#d6e3e9" stroke-width="1.5"/>
+  <circle cx="147" cy="50" r="4" fill="#fff" opacity=".7"/>
+  <!-- Padded, scalloped fur brim. -->
+  <path d="M26 76c3-4 8-5 13-4 4-4 10-5 15-3 5-3 11-4 16-2 5-3 11-3 16-1 5-3 11-2 15 1 5-1 10 1 12 5 5 1 7 5 7 9 0 5-3 9-8 10-3 4-8 5-13 4-5 3-11 3-16 1-5 3-11 3-16 1-5 3-11 3-16 1-5 3-11 2-15-1-5 1-10-1-12-5-4-1-7-5-7-9 0-4 3-7 7-8Z" fill="url(#fur)" stroke="#d5e4ea" stroke-width="1.5"/>
+  <path d="M31 84c20-5 52-5 78-4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
 </svg>
