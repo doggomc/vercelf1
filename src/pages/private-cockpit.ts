@@ -28,8 +28,8 @@ const titleEl = document.getElementById('watchSessionTitle');
 const metaEl = document.getElementById('watchSessionMeta');
 const reloadBtn = document.getElementById('reloadFeedBtn') as HTMLButtonElement | null;
 const alternateBtn = document.getElementById('alternateFeedBtn') as HTMLButtonElement | null;
-const binSources = document.getElementById('binSources') as HTMLSelectElement | null;
-const binSourcesLabel = document.getElementById('binSourcesLabel');
+const binSources = document.getElementById('binSources');
+let binPlayers: Awaited<ReturnType<typeof fetchBintvEventPlayers>> | null = null;
 const binMoreSources = document.getElementById('binMoreSources') as HTMLAnchorElement | null;
 let binSourceIndex = 0;
 const findOtherFeeds = document.getElementById('findOtherFeeds') as HTMLAnchorElement | null;
@@ -135,14 +135,22 @@ async function mountStream(useFallback = false): Promise<void> {
 
   if (resolved.provider === 'bintv' && resolved.id.startsWith('event-')) {
     try {
-      const players = await fetchBintvEventPlayers(resolved.id);
+      const players = binPlayers ?? await fetchBintvEventPlayers(resolved.id);
       if (!players.length) throw new Error('No BinTV event player');
       if (token !== activeToken || document.getElementById('partialOutageStage')) return;
+      binPlayers = players;
       binSourceIndex = Math.min(binSourceIndex, players.length - 1);
-      if (binSources && binSourcesLabel) {
-        binSources.replaceChildren(...players.map((player, index) => new Option(player.label, String(index))));
-        binSources.value = String(binSourceIndex);
-        binSourcesLabel.hidden = players.length < 2;
+      if (binSources) {
+        binSources.replaceChildren(...players.map((player, index) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'bintv-source-chip';
+          chip.textContent = player.label;
+          chip.setAttribute('aria-pressed', String(index === binSourceIndex));
+          chip.addEventListener('click', () => { if (index !== binSourceIndex) { binSourceIndex = index; void mountStream(false); } });
+          return chip;
+        }));
+        binSources.hidden = false;
       }
       if (binMoreSources) {
         binMoreSources.href = `https://bintvccs.pages.dev/watch/?m=${encodeURIComponent(resolved.id.slice(6))}&i=0`;
@@ -212,9 +220,8 @@ if (!resolved) {
   void initPageGate().then(() => { void mountStream(false); });
 }
 
-reloadBtn?.addEventListener('click', () => { void mountStream(false); });
-retryBtn?.addEventListener('click', () => { void mountStream(false); });
+reloadBtn?.addEventListener('click', () => { binPlayers = null; void mountStream(false); });
+retryBtn?.addEventListener('click', () => { binPlayers = null; void mountStream(false); });
 
 alternateBtn?.addEventListener('click', () => { void mountStream(true); });
 
-binSources?.addEventListener('change', () => { binSourceIndex = Number(binSources.value) || 0; void mountStream(false); });
