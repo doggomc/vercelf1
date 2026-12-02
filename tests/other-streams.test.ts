@@ -21,6 +21,7 @@ import {
   parseBintvStreams,
   normalizeBintvChannels,
   parseBintvEventPages,
+  resolveBintvEventPlayer,
   parseAuraEvents,
   parseZliveSports,
   extractTimstreamsPlayer,
@@ -274,6 +275,23 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvccs.pages.dev/?src=chelsea-vs-arsenal-20261202');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
     expect(buildBintvUrls('event-../../evil')).toBeNull();
+  });
+
+  it('resolves BinTV event links to the provider player, not the event landing page', () => {
+    const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://cdn.example/live.mpd',kid:'11111111111111111111111111111111',key:'22222222222222222222222222222222'}]};
+    const id='event-chelsea-vs-arsenal-20261202';
+    const url=resolveBintvEventPlayer({matches:[event]},id)!;
+    expect(url).toMatch(/^https:\/\/bintv-sources\.pages\.dev\/\?id=/);
+    const outer=new URL(url).searchParams.get('id')!;
+    const inner=new URL(atob(outer.replace(/-/g,'+').replace(/_/g,'/')));
+    expect(inner.origin+inner.pathname).toBe('https://bintvccs.pages.dev/player/');
+    const data=JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/')));
+    expect(data.u).toBe('https://cdn.example/live.mpd');
+    expect(data.k).toBe(event.streams[0].kid); expect(data.s).toBe(event.streams[0].key);
+    expect(resolveBintvEventPlayer({matches:[{...event,status:'FINISHED'}]},id)).toBeNull();
+    expect(resolveBintvEventPlayer({matches:[{...event,streams:[{stream_url:'https://127.0.0.1/live.mpd'}]}]},id)).toBeNull();
+    expect(resolveBintvEventPlayer({matches:[event]},'event-../../bad')).toBeNull();
+    expect(resolveBintvEventPlayer({matches:[]},id)).toBeNull();
   });
 
   it('fetches BinTV independently from other providers', async () => {

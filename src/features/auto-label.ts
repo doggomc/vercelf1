@@ -8,7 +8,7 @@ type ChipSource = {
 const providers: Record<string, string> = {
   weelo: 'RACINGLAP', ppv: 'PPV', strmfree: 'STREAMFREE', embdlol: 'EMB',
   bintv: 'BINTV', timstreams: 'TIMSTREAMS', zlive: 'ZLIVE', cdnlive: 'CDNLIVE', cdnlivetv: 'CDNLIVE', wikisport: 'WIKISPORT',
-  ehgembxe: 'EHG', hakunamatata: 'HAKUNA', custom: 'CUSTOM',
+  ehgembxe: 'EHG', custom: 'CUSTOM',
 };
 /** Used only for the visual source pills; the original source remains unchanged. */
 export function sourceChipDisplay(source: ChipSource): {provider: string; title: string; quality: string; is4k: boolean} {

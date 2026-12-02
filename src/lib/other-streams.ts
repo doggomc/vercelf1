@@ -836,6 +836,51 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
   return out;
 }
 
+/** Resolve a shared BinTV event ID from the current feed to its own player.
+ * The URL is constructed locally from provider metadata, not accepted from a
+ * shared link. BinTV itself handles playback and advertisements. */
+export function resolveBintvEventPlayer(payload: unknown, rawId: string): string | null {
+  if (!/^event-[a-z0-9-]{1,150}$/.test(rawId) || isFormula1Text(rawId)) return null;
+  const matches=(payload as {matches?:unknown} | null)?.matches;
+  if (!Array.isArray(matches)) return null;
+  for (const event of matches.slice(0,2000)) {
+    const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140);
+    const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
+    if (!name || (a && b && a.toLowerCase() === b.toLowerCase()) || isFormula1Text(`${name} ${info.eventName || ''} ${event.Category || ''}`) || String(event.status || '').toUpperCase() === 'FINISHED') continue;
+    const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
+    if (!m) continue;
+    const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
+    const start=Date.UTC(+m[3],+m[2]-1,+m[1],h,+m[5],+(m[6] || 0))-6*3600000;
+    if (!Number.isFinite(start)) continue;
+    const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,130);
+    if (`event-${slug}-${new Date(start).toISOString().slice(0,10).replace(/-/g,'')}` !== rawId) continue;
+    for (const stream of Array.isArray(event.streams) ? event.streams : []) {
+      try {
+        const media=new URL(String(stream?.stream_url || ''));
+        if (media.protocol !== 'https:' || media.username || media.password || media.port || media.href.length>2000 || !/\.mpd$/i.test(media.pathname)) continue;
+        const hostname=media.hostname.toLowerCase();
+        if (hostname==='localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local') || /^\d+(?:\.\d+){3}$/.test(hostname) || hostname.includes(':') || !hostname.includes('.')) continue;
+        const params: Record<string,string>={u:media.href};
+        if (/^[0-9a-f]{32}$/i.test(String(stream.kid || '')) && /^[0-9a-f]{32}$/i.test(String(stream.key || ''))) { params.k=stream.kid; params.s=stream.key; }
+        if (typeof stream.referer==='string' && stream.referer.length<=500) { const ref=new URL(stream.referer); if (ref.protocol==='https:' && !ref.username && !ref.password) params.r=ref.href; }
+        if (typeof stream.user_agent==='string' && stream.user_agent.length<=500 && !/[\r\n]/.test(stream.user_agent)) params.a=stream.user_agent;
+        params.t=name;
+        const data=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(params)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        const player=`https://bintvccs.pages.dev/player/?d=${data}`;
+        const wrapped=btoa(player).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        return `https://bintv-sources.pages.dev/?id=${wrapped}`;
+      } catch { /* Ignore malformed source metadata. */ }
+    }
+    return null;
+  }
+  return null;
+}
+
+export async function fetchBintvEventPlayer(id: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const data=await fetchJsonWithTimeout(BINTV_MATCHES_URL, {cache:'no-store'}, 10000, fetchImpl);
+  return resolveBintvEventPlayer(data,id);
+}
+
 export function normalizeBintvChannels(payload: unknown): Record<string, unknown> {
   const channels = (payload as {channels?: unknown} | null)?.channels;
   if (!Array.isArray(channels)) throw new Error('Invalid BinTV channel catalogue');

@@ -5,7 +5,7 @@ import { initPageGate } from '../features/page-gate';
 import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
-import { extractTimstreamsPlayer, parsePrivateCockpitParams } from '../lib/other-streams';
+import { extractTimstreamsPlayer, fetchBintvEventPlayer, parsePrivateCockpitParams } from '../lib/other-streams';
 
 initShell({ nav: false, transitions: false });
 
@@ -124,6 +124,22 @@ async function mountStream(useFallback = false): Promise<void> {
       loaderEl?.classList.add('hidden');
       if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
       if (noStreamTextEl) noStreamTextEl.textContent = 'The TimStreams player could not be loaded. Please try again later.';
+      noStreamEl?.classList.add('visible');
+      return;
+    }
+  }
+
+  if (resolved.provider === 'bintv' && resolved.id.startsWith('event-')) {
+    try {
+      const player = await fetchBintvEventPlayer(resolved.id);
+      if (!player) throw new Error('No BinTV event player');
+      if (token !== activeToken || document.getElementById('partialOutageStage')) return;
+      targetUrl = player;
+    } catch {
+      if (token !== activeToken) return;
+      loaderEl?.classList.add('hidden');
+      if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
+      if (noStreamTextEl) noStreamTextEl.textContent = 'The BinTV event player could not be loaded. Please try another feed.';
       noStreamEl?.classList.add('visible');
       return;
     }

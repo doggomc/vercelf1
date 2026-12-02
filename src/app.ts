@@ -9,7 +9,6 @@ import { applyFailover } from './features/failover';
 import { isStreamRelayUrl } from './lib/stream-relays';
 import { setupCustomSelects } from './ui/select';
 import { sourceTier, sourceFallbackOrder } from './features/source-groups';
-import { isHakunaCleanPlayer, fitHakunaFrame } from './features/hakuna-frame';
 import { TEAM_LOGO, TEAM_HEX, TEAM_ALIAS, teams } from './data/teams';
 import { NO_STREAM_MESSAGES, LOADER_LINES, BLOCKED_TITLE, BLOCKED_COPY_IOS, BLOCKED_COPY, HIJACK_TITLE, HIJACK_COPY } from './data/cockpit-messages';
 import { BACKEND_API, SITE_CONFIG_CACHE_KEY, SITE_SEASON, OPENF1_API, JOLPI } from './config';
@@ -660,10 +659,6 @@ const sources: StreamSource[] = [
   ...SPECIAL_SOURCES,
   ...STRIPPED_SPECIAL_SOURCES,
 
-  { id: "sky-sports", label: "Sky Sports", rp: "unsafe-url", links: [
-      { provider: 'hakunamatata', url: "https://hakunamatata5.org/sky-main-event/clean.html" }
-  ]},
-
   /* PPV streams built from https://api.ppv.st/api/streams (main HD feed + non-540p substreams).
      Fallback ids rotate per session, so the live PPV catalogue leads the pool and decides what exists;
      every 540p / SD variant is excluded. */
@@ -815,22 +810,6 @@ const playerEl = $("player");
 /* The frame belongs inside the stage: appended to the card it rendered at the browser's default
    300x150 in the corner (the "very small window"). All mounting goes through this one element. */
 const stageBox = playerEl?.querySelector(".wplayer-stage");
-/* This provider's clean page fixes its player height at 500px and leaves a white document
-   below it. Scale the whole cross-origin frame, rather than touching its contents, so the
-   player (including controls) exactly fills the stage. Other providers are unaffected. */
-function resizeHakunaFrame() {
-  const frame = stageBox?.querySelector<HTMLIFrameElement>('iframe[data-hakuna-clean]');
-  if (!frame || !stageBox) return;
-  const rect = stageBox.getBoundingClientRect();
-  const fit = fitHakunaFrame(rect.width, rect.height);
-  if (!fit) return;
-  frame.style.width = `${fit.width}px`;
-  frame.style.height = '500px';
-  frame.style.transformOrigin = 'top left';
-  frame.style.transform = `scale(${fit.scale})`;
-}
-if (stageBox && typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeHakunaFrame).observe(stageBox);
-else window.addEventListener('resize', resizeHakunaFrame, { passive: true });
 const loaderEl = $("loader");
 const noStreamEl = $("noStream");
 const badgeEl = $("badge");
@@ -2178,7 +2157,6 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
   setLoaderText(!idx && !linkIdx ? "Establishing feed…" : idx === order.length - 1 && linkIdx === pool.length - 1 ? "Every feed is unreachable…" : "Switching link…");
 
   const f = makeStreamIframe(requestPlayerAutoplay(targetUrl), sources[sourceIndex].rp, Boolean(sources[sourceIndex].sandboxDirect), Boolean(sources[sourceIndex].sandboxDirect && sources[sourceIndex].stripped));
-  if (isHakunaCleanPlayer(targetUrl)) f.dataset.hakunaClean = 'true';
   let settled = false;
 
   const reveal = () => {
@@ -2244,7 +2222,6 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
   }, NAV_TIMEOUT_MS);
 
   stageBox?.appendChild(f);
-  resizeHakunaFrame();
   setStreamOnScreen(true);
 }
 
@@ -2550,9 +2527,9 @@ async function refreshAutoStreams() {
     autoWindowState = window.active ? 'active' : window.reason === 'schedule-unavailable' ? 'unavailable' : 'closed';
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], matchora: ['matchora.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], hakunamatata: ['hakunamatata5.org'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], matchora: ['matchora.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
-        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|matchora|cdnlive|wikisport|westream|hakunamatata|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
+        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|matchora|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
@@ -2572,7 +2549,6 @@ async function refreshAutoStreams() {
           if (row.provider === 'cdnlive') return url.pathname === '/api/v1/channels/player/' && ['Sky Sports F1 FHD UK', 'DAZN F1 FHD'].includes(url.searchParams.get('name') || '');
           if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname)) || (url.hostname === 'thedaddy.li' && /^\/stream\/stream-[0-9]+\.php$/i.test(url.pathname));
           if (row.provider === 'westream') return url.href === 'https://westreamf1.com/westreamf1.php';
-          if (row.provider === 'hakunamatata') return url.href === 'https://hakunamatata5.org/sky-main-event/clean.html';
           if (row.provider === 'ehgembxe') return /^ehgembxe\/f596f98r-(?:7758|4089|5690)$/.test(row.resolvePath || '') && url.href === `https://ehgembxe.cfd/${row.resolvePath.slice('ehgembxe/'.length)}`;
           return true;
         } catch { return false; }
