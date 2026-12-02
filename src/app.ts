@@ -2480,6 +2480,7 @@ function applyMaintenanceMode(state, { fresh = false } = {}) {
 
 /* Names, links and visibility live in features/chips.ts, fetched on the first snapshot. */
 let autoConfig: any = null;
+let applyingSiteConfig = false;
 let autoEpoch = 0;
 let autoApplyRevision = 0;
 let relayPlaybackStopped = false;
@@ -2511,6 +2512,7 @@ function paintAutoSourceConfig(startManual = false) {
   });
 }
 function scheduleAutoCheck(controlUpdate = false) {
+  if (applyingSiteConfig) return;
   if (autoStreamsActive && (controlUpdate || !document.hidden) && Date.now() >= autoNextCheckAt) {
     autoNextCheckAt = Infinity;
     void refreshAutoStreams(controlUpdate);
@@ -2629,15 +2631,20 @@ function applySiteConfig(input: unknown, { fresh = false } = {}) {
   const config = parseSiteConfig(input);
   if (!config) return;
   if (fresh && config.failover && applyFailover(config.failover.active)) return;
-  // Apply relay safety before a force-live update can start a player.
-  if (config.sources) applySourceConfig(config.sources);
-  if (config.streamWindow) applyStreamWindow(config.streamWindow);
-  if (config.streamOverride) applyStreamOverride(config.streamOverride);
-  if (PUBLIC_NEWS_ENABLED && Array.isArray(config.news)) applyNewsUpdate(config.news, fresh);
-  if (fresh) applyMaintenanceMode(config.maintenance, { fresh: true });
-  if (config.pages) {
-    void import('./features/page-gate').then((m) => m.applyPageGate(config, { fresh: false }));
+  // Apply relay safety first and coalesce the snapshot's related changes into
+  // one discovery request instead of starting one per changed field.
+  applyingSiteConfig = true;
+  try {
+    if (config.sources) applySourceConfig(config.sources);
+    if (config.streamWindow) applyStreamWindow(config.streamWindow);
+    if (config.streamOverride) applyStreamOverride(config.streamOverride);
+    if (PUBLIC_NEWS_ENABLED && Array.isArray(config.news)) applyNewsUpdate(config.news, fresh);
+    if (fresh) applyMaintenanceMode(config.maintenance, { fresh: true });
+    if (config.pages) void import('./features/page-gate').then((m) => m.applyPageGate(config, { fresh: false }));
+  } finally {
+    applyingSiteConfig = false;
   }
+  if (config.sources || config.streamWindow) scheduleAutoCheck(true);
 }
 
 let siteConfigRefreshPromise = null;

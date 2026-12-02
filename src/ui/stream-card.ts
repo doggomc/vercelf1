@@ -1,4 +1,4 @@
-import { makeBintvPoster } from './bintv-poster';
+import { makeBintvPoster, queueBintvPoster } from './bintv-poster';
 import { curatedStreamArtwork } from '../lib/stream-artwork';
 import { channelLogo } from '../lib/channel-logos';
 import { channelSpriteIndex } from '../lib/channel-sprite';
@@ -142,10 +142,7 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
       if (!url || !visual.isConnected) return;
       const image = document.createElement('img'); image.className = 'os-art-image'; image.alt = ''; image.src = url; visual.appendChild(image);
     }); };
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); upgrade(); } }, { rootMargin: '400px' });
-      observer.observe(visual);
-    } else upgrade();
+    queueBintvPoster(visual, upgrade);
   }
   if (artwork) {
     const image = document.createElement('img'); image.className = 'os-art-image'; image.src = artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';

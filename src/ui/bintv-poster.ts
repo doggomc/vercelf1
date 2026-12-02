@@ -1,6 +1,24 @@
 /** BinTV generates its match artwork from the flags in its event feed. */
 const cache = new Map<string, Promise<string | null>>();
 const images = new Map<string, Promise<HTMLImageElement | null>>();
+const pending = new Map<Element, () => void>();
+let observer: IntersectionObserver | null = null;
+/** Disconnect old lazy cards before a directory redraw, so detached cards do not accumulate. */
+export function clearPendingBintvPosters(): void { observer?.disconnect(); pending.clear(); }
+export function queueBintvPoster(element: Element, start: () => void): void {
+  if (!('IntersectionObserver' in window)) { start(); return; }
+  observer ||= new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      observer?.unobserve(entry.target); const task = pending.get(entry.target); pending.delete(entry.target); task?.();
+    }
+  }, {rootMargin:'400px'});
+  pending.set(element, start); observer.observe(element);
+}
+function remember<K, V>(map: Map<K, V>, key: K, value: V, limit: number): void {
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  while (map.size > limit) map.delete(map.keys().next().value!);
+}
 function loadImage(url: string): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null);
   if (images.has(url)) return images.get(url)!;
@@ -11,7 +29,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
   // BinTV itself uses wsrv.nl when a badge host does not allow canvas CORS.
   const promise = load(url).then(img => img || load(`https://wsrv.nl/?w=800&output=png&url=${encodeURIComponent(url)}`));
-  images.set(url, promise); return promise;
+  remember(images, url, promise, 48); return promise;
 }
 function tone(img: HTMLImageElement | null, fallback: number[]): number[] {
   if (!img) return fallback;
@@ -55,5 +73,5 @@ export function makeBintvPoster(teams: string[], tournament: string | undefined,
     if(one)logo(a,400,205,280);else { logo(a,190,215,200);logo(b,610,215,200);if(l)logo(l,412,215,190,150);else {ctx.font='900 44px Arial,sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd166';ctx.fillText('VS',412,230);} }
     ctx.textAlign='left';ctx.font='italic 800 32px Arial,sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=8;ctx.fillText(league.slice(0,28),30,424);
     try {return cv.toDataURL('image/jpeg',.9);} catch{return null;}
-  })(); cache.set(key,promise);return promise;
+  })(); remember(cache,key,promise,96);return promise;
 }

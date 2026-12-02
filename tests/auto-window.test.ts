@@ -25,6 +25,8 @@ describe('auto discovery schedule',()=>{
     expect(auto).toContain('(controlUpdate || !document.hidden)');
     expect(auto).toContain('autoEntries = keepPlaying ? autoEntries.filter');
     expect(updates).not.toContain('if (document.hidden || siteConfigEventSource)');
+    expect(auto).toContain('if (applyingSiteConfig) return;');
+    expect(app).toContain('if (config.sources || config.streamWindow) scheduleAutoCheck(true)');
   });
   it('accepts only valid TimStreams players in the auto discovery response',()=>{
     const start=app.indexOf('      const hosts: Record<string, string[]> =',app.indexOf('async function refreshAutoStreams()'));

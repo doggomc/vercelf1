@@ -1,3 +1,4 @@
+import { clearPendingBintvPosters } from '../ui/bintv-poster';
 import { shareBintvChannelArtwork } from '../lib/shared-channel-artwork';
 import { initShell } from '../ui/shell';
 import '../viewer-counter';
@@ -149,6 +150,7 @@ function renderFilters(immediateGlider = false, preserveMissing = false): void {
 
 function renderList(): void {
   if (!gridEl || !emptyEl) return;
+  clearPendingBintvPosters();
   const needle = searchQuery.trim().toLowerCase();
 
   const filtered = shareBintvChannelArtwork(allItems).filter((item) => {
