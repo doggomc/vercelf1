@@ -7333,3 +7333,8 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 @media (max-width: 767px) { .mvx-settings { top:56px; right:8px; } }
 @media (max-width: 420px) { .mvx-brand-title, .mvx-count { display:none; } .mvx-top { gap:4px; } .mvx-seg button { padding-inline:8px; } }
 @media (prefers-reduced-motion: reduce) { .mvx-top, .mvx.is-idle .mvx-top, .mvx-tile-bar, .mvx.is-idle .mvx-tile-bar, .mvx-switch, .mvx-switch::after { transition:none; } }
+
+/* BinTV event source picker shares the cockpit's rounded action styling. */
+#binSourcesLabel { gap: 8px; }
+#binSources { max-width: min(48vw, 230px); border: 0; outline-offset: 3px; color: inherit; background: #252730; font: inherit; cursor: pointer; }
+#binSources option { color: #fff; background: #252730; }

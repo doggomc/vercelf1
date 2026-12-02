@@ -57,6 +57,8 @@ const NTV_RAPTOR_URL = 'https://ntv.cx/api/get-matches?server=raptor&type=both';
 const NTV_CACHE_KEY = 'freef1-ntv-raptor-v1';
 const BINTV_EVENTS_URL = 'https://tim-streams.com/api/channels?source=bintv';
 const BINTV_MATCHES_URL = 'https://raw.githubusercontent.com/sm-monirulislam/Upcoming-and-Live-Sports-Data/main/Sports_data.json';
+const BINTV_NODELAY_URL = 'https://api.gvapi.cc/api/matches';
+const BINTV_TIM_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
 const BINTV_CACHE_KEY = 'freef1-bintv-v1';
 const AURA_SCHEDULE_URL = 'https://aurasports.cfd/api/schedule';
 const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
@@ -846,10 +848,11 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
 /** Resolve a shared BinTV event ID from the current feed to its own player.
  * The URL is constructed locally from provider metadata, not accepted from a
  * shared link. BinTV itself handles playback and advertisements. */
-export function resolveBintvEventPlayer(payload: unknown, rawId: string): string | null {
-  if (!/^event-[a-z0-9-]{1,150}$/.test(rawId) || isFormula1Text(rawId)) return null;
+export interface BinTVEventPlayer { label: string; url: string }
+export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDelay?: unknown, timEvents?: unknown): BinTVEventPlayer[] {
+  if (!/^event-[a-z0-9-]{1,150}$/.test(rawId) || isFormula1Text(rawId)) return [];
   const matches=(payload as {matches?:unknown} | null)?.matches;
-  if (!Array.isArray(matches)) return null;
+  if (!Array.isArray(matches)) return [];
   for (const event of matches.slice(0,2000)) {
     const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140);
     const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
@@ -861,10 +864,39 @@ export function resolveBintvEventPlayer(payload: unknown, rawId: string): string
     if (!Number.isFinite(start)) continue;
     const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,130);
     if (`event-${slug}-${new Date(start).toISOString().slice(0,10).replace(/-/g,'')}` !== rawId) continue;
-    for (const stream of Array.isArray(event.streams) ? event.streams : []) {
+    const players: BinTVEventPlayer[]=[];
+    const seen=new Set<string>();
+    // Only merge external feeds when both team names and kickoff time match.
+    // Avoid fuzzy matches that could put the wrong event in the player.
+    const team=(x:unknown)=>String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w && !['fc','cf','afc','sc'].includes(w)).sort().join(' ');
+    const sameTeams=(x:unknown,y:unknown)=>{ const aa=team(a),bb=team(b),xx=team(x),yy=team(y); return Boolean(aa && bb && xx && yy && ((aa===xx && bb===yy)||(aa===yy && bb===xx))); };
+    const extra: Array<Record<string,unknown>>=[];
+    const nd=(noDelay as {data?:unknown} | null)?.data;
+    const records=Array.isArray(nd) ? nd : nd && typeof nd==='object' ? Object.values(nd) : [];
+    for (const value of records.slice(0,2000)) {
+      if (!value || typeof value!=='object') continue;
+      const row=value as Record<string,any>, sec=Number(row.matchTime || row.match_time), ms=sec<1e11?sec*1000:sec;
+      if (!Number.isFinite(ms) || Math.abs(ms-start)>3*3600000 || !sameTeams(row.homeTeamName || row.home_team?.name,row.awayTeamName || row.away_team?.name) || /finished|ended|cancel/i.test(String(row.match_status || '')) || Number(row.matchStatus)>=3) continue;
+      const links:string[]=[];
+      const scan=(v:unknown, depth:number):void=>{ if(depth>3 || !v || typeof v!=='object') return; if(Array.isArray(v)){v.slice(0,100).forEach(x=>{if(typeof x==='string' && /\.m3u8(?:[?#]|$)/i.test(x)) links.push(x); else scan(x,depth+1)});return;} for(const [k,val] of Object.entries(v as Record<string,unknown>)){ if(typeof val==='string' && /server|stream|url|m3u8|hls|play|source|link/i.test(k) && /\.m3u8(?:[?#]|$)/i.test(val)) links.push(val); else if(val && typeof val==='object' && !/logo|image/i.test(k))scan(val,depth+1); } };
+      scan(row,0);
+      [...new Set(links)].slice(0,30).forEach((url,index)=>extra.push({channel_name:`NO DELAY ${index+1} · iOS`,stream_url:url,_noDelay:true}));
+    }
+    const timRows=(timEvents as {events?:unknown} | null)?.events;
+    if (Array.isArray(timRows)) for (const row of timRows.slice(0,2000)) {
+      const parts=String(row?.name || '').split(/\s+(?:vs\.?|v|versus)\s+/i), ms=Date.parse(String(row?.time || ''));
+      if (parts.length!==2 || !sameTeams(parts[0],parts[1]) || !Number.isFinite(ms) || Math.abs(ms-start)>3*3600000) continue;
+      for (const stream of Array.isArray(row.streams) ? row.streams.slice(0,30) : []) {
+        try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || u.hostname!=='shoewiki.click' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
+          const wrapped=btoa(`https://shoewiki.click/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+          const url=`https://bintv-sources.pages.dev/?id=${wrapped}`; if(!seen.has(url)){seen.add(url);players.push({label:String(stream.name || 'TimStreams').trim().slice(0,80),url});}
+        } catch { /* Skip invalid players. */ }
+      }
+    }
+    for (const stream of [...(Array.isArray(event.streams) ? event.streams : []).slice(0,100), ...extra]) {
       try {
         const media=new URL(String(stream?.stream_url || ''));
-        if (media.protocol !== 'https:' || media.username || media.password || media.port || media.href.length>2000 || !/\.mpd$/i.test(media.pathname)) continue;
+        if (media.protocol !== 'https:' || media.username || media.password || media.port || media.href.length>2000 || !(stream._noDelay ? /\.m3u8$/i : /\.mpd$/i).test(media.pathname)) continue;
         const hostname=media.hostname.toLowerCase();
         if (hostname==='localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local') || /^\d+(?:\.\d+){3}$/.test(hostname) || hostname.includes(':') || !hostname.includes('.')) continue;
         const params: Record<string,string>={u:media.href};
@@ -875,18 +907,29 @@ export function resolveBintvEventPlayer(payload: unknown, rawId: string): string
         const data=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(params)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
         const player=`https://bintvccs.pages.dev/player/?d=${data}`;
         const wrapped=btoa(player).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-        return `https://bintv-sources.pages.dev/?id=${wrapped}`;
+        const url=`https://bintv-sources.pages.dev/?id=${wrapped}`;
+        if (seen.has(url)) continue;
+        seen.add(url);
+        players.push({label:String(stream.channel_name || '').trim().slice(0,80) || `Source ${players.length+1}`, url});
       } catch { /* Ignore malformed source metadata. */ }
     }
-    return null;
+    return players;
   }
-  return null;
+  return [];
 }
 
-export async function fetchBintvEventPlayer(id: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
-  const data=await fetchJsonWithTimeout(BINTV_MATCHES_URL, {cache:'no-store'}, 10000, fetchImpl);
-  return resolveBintvEventPlayer(data,id);
+export function resolveBintvEventPlayer(payload: unknown, rawId: string): string | null {
+  return resolveBintvEventPlayers(payload,rawId)[0]?.url || null;
 }
+export async function fetchBintvEventPlayers(id: string, fetchImpl: typeof fetch = fetch): Promise<BinTVEventPlayer[]> {
+  const [primary, nd, tim] = await Promise.allSettled([
+    fetchJsonWithTimeout(BINTV_MATCHES_URL, {cache:'no-store'}, 10000, fetchImpl),
+    fetchJsonWithTimeout(BINTV_NODELAY_URL, {cache:'no-store'}, 8500, fetchImpl),
+    fetchJsonWithTimeout(BINTV_TIM_EVENTS_URL, {cache:'no-store'}, 8500, fetchImpl),
+  ]);
+  if (primary.status === 'rejected') throw primary.reason;
+  return resolveBintvEventPlayers(primary.value,id,nd.status==='fulfilled'?nd.value:null,tim.status==='fulfilled'?tim.value:null);
+} 
 
 export function normalizeBintvChannels(payload: unknown): Record<string, unknown> {
   const channels = (payload as {channels?: unknown} | null)?.channels;

@@ -5,7 +5,7 @@ import { initPageGate } from '../features/page-gate';
 import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
-import { extractTimstreamsPlayer, fetchBintvEventPlayer, parsePrivateCockpitParams } from '../lib/other-streams';
+import { extractTimstreamsPlayer, fetchBintvEventPlayers, parsePrivateCockpitParams } from '../lib/other-streams';
 
 initShell({ nav: false, transitions: false });
 
@@ -28,6 +28,10 @@ const titleEl = document.getElementById('watchSessionTitle');
 const metaEl = document.getElementById('watchSessionMeta');
 const reloadBtn = document.getElementById('reloadFeedBtn') as HTMLButtonElement | null;
 const alternateBtn = document.getElementById('alternateFeedBtn') as HTMLButtonElement | null;
+const binSources = document.getElementById('binSources') as HTMLSelectElement | null;
+const binSourcesLabel = document.getElementById('binSourcesLabel');
+const binMoreSources = document.getElementById('binMoreSources') as HTMLAnchorElement | null;
+let binSourceIndex = 0;
 const findOtherFeeds = document.getElementById('findOtherFeeds') as HTMLAnchorElement | null;
 const retryBtn = document.getElementById('nsRetryBtn') as HTMLButtonElement | null;
 const backendMeta = document.querySelector<HTMLMetaElement>('meta[name="freef1-help-api"]')?.content;
@@ -131,10 +135,20 @@ async function mountStream(useFallback = false): Promise<void> {
 
   if (resolved.provider === 'bintv' && resolved.id.startsWith('event-')) {
     try {
-      const player = await fetchBintvEventPlayer(resolved.id);
-      if (!player) throw new Error('No BinTV event player');
+      const players = await fetchBintvEventPlayers(resolved.id);
+      if (!players.length) throw new Error('No BinTV event player');
       if (token !== activeToken || document.getElementById('partialOutageStage')) return;
-      targetUrl = player;
+      binSourceIndex = Math.min(binSourceIndex, players.length - 1);
+      if (binSources && binSourcesLabel) {
+        binSources.replaceChildren(...players.map((player, index) => new Option(player.label, String(index))));
+        binSources.value = String(binSourceIndex);
+        binSourcesLabel.hidden = players.length < 2;
+      }
+      if (binMoreSources) {
+        binMoreSources.href = `https://bintvccs.pages.dev/watch/?m=${encodeURIComponent(resolved.id.slice(6))}&i=0`;
+        binMoreSources.hidden = false;
+      }
+      targetUrl = players[binSourceIndex].url;
     } catch {
       if (token !== activeToken) return;
       loaderEl?.classList.add('hidden');
@@ -202,3 +216,5 @@ reloadBtn?.addEventListener('click', () => { void mountStream(false); });
 retryBtn?.addEventListener('click', () => { void mountStream(false); });
 
 alternateBtn?.addEventListener('click', () => { void mountStream(true); });
+
+binSources?.addEventListener('change', () => { binSourceIndex = Number(binSources.value) || 0; void mountStream(false); });

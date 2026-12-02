@@ -22,6 +22,7 @@ import {
   normalizeBintvChannels,
   parseBintvEventPages,
   resolveBintvEventPlayer,
+  resolveBintvEventPlayers,
   parseAuraEvents,
   parseZliveSports,
   extractTimstreamsPlayer,
@@ -292,6 +293,31 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(resolveBintvEventPlayer({matches:[{...event,streams:[{stream_url:'https://127.0.0.1/live.mpd'}]}]},id)).toBeNull();
     expect(resolveBintvEventPlayer({matches:[event]},'event-../../bad')).toBeNull();
     expect(resolveBintvEventPlayer({matches:[]},id)).toBeNull();
+  });
+
+  it('exposes each valid BinTV event source independently', () => {
+    const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[
+      {channel_name:'English HD',stream_url:'https://cdn.example/first.mpd'},
+      {channel_name:'French HD',stream_url:'https://cdn.example/second.mpd'},
+      {channel_name:'Bad URL',stream_url:'https://127.0.0.1/secret.mpd'},
+      {channel_name:'Duplicate',stream_url:'https://cdn.example/first.mpd'},
+    ]};
+    const players=resolveBintvEventPlayers({matches:[event]},'event-chelsea-vs-arsenal-20261202');
+    expect(players.map(x=>x.label)).toEqual(['English HD','French HD']);
+    expect(players[0].url).not.toBe(players[1].url);
+    expect(resolveBintvEventPlayers({matches:[]},'event-chelsea-vs-arsenal-20261202')).toEqual([]);
+  });
+
+  it('merges No Delay and TimStreams only for the same teams and kickoff', () => {
+    const event={event_name:'Chelsea Vs Crystal Palace',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Crystal Palace',eventName:'Premier League',startTime:'02/12/2026 09:30:00 PM'},streams:[{channel_name:'Main HD',stream_url:'https://cdn.example/main.mpd'}]};
+    const start=Date.parse('2026-12-02T15:30:00Z');
+    const nd={data:{good:{homeTeamName:'Crystal Palace FC',awayTeamName:'Chelsea',matchTime:start/1000,matchStatus:2,videoUrl:'https://cdn.example/delay.m3u8'},wrong:{homeTeamName:'Chelsea',awayTeamName:'Arsenal',matchTime:start/1000,matchStatus:2,videoUrl:'https://cdn.example/wrong.m3u8'}}};
+    const tim={events:[{name:'Crystal Palace vs Chelsea',time:'2026-12-02T15:30:00Z',streams:[{name:'Tim Live',url:'https://shoewiki.click/tim-123'}]},{name:'Chelsea vs Arsenal',time:'2026-12-02T15:30:00Z',streams:[{name:'Wrong',url:'https://shoewiki.click/wrong'}]}]};
+    const players=resolveBintvEventPlayers({matches:[event]},'event-chelsea-vs-crystal-palace-20261202',nd,tim);
+    expect(players.map(p=>p.label)).toEqual(['Tim Live','Main HD','NO DELAY 1 · iOS']);
+    const wrapped=new URL(players[2].url).searchParams.get('id')!;
+    const inner=new URL(atob(wrapped.replace(/-/g,'+').replace(/_/g,'/')));
+    expect(JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/'))).u).toBe('https://cdn.example/delay.m3u8');
   });
 
   it('fetches BinTV independently from other providers', async () => {
