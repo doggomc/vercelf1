@@ -21,6 +21,8 @@ import {
   parseBintvStreams,
   normalizeBintvChannels,
   parseBintvEventPages,
+  expandBintvEventCards,
+  bintvPlayerKey,
   resolveBintvEventPlayer,
   resolveBintvEventPlayers,
   parseAuraEvents,
@@ -276,6 +278,21 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvccs.pages.dev/?src=chelsea-vs-arsenal-20261202');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
     expect(buildBintvUrls('event-../../evil')).toBeNull();
+  });
+
+  it('creates a separate catalogue card and stable cockpit link for each BinTV event source', () => {
+    const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{channel_name:'English HD',stream_url:'https://cdn.example/a.mpd'},{channel_name:'French HD',stream_url:'https://cdn.example/b.mpd'},{channel_name:'Bad',stream_url:'https://127.0.0.1/b.mpd'}]};
+    const payload={matches:[event]};
+    const cards=expandBintvEventCards(payload, null, null, Date.parse('2026-12-02T09:00:00Z'));
+    const players=resolveBintvEventPlayers(payload,'event-chelsea-vs-arsenal-20261202');
+    expect(cards).toHaveLength(2);
+    expect(cards.map(x=>x.title)).toEqual(['Chelsea Vs Arsenal · English HD','Chelsea Vs Arsenal · French HD']);
+    expect(cards[0].key).not.toBe(cards[1].key);
+    for (let i=0;i<2;i++) {
+      const parsed=parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(cards[i]),'https://site.example').search);
+      expect(parsed?.id).toBe(`event-chelsea-vs-arsenal-20261202--src-${bintvPlayerKey(players[i].url)}`);
+    }
+    expect(expandBintvEventCards({matches:[{...event,event_name:'Formula 1'}]},null,null,Date.parse('2026-12-02T09:00:00Z'))).toEqual([]);
   });
 
   it('resolves BinTV event links to the provider player, not the event landing page', () => {

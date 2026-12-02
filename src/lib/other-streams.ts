@@ -59,7 +59,7 @@ const BINTV_EVENTS_URL = 'https://tim-streams.com/api/channels?source=bintv';
 const BINTV_MATCHES_URL = 'https://raw.githubusercontent.com/sm-monirulislam/Upcoming-and-Live-Sports-Data/main/Sports_data.json';
 const BINTV_NODELAY_URL = 'https://api.gvapi.cc/api/matches';
 const BINTV_TIM_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
-const BINTV_CACHE_KEY = 'freef1-bintv-v1';
+const BINTV_CACHE_KEY = 'freef1-bintv-v2';
 const AURA_SCHEDULE_URL = 'https://aurasports.cfd/api/schedule';
 const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
 const TIMSTREAMS_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
@@ -806,7 +806,7 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
-  if (/^event-[a-z0-9-]{1,150}$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvccs.pages.dev/?src=${rawId.slice(6)}`; return {embedUrl:url,fallbackUrl:url}; }
+  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvccs.pages.dev/?src=${rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '')}`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
   if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
   try {
@@ -849,6 +849,23 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
  * The URL is constructed locally from provider metadata, not accepted from a
  * shared link. BinTV itself handles playback and advertisements. */
 export interface BinTVEventPlayer { label: string; url: string }
+export function bintvPlayerKey(url: string): string {
+  let hash = 2166136261;
+  for (const c of url) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+/** Expand events into the same individual catalogue cards as every other stream. */
+export function expandBintvEventCards(payload: unknown, noDelay?: unknown, timEvents?: unknown, now = Date.now()): OtherStreamItem[] {
+  return parseBintvEventPages(payload, now).flatMap(event => {
+    const players = resolveBintvEventPlayers(payload, event.id, noDelay, timEvents);
+    return players.map(player => {
+      const id = `${event.id}--src-${bintvPlayerKey(player.url)}`;
+      return { ...event, id, key: `bintv:${id}`, title: `${event.title} · ${player.label}`,
+        subtitle: `${event.category} · ${player.label} · BinTV`, tag: `BinTV · ${player.label}` };
+    });
+  });
+}
+
 export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDelay?: unknown, timEvents?: unknown): BinTVEventPlayer[] {
   if (!/^event-[a-z0-9-]{1,150}$/.test(rawId) || isFormula1Text(rawId)) return [];
   const matches=(payload as {matches?:unknown} | null)?.matches;
@@ -1431,12 +1448,14 @@ async function fetchBintv(fetchImpl: typeof fetch, useCache: boolean): Promise<u
   }
   // BinTV can take longer than the other catalogues; allow one slow response
   // without extra requests or relaying video through our servers.
-  const [channelResult, eventResult] = await Promise.allSettled([
+  const [channelResult, eventResult, noDelayResult, timResult] = await Promise.allSettled([
     fetchJsonWithTimeout(BINTV_EVENTS_URL, {}, 20000, fetchImpl),
     fetchJsonWithTimeout(BINTV_MATCHES_URL, {}, 8500, fetchImpl),
+    fetchJsonWithTimeout(BINTV_NODELAY_URL, {}, 8500, fetchImpl),
+    fetchJsonWithTimeout(BINTV_TIM_EVENTS_URL, {}, 8500, fetchImpl),
   ]);
   if (channelResult.status === 'rejected') throw channelResult.reason;
-  const data = {...normalizeBintvChannels(channelResult.value), eventPages: eventResult.status === 'fulfilled' ? parseBintvEventPages(eventResult.value) : []};
+  const data = {...normalizeBintvChannels(channelResult.value), eventPages: eventResult.status === 'fulfilled' ? expandBintvEventCards(eventResult.value, noDelayResult.status === 'fulfilled' ? noDelayResult.value : null, timResult.status === 'fulfilled' ? timResult.value : null) : []};
   if (useCache) { try { localStorage.setItem(BINTV_CACHE_KEY, JSON.stringify({at: Date.now(), data})); } catch { /* Optional. */ } }
   return data;
 }

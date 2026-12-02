@@ -5,7 +5,7 @@ import { initPageGate } from '../features/page-gate';
 import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
-import { extractTimstreamsPlayer, fetchBintvEventPlayers, parsePrivateCockpitParams } from '../lib/other-streams';
+import { bintvPlayerKey, extractTimstreamsPlayer, fetchBintvEventPlayers, parsePrivateCockpitParams } from '../lib/other-streams';
 
 initShell({ nav: false, transitions: false });
 
@@ -28,10 +28,7 @@ const titleEl = document.getElementById('watchSessionTitle');
 const metaEl = document.getElementById('watchSessionMeta');
 const reloadBtn = document.getElementById('reloadFeedBtn') as HTMLButtonElement | null;
 const alternateBtn = document.getElementById('alternateFeedBtn') as HTMLButtonElement | null;
-const binSources = document.getElementById('binSources');
-let binPlayers: Awaited<ReturnType<typeof fetchBintvEventPlayers>> | null = null;
 const binMoreSources = document.getElementById('binMoreSources') as HTMLAnchorElement | null;
-let binSourceIndex = 0;
 const findOtherFeeds = document.getElementById('findOtherFeeds') as HTMLAnchorElement | null;
 const retryBtn = document.getElementById('nsRetryBtn') as HTMLButtonElement | null;
 const backendMeta = document.querySelector<HTMLMetaElement>('meta[name="freef1-help-api"]')?.content;
@@ -135,33 +132,22 @@ async function mountStream(useFallback = false): Promise<void> {
 
   if (resolved.provider === 'bintv' && resolved.id.startsWith('event-')) {
     try {
-      const players = binPlayers ?? await fetchBintvEventPlayers(resolved.id);
-      if (!players.length) throw new Error('No BinTV event player');
+      const sourceMatch = resolved.id.match(/--src-([a-f0-9]{8})$/);
+      const eventId = resolved.id.replace(/--src-[a-f0-9]{8}$/, '');
+      const players = await fetchBintvEventPlayers(eventId);
+      const player = sourceMatch ? players.find(item => bintvPlayerKey(item.url) === sourceMatch[1]) : players[0];
+      if (!player) throw new Error('BinTV source no longer available');
       if (token !== activeToken || document.getElementById('partialOutageStage')) return;
-      binPlayers = players;
-      binSourceIndex = Math.min(binSourceIndex, players.length - 1);
-      if (binSources) {
-        binSources.replaceChildren(...players.map((player, index) => {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'bintv-source-chip';
-          chip.textContent = player.label;
-          chip.setAttribute('aria-pressed', String(index === binSourceIndex));
-          chip.addEventListener('click', () => { if (index !== binSourceIndex) { binSourceIndex = index; void mountStream(false); } });
-          return chip;
-        }));
-        binSources.hidden = false;
-      }
       if (binMoreSources) {
-        binMoreSources.href = `https://bintvccs.pages.dev/watch/?m=${encodeURIComponent(resolved.id.slice(6))}&i=0`;
+        binMoreSources.href = `https://bintvccs.pages.dev/watch/?m=${encodeURIComponent(eventId.slice(6))}&i=0`;
         binMoreSources.hidden = false;
       }
-      targetUrl = players[binSourceIndex].url;
+      targetUrl = player.url;
     } catch {
       if (token !== activeToken) return;
       loaderEl?.classList.add('hidden');
       if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
-      if (noStreamTextEl) noStreamTextEl.textContent = 'The BinTV event player could not be loaded. Please try another feed.';
+      if (noStreamTextEl) noStreamTextEl.textContent = 'This BinTV source is unavailable. Please choose another source from Other streams.';
       noStreamEl?.classList.add('visible');
       return;
     }
@@ -220,8 +206,8 @@ if (!resolved) {
   void initPageGate().then(() => { void mountStream(false); });
 }
 
-reloadBtn?.addEventListener('click', () => { binPlayers = null; void mountStream(false); });
-retryBtn?.addEventListener('click', () => { binPlayers = null; void mountStream(false); });
+reloadBtn?.addEventListener('click', () => { void mountStream(false); });
+retryBtn?.addEventListener('click', () => { void mountStream(false); });
 
 alternateBtn?.addEventListener('click', () => { void mountStream(true); });
 
