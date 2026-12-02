@@ -2447,7 +2447,12 @@ function applyStreamWindow(payload) {
   if (!detailsChanged) return;
   streamWindowState = next;
   // Force Live changes the server's discovery gate even outside race weekends.
-  if (activeChanged && autoStreamsActive) { autoEpoch++; autoNextCheckAt = 0; scheduleAutoCheck(); }
+  if (activeChanged && sourceConfigKnown && autoConfig && autoStreamsActive !== (autoConfig.autoStreams === true || next.active)) {
+    // Force Live temporarily enables discovery even when manual mode was saved.
+    applySourceConfig(autoConfig);
+  } else if (activeChanged && autoStreamsActive) {
+    autoEpoch++; autoNextCheckAt = 0; scheduleAutoCheck(true);
+  }
   updateHeader();
   updateCurrentStreamButton();
   if (!activeChanged || streamOverride.active) return;
@@ -2485,7 +2490,7 @@ function paintAutoSourceConfig(startManual = false) {
   const revision = ++autoApplyRevision;
   void import('./features/chips').then(({ applySourceConfig: applyChips }) => {
     if (revision !== autoApplyRevision) return;
-    applyChips({ ...payload, autoEntries }, {
+    applyChips({ ...payload, autoStreams: autoStreamsActive, autoEntries }, {
       sources, current: () => currentSource,
       setCurrent: (index) => { currentSource = index; },
       usable: (source) => Boolean(source) && sourceEnabled(source),
@@ -2505,14 +2510,14 @@ function paintAutoSourceConfig(startManual = false) {
     }
   });
 }
-function scheduleAutoCheck() {
-  if (autoStreamsActive && !document.hidden && Date.now() >= autoNextCheckAt) {
+function scheduleAutoCheck(controlUpdate = false) {
+  if (autoStreamsActive && (controlUpdate || !document.hidden) && Date.now() >= autoNextCheckAt) {
     autoNextCheckAt = Infinity;
-    void refreshAutoStreams();
+    void refreshAutoStreams(controlUpdate);
   }
 }
-async function refreshAutoStreams() {
-  if (!autoStreamsActive || document.hidden) return;
+async function refreshAutoStreams(controlUpdate = false) {
+  if (!autoStreamsActive || (document.hidden && !controlUpdate)) return;
   const epoch = autoEpoch;
   // Also prevents repeated site-configuration updates from multiplying requests while one is pending.
   autoNextCheckAt = Infinity;
@@ -2561,6 +2566,13 @@ async function refreshAutoStreams() {
         if (previous) nextEntries.push(previous);
       }
       autoEntries = nextEntries;
+    } else {
+      // Closed discovery must remove stale chips immediately. Preserve only an
+      // already-playing source that is still allowed by the session gate.
+      const playing = sources[currentSource];
+      const playingId = playing?.sandboxDirect ? playing.id.replace(/-sandbox$/, '') : playing?.id;
+      const keepPlaying = playing?.managedAuto && isStreamAvailable(currentSession) && Boolean(stageBox?.querySelector('iframe, video'));
+      autoEntries = keepPlaying ? autoEntries.filter((entry: any) => entry.id === playingId) : [];
     }
     // When the weekend closes, retain any already-open player; stop discovery without interrupting it.
     paintAutoSourceConfig();
@@ -2591,7 +2603,7 @@ function applySourceConfig(payload) {
     stageBox?.querySelectorAll('iframe').forEach(frame => { if (isStreamRelayUrl(frame.getAttribute('src'))) { relayPlaybackStopped = true; frame.src = 'about:blank'; } });
     multiViewerControl?.disableRelays?.();
   }
-  autoStreamsActive = payload?.autoStreams === true;
+  autoStreamsActive = payload?.autoStreams === true || streamWindowState.active;
   if (wasActive !== autoStreamsActive) { autoEpoch++; autoNextCheckAt = 0; }
   // Hide newly disabled sources immediately, before the lazy catalogue module resolves.
   // Preserve the old selection until the catalogue applies, so it can stop/reload
@@ -2610,7 +2622,7 @@ function applySourceConfig(payload) {
   }
   paintAutoSourceConfig();
   if (disabledAutoKeys.size) autoEntries = autoEntries.filter((entry: any) => !disabledAutoKeys.has(entry.controlKey));
-  scheduleAutoCheck();
+  scheduleAutoCheck(wasActive !== autoStreamsActive || autoVisibilityChanged);
 }
 
 function applySiteConfig(input: unknown, { fresh = false } = {}) {
@@ -2673,7 +2685,7 @@ async function refreshSiteConfig({ force = false } = {}) {
 }
 
 function connectSiteConfigEvents() {
-  if (document.hidden || siteConfigEventSource) return;
+  if (siteConfigEventSource) return;
   if (typeof window.EventSource !== 'function') {
     void refreshSiteConfig({ force: true });
     return;

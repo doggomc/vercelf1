@@ -6,7 +6,9 @@ const app=readFileSync(new URL('../src/app.ts',import.meta.url),'utf8');
 const mv=readFileSync(new URL('../src/features/multiviewer.ts',import.meta.url),'utf8');
 describe('auto discovery schedule',()=>{
   it('uses the backend schedule and does not poll legacy providers in auto mode',()=>{
-    expect(app).toContain('autoStreamsActive && !document.hidden && Date.now() >= autoNextCheckAt');
+    expect(app).toContain('autoStreamsActive && (controlUpdate || !document.hidden) && Date.now() >= autoNextCheckAt');
+    expect(app).toContain('scheduleAutoCheck(true)');
+    expect(app).toContain('autoEntries = keepPlaying ? autoEntries.filter');
     expect(app).toContain('window.nextCheckAt - window.serverTime');
     expect(app).toContain('autoNextCheckAt = Date.now() + 60_000');
     expect(app).not.toContain('setTimeout(() => void refreshAutoStreams()');
@@ -14,6 +16,15 @@ describe('auto discovery schedule',()=>{
     expect(app).toContain("window.reason === 'schedule-unavailable'");
     expect(app).toContain('if (!document.hidden && !autoStreamsActive && sourceConfigKnown) void loadProviderHealth();');
     expect(app).toContain('if (autoStreamsActive) scheduleAutoCheck();');
+  });
+  it('refreshes on Force Live pushes even in background tabs and clears closed sources', () => {
+    const source = app.slice(app.indexOf('function applyStreamWindow('), app.indexOf('function applyMaintenanceMode('));
+    const auto = app.slice(app.indexOf('function scheduleAutoCheck('), app.indexOf('function applySourceConfig(payload)'));
+    const updates = app.slice(app.indexOf('function connectSiteConfigEvents()'), app.indexOf('function bootstrapSiteConfig()'));
+    expect(source).toContain('scheduleAutoCheck(true)');
+    expect(auto).toContain('(controlUpdate || !document.hidden)');
+    expect(auto).toContain('autoEntries = keepPlaying ? autoEntries.filter');
+    expect(updates).not.toContain('if (document.hidden || siteConfigEventSource)');
   });
   it('accepts only valid TimStreams players in the auto discovery response',()=>{
     const start=app.indexOf('      const hosts: Record<string, string[]> =',app.indexOf('async function refreshAutoStreams()'));

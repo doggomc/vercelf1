@@ -16,7 +16,7 @@ describe('cockpit startup fallback', () => {
     expect(block).toContain("element.style.transform = 'none'");
   });
   it('updates the empty auto-stream state after the schedule resolves or fails', () => {
-    const block = app.slice(app.indexOf('async function refreshAutoStreams()'),app.indexOf('function applySourceConfig(payload)'));
+    const block = app.slice(app.indexOf('async function refreshAutoStreams('),app.indexOf('function applySourceConfig(payload)'));
     expect(block.match(/!autoEntries.length && !streamOverride.active/g)).toHaveLength(2);
   });
 });
