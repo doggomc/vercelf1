@@ -28,6 +28,7 @@ export interface OtherStreamItem {
   color: string;
   artwork?: string;
   teamLogos?: string[];
+  tournamentLogo?: string;
   league?: string;
 }
 
@@ -62,7 +63,7 @@ const BINTV_EVENTS_URL = 'https://tim-streams.com/api/channels?source=bintv';
 const BINTV_MATCHES_URL = 'https://raw.githubusercontent.com/sm-monirulislam/Upcoming-and-Live-Sports-Data/main/Sports_data.json';
 const BINTV_NODELAY_URL = 'https://api.gvapi.cc/api/matches';
 const BINTV_TIM_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
-const BINTV_CACHE_KEY = 'freef1-bintv-v2';
+const BINTV_CACHE_KEY = 'freef1-bintv-v3';
 const AURA_SCHEDULE_URL = 'https://aurasports.cfd/api/schedule';
 const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
 const TIMSTREAMS_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
@@ -857,7 +858,7 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
     if (!slug) continue;
     const id=`event-${slug}-${new Date(start).toISOString().slice(0,10).replace(/-/g,'')}`;
     const urls=buildBintvUrls(id); if (!urls || seen.has(id)) continue; seen.add(id);
-    out.push({key:`bintv:${id}`,provider:'bintv',id,title:name,category,subtitle:`${category} · BinTV`,tag:'BinTV · Event',viewers:0,alwaysLive:false,startAt:start,status:start<=now+3600000?'live':'scheduled',...urls,color:pickStreamColor('bintv',category), teamLogos:streamTeamLogos(info.teamAFlag,info.teamBFlag), league:String(info.eventName || category).slice(0,80)});
+    out.push({key:`bintv:${id}`,provider:'bintv',id,title:name,category,subtitle:`${category} · BinTV`,tag:'BinTV · Event',viewers:0,alwaysLive:false,startAt:start,status:start<=now+3600000?'live':'scheduled',...urls,color:pickStreamColor('bintv',category), teamLogos:streamTeamLogos(info.teamAFlag,info.teamBFlag), tournamentLogo:safeStreamArtwork(String(info.event_logo || '').replace(/^http:/i, 'https:')), artwork:safeStreamArtwork(info._poster), league:String(info.eventName || category).slice(0,80)});
   }
   return out;
 }
@@ -969,7 +970,7 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
   const channels = (payload as {channels?: unknown} | null)?.channels;
   if (!Array.isArray(channels)) throw new Error('Invalid BinTV channel catalogue');
   return {'24/7 Channels': channels.slice(0,2000).map((channel: any) => ({
-    ID: channel?.url, Name: channel?.name, Viewers: channel?.viewers,
+    ID: channel?.url, Name: channel?.name, Viewers: channel?.viewers, Poster: safeStreamArtwork(channel?.logo, 'https://tim-streams.com'),
     Streams: (Array.isArray(channel?.streams) ? channel.streams : []).slice(0,30).flatMap((stream: any) => {
       try {
         const u = new URL(String(stream?.url || ''));
@@ -1010,7 +1011,7 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
         const display = sources.length > 1 && label ? `${name} · ${label}` : name;
         const startAt = Number.isFinite(date) ? date : undefined;
         const displayCategory = category || (alwaysLive ? '24/7 Channels' : 'Sports');
-        out.push({ key: `bintv:${key}`, provider: 'bintv', id, title: display, category: displayCategory, subtitle: [displayCategory, label, 'BinTV'].filter(Boolean).join(' · '), tag: label ? `BinTV · ${label}` : 'BinTV', viewers: Math.max(0, Math.min(Number(e.Viewers) || 0, 100000000)), alwaysLive, startAt, status: section === 'Upcoming Events' ? 'scheduled' : 'live', ...urls, color: pickStreamColor('bintv', category) });
+        out.push({ key: `bintv:${key}`, provider: 'bintv', id, title: display, category: displayCategory, subtitle: [displayCategory, label, 'BinTV'].filter(Boolean).join(' · '), tag: label ? `BinTV · ${label}` : 'BinTV', viewers: Math.max(0, Math.min(Number(e.Viewers) || 0, 100000000)), alwaysLive, startAt, status: section === 'Upcoming Events' ? 'scheduled' : 'live', ...urls, color: pickStreamColor('bintv', category), artwork: safeStreamArtwork(e.Poster, 'https://tim-streams.com') });
       }
     }
   }

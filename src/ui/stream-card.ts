@@ -1,3 +1,4 @@
+import { makeBintvPoster } from './bintv-poster';
 import { channelLogo } from '../lib/channel-logos';
 import { channelSpriteIndex } from '../lib/channel-sprite';
 import { buildPrivateCockpitHref, type OtherStreamItem } from '../lib/other-streams';
@@ -133,6 +134,16 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
     } else fallback.appendChild(initials);
   }
   visual.appendChild(fallback);
+  if (item.provider === 'bintv' && !item.artwork && logos.length) {
+    const upgrade = () => { void makeBintvPoster(logos, item.tournamentLogo, item.league || item.category).then(url => {
+      if (!url || !visual.isConnected) return;
+      const image = document.createElement('img'); image.className = 'os-art-image'; image.alt = ''; image.src = url; visual.appendChild(image);
+    }); };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); upgrade(); } }, { rootMargin: '400px' });
+      observer.observe(visual);
+    } else upgrade();
+  }
   if (item.artwork) {
     const image = document.createElement('img'); image.className = 'os-art-image'; image.src = item.artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
     image.addEventListener('error', () => image.remove(), { once: true }); visual.appendChild(image);
