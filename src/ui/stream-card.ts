@@ -12,6 +12,7 @@ const LAUNCH_ARROW_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
 export function createStreamCard(item: OtherStreamItem, index: number): HTMLAnchorElement {
+  if (document.body.dataset.page === 'other-streams') return createArtworkCard(item, index);
   const card = document.createElement('a');
   card.className = 'team-card os-stream-card';
   card.href = buildPrivateCockpitHref(item);
@@ -92,3 +93,66 @@ export function createStreamCard(item: OtherStreamItem, index: number): HTMLAnch
   return card;
 }
 
+
+/** Image-led directory cards; other pages keep their existing compact cards. */
+function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElement {
+  const card = document.createElement('a');
+  card.className = 'os-stream-card os-art-card';
+  card.href = buildPrivateCockpitHref(item);
+  card.style.setProperty('--tc', item.color);
+  card.style.setProperty('--stagger', `${Math.min(index * 20, 220)}ms`);
+
+  const visual = document.createElement('div');
+  visual.className = 'os-art-visual';
+  const fallback = document.createElement('div');
+  fallback.className = 'os-art-fallback';
+  const logos = item.teamLogos?.slice(0, 2) || [];
+  if (logos.length) {
+    fallback.classList.add('has-teams');
+    for (const url of logos) {
+      const logo = document.createElement('img');
+      logo.src = url; logo.alt = ''; logo.loading = 'lazy'; logo.referrerPolicy = 'no-referrer';
+      logo.addEventListener('error', () => { logo.remove(); if (!fallback.querySelector('img')) fallback.textContent = item.title.slice(0, 2).toUpperCase(); }, { once: true });
+      fallback.appendChild(logo);
+    }
+  } else {
+    const words = item.title.match(/[\p{L}\p{N}]+/gu) || [];
+    const initials = document.createElement('span');
+    initials.className = 'os-art-initials';
+    initials.textContent = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || 'TV').slice(0, 2)).toUpperCase();
+    const logo = item.provider === 'weelo' ? RACINGLAP_ICON : channelLogo(item.title);
+    const spriteIndex = item.provider === 'weelo' ? null : channelSpriteIndex(item.title, item.subtitle);
+    if (spriteIndex !== null) {
+      const sprite = document.createElement('span'); sprite.className = 'os-art-sprite';
+      const image = document.createElement('img'); image.src = '/assets/channel-logos/channels.webp'; image.alt = ''; image.loading = 'lazy';
+      image.style.left = `-${(spriteIndex % 10) * 68}px`; image.style.top = `-${Math.floor(spriteIndex / 10) * 48}px`;
+      image.addEventListener('error', () => sprite.remove(), { once: true }); sprite.appendChild(image); fallback.appendChild(sprite);
+    } else if (logo) {
+      const image = document.createElement('img'); image.className = 'os-art-channel-logo'; image.src = logo; image.alt = ''; image.loading = 'lazy';
+      image.addEventListener('error', () => image.remove(), { once: true }); fallback.appendChild(image);
+    } else fallback.appendChild(initials);
+  }
+  visual.appendChild(fallback);
+  if (item.artwork) {
+    const image = document.createElement('img'); image.className = 'os-art-image'; image.src = item.artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => image.remove(), { once: true }); visual.appendChild(image);
+  }
+  const scheduled = item.status === 'scheduled', unverified = item.provider === 'strmfree' && item.tag.includes('Status unverified');
+  const badge = document.createElement('span');
+  badge.className = `os-art-status${scheduled || item.stale || unverified ? ' is-muted' : item.alwaysLive ? ' is-always' : ''}`;
+  badge.textContent = item.stale ? 'LAST LOADED' : scheduled ? 'UPCOMING' : unverified ? 'LISTED' : item.alwaysLive ? '24/7' : 'LIVE';
+  visual.appendChild(badge);
+  if (item.viewers > 0) {
+    const viewers = document.createElement('span'); viewers.className = 'os-art-viewers';
+    const dot = document.createElement('i'); dot.setAttribute('aria-hidden', 'true');
+    const count = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(item.viewers);
+    viewers.append(dot, document.createTextNode(count)); viewers.setAttribute('aria-label', `${item.viewers} watching`); visual.appendChild(viewers);
+  }
+  const body = document.createElement('div'); body.className = 'os-art-body';
+  const name = document.createElement('strong'); name.className = 'os-art-title'; name.textContent = item.title;
+  const meta = document.createElement('span'); meta.className = 'os-art-meta';
+  const details = (item.tag || '').split('·').map(x => x.trim()).filter(x => x && x.toLowerCase() !== PROVIDER_LABELS[item.provider].toLowerCase() && !/^(?:live|status unverified|24\/7 live)$/i.test(x));
+  meta.textContent = [item.league || item.category, PROVIDER_LABELS[item.provider], ...details].filter(Boolean).join(' · ');
+  body.append(name, meta); card.append(visual, body);
+  return card;
+}

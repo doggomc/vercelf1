@@ -26,6 +26,9 @@ export interface OtherStreamItem {
   embedUrl: string;
   fallbackUrl: string;
   color: string;
+  artwork?: string;
+  teamLogos?: string[];
+  league?: string;
 }
 
 /** Only show streams not explicitly marked scheduled; some providers do not
@@ -147,6 +150,20 @@ export function isSafePublicHost(rawHost: string): boolean {
   if (/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(clean)) return false;
   if (/\.(?:local|internal|localhost)$/.test(clean)) return false;
   return true;
+}
+
+/** Provider artwork is displayed directly, never interpreted as markup or a player URL. */
+export function safeStreamArtwork(value: unknown, base?: string): string | undefined {
+  if (typeof value !== 'string' || value.length > 2048 || !value.trim()) return undefined;
+  try {
+    const url = new URL(value.trim(), base);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || !isSafePublicHost(url.hostname) || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return undefined;
+    return url.href;
+  } catch { return undefined; }
+}
+function streamTeamLogos(...values: unknown[]): string[] | undefined {
+  const logos = values.map(value => safeStreamArtwork(value)).filter((value): value is string => Boolean(value));
+  return logos.length ? logos : undefined;
 }
 
 export function isFormula1Text(raw: string): boolean {
@@ -328,7 +345,7 @@ export function parseStreamfreeStreams(payload: unknown, now = Date.now()): Othe
         title: distinctTitle, category, subtitle: [league || category, 'StreamFree', broadcast, quality].filter(Boolean).join(' · '),
         tag: `${quality || (source.catalogueMain ? 'Status unverified' : 'Live')} · StreamFree`, viewers: Math.max(0, Number.parseInt(String(event.viewers || '0'), 10) || 0),
         alwaysLive: false, startAt, status: startAt && startAt > now ? 'scheduled' : undefined, embedUrl: built.embedUrl, fallbackUrl: built.fallbackUrl,
-        color: pickStreamColor('strmfree', category),
+        color: pickStreamColor('strmfree', category), artwork: safeStreamArtwork(event.thumbnail_url), teamLogos: streamTeamLogos((event.team1 as any)?.logo, (event.team2 as any)?.logo), league: league || category,
       });
     }
   }
@@ -464,7 +481,7 @@ export function parsePpvStreams(
           alwaysLive,
           embedUrl: resolved.embedUrl,
           fallbackUrl: resolved.fallbackUrl,
-          color: pickStreamColor('ppv', category),
+          color: pickStreamColor('ppv', category), artwork: safeStreamArtwork(item.poster), league: parentTag || category,
         });
       };
 
@@ -738,7 +755,7 @@ export function parseTimstreamsEvents(payload: unknown): OtherStreamItem[] {
     const urls = buildTimstreamsUrls(id);
     if (!urls) continue;
     seen.add(id);
-    out.push({ key: `timstreams:${id}`, provider: 'timstreams', id, title, category, subtitle: `${category} · TimStreams`, tag: 'TimStreams', viewers: 0, alwaysLive: false, startAt, status: 'scheduled', ...urls, color: pickStreamColor('timstreams', category) });
+    out.push({ key: `timstreams:${id}`, provider: 'timstreams', id, title, category, subtitle: `${category} · TimStreams`, tag: 'TimStreams', viewers: 0, alwaysLive: false, startAt, status: 'scheduled', ...urls, color: pickStreamColor('timstreams', category), artwork: safeStreamArtwork(event.logo, 'https://tim-streams.com'), league: category });
   }
   return out;
 }
@@ -840,7 +857,7 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
     if (!slug) continue;
     const id=`event-${slug}-${new Date(start).toISOString().slice(0,10).replace(/-/g,'')}`;
     const urls=buildBintvUrls(id); if (!urls || seen.has(id)) continue; seen.add(id);
-    out.push({key:`bintv:${id}`,provider:'bintv',id,title:name,category,subtitle:`${category} · BinTV`,tag:'BinTV · Event',viewers:0,alwaysLive:false,startAt:start,status:start<=now+3600000?'live':'scheduled',...urls,color:pickStreamColor('bintv',category)});
+    out.push({key:`bintv:${id}`,provider:'bintv',id,title:name,category,subtitle:`${category} · BinTV`,tag:'BinTV · Event',viewers:0,alwaysLive:false,startAt:start,status:start<=now+3600000?'live':'scheduled',...urls,color:pickStreamColor('bintv',category), teamLogos:streamTeamLogos(info.teamAFlag,info.teamBFlag), league:String(info.eventName || category).slice(0,80)});
   }
   return out;
 }
@@ -1070,7 +1087,7 @@ export function parseMatchora(payload: unknown, now = Date.now()): OtherStreamIt
       const urls = buildMatchoraUrls(id), key = `${eventId}:${id}`;
       if (!urls || seen.has(key)) continue;
       seen.add(key);
-      out.push({key:`matchora:${key}`,provider:'matchora',id,title,category,subtitle:[category,league,name].filter(Boolean).join(' · '),tag:name ? `Matchora · ${name}` : 'Matchora',viewers:Math.max(0,Math.min(Number(c.watching)||0,100000000)),alwaysLive:false,startAt:kickoff,status:'live',...urls,color:pickStreamColor('matchora',category)});
+      out.push({key:`matchora:${key}`,provider:'matchora',id,title,category,subtitle:[category,league,name].filter(Boolean).join(' · '),tag:name ? `Matchora · ${name}` : 'Matchora',viewers:Math.max(0,Math.min(Number(c.watching)||0,100000000)),alwaysLive:false,startAt:kickoff,status:'live',...urls,color:pickStreamColor('matchora',category),teamLogos:streamTeamLogos(e.home_badge,e.away_badge),league:league || category});
     }
   }
   return out;
@@ -1127,7 +1144,7 @@ export function parseEsportexStreams(payload:unknown,now=Date.now()):OtherStream
         const id=`${u.hostname.startsWith('streams.')?'s':'a'}:${u.hash.slice(1)}`,urls=buildEsportexUrls(id);
         if (!urls || urls.embedUrl!==frame.url || seen.has(`${slug}:${id}`)) continue;
         seen.add(`${slug}:${id}`);
-        result.push({key:`esportex:${slug}:${id}`,provider:'esportex',id,title:label?`${title} · ${label}`:title,category,subtitle:[category,league].filter(Boolean).join(' · '),tag:label?`EmbedSportex · ${label}`:'EmbedSportex',viewers:0,alwaysLive:false,startAt:start,status:'live',...urls,color:pickStreamColor('esportex',category)});
+        result.push({key:`esportex:${slug}:${id}`,provider:'esportex',id,title:label?`${title} · ${label}`:title,category,subtitle:[category,league].filter(Boolean).join(' · '),tag:label?`EmbedSportex · ${label}`:'EmbedSportex',viewers:0,alwaysLive:false,startAt:start,status:'live',...urls,color:pickStreamColor('esportex',category),artwork:safeStreamArtwork(event.poster),league:league || category});
       }
     }
   }
@@ -1168,7 +1185,7 @@ export function parseEmbedMe(payload: unknown, now = Date.now()): OtherStreamIte
       if (!urls || seen.has(id)) continue;
       const label = String(stream.label || stream.language || '').trim().slice(0,40);
       seen.add(id);
-      items.push({key:`embedme:${id}`,provider:'embedme',id,title,category,subtitle:[category,league,label].filter(Boolean).join(' · '),tag:label ? `EmbedMe · ${label}` : 'EmbedMe',viewers:0,alwaysLive:false,startAt,status:'live',...urls,color:pickStreamColor('embedme',category)});
+      items.push({key:`embedme:${id}`,provider:'embedme',id,title,category,subtitle:[category,league,label].filter(Boolean).join(' · '),tag:label ? `EmbedMe · ${label}` : 'EmbedMe',viewers:0,alwaysLive:false,startAt,status:'live',...urls,color:pickStreamColor('embedme',category),teamLogos:streamTeamLogos(event.home?.logo,event.away?.logo),league:league || category});
     }
   }
   return items;

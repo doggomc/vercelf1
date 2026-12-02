@@ -2,6 +2,7 @@ import { streamCategory } from '../src/lib/stream-categories';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildPrivateCockpitHref,
+  safeStreamArtwork,
   compareStreamProviders,
   isDirectoryLive,
   buildStreamfreeUrls,
@@ -42,6 +43,20 @@ import {
 } from '../src/lib/other-streams';
 
 describe('Other streams non-F1 filtering & private cockpit resolution', () => {
+  it('keeps safe provider artwork and rejects unsafe image URLs', () => {
+    expect(safeStreamArtwork('javascript:alert(1)')).toBeUndefined();
+    expect(safeStreamArtwork('http://example.com/p.jpg')).toBeUndefined();
+    expect(safeStreamArtwork('https://127.0.0.1/p.jpg')).toBeUndefined();
+    expect(safeStreamArtwork('https://user:pass@example.com/p.jpg')).toBeUndefined();
+    expect(safeStreamArtwork('/img/test.png','https://tim-streams.com')).toBe('https://tim-streams.com/img/test.png');
+    const sf = parseStreamfreeStreams({streams:[{name:'Team A vs Team B',category:'soccer',league:'League',iframe:'https://strmfree.st/embed/soccer/team-a-vs-team-b',thumbnail_url:'https://streamfree.top/thumbnails/match',team1:{logo:'https://a.espncdn.com/a.png'},team2:{logo:'https://a.espncdn.com/b.png'}}]});
+    expect(sf[0].artwork).toBe('https://streamfree.top/thumbnails/match');
+    expect(sf[0].teamLogos).toHaveLength(2);
+    const ppv = parsePpvStreams({timestamp:1900000000,streams:[{category:'Football',streams:[{name:'Team A vs Team B',tag:'League',uri_name:'match',iframe:'https://taifood-blog.asia/embed/match',starts_at:1899999900,poster:'https://static.ppvservices.st/assets/thumb/match.jpg'}]}]});
+    expect(ppv[0].artwork).toBe('https://static.ppvservices.st/assets/thumb/match.jpg');
+    expect(ppv[0].league).toBe('League');
+  });
+
   it('accepts only fresh live sports and validated EmbedMe gateway URLs', () => {
     const now = Date.parse('2026-11-07T12:00:00Z');
     const event = {id:'soccer_123',sport:'soccer',sport_label:'Soccer',league:'Premier League',status:'live',start_at:'2026-11-07T11:00:00Z',end_at:'2026-11-07T14:00:00Z',home:{name:'Home'},away:{name:'Away'},streams:[
