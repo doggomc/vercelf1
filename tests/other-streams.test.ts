@@ -19,6 +19,8 @@ import {
   parseLive24,
   parseNtvRaptor,
   parseBintvStreams,
+  normalizeBintvChannels,
+  parseBintvEventPages,
   parseAuraEvents,
   parseZliveSports,
   extractTimstreamsPlayer,
@@ -188,7 +190,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       const mockFetch: typeof fetch = async input => {
         const url = String(input);
         if (url.includes('api.ppv.st')) return new Response(JSON.stringify({streams:[{category:'American Football',streams:[{name:'NFL Network',always_live:1,uri_name:'nfl-network',iframe:'https://taifood-blog.asia/embed/nfl-network'}]}]}),{status:200});
-        if (url.includes('api.bintv.link')) return new Promise<Response>(resolve => setTimeout(() => resolve(new Response(JSON.stringify({'Live Events':[]}),{status:200})),10000));
+        if (url.includes('source=bintv')) return new Promise<Response>(resolve => setTimeout(() => resolve(new Response(JSON.stringify({channels:[]}),{status:200})),10000));
         throw new Error('offline');
       };
       let finished = false;
@@ -254,10 +256,30 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(buildBintvUrls(encode('https://ehgembxe.cfd.evil.example/bintv/test'))).toBeNull();
   });
 
+  it('normalizes current BinTV 24/7 channels with safe source URLs', () => {
+    const catalogue = normalizeBintvChannels({channels:[
+      {url:'sport', name:'Sport Channel', streams:[{name:'HD',url:'https://shoewiki.click/feed-123'},{name:'bad',url:'https://shoewiki.click.evil.test/feed'},{name:'query',url:'https://shoewiki.click/feed?redirect=bad'}]},
+      {url:'sky-f1', name:'Sky Sports F1', streams:[{name:'HD',url:'https://shoewiki.click/sky-123'}]},
+    ]});
+    const items = parseBintvStreams(catalogue);
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toBe('Sport Channel');
+    expect(items[0].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://shoewiki.click/bintv/feed-123').replace(/=/g,'')}`);
+    expect(() => normalizeBintvChannels({})).toThrow();
+  });
+
+  it('discovers BinTV event pages from the new feed without exposing raw sources', () => {
+    const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://media.example/a.mpd'}]};
+    const items=parseBintvEventPages({matches:[event,event,{...event,status:'FINISHED'},{...event,event_name:'Formula 1'}]}, Date.parse('2026-12-02T09:00:00Z'));
+    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvccs.pages.dev/?src=chelsea-vs-arsenal-20261202');
+    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
+    expect(buildBintvUrls('event-../../evil')).toBeNull();
+  });
+
   it('fetches BinTV independently from other providers', async () => {
     const id = btoa('https://ehgembxe.cfd/bintv/test-123').replace(/=/g, '');
     const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('api.bintv.link')) return new Response(JSON.stringify({'Live Events':[{ID:'ev',Name:'Game',Category:'Soccer',Streams:[{Name:'HD',Iframe:`https://bintv-sources.pages.dev/?id=${id}`}]}]}), {status:200});
+      if (String(input).includes('source=bintv')) return new Response(JSON.stringify({channels:[{url:'game',name:'Game',streams:[{name:'HD',url:'https://shoewiki.click/game-123'}]}]}), {status:200});
       throw new Error('offline');
     };
     const result = await fetchAllOtherStreams({fetchImpl:mockFetch});
@@ -269,10 +291,10 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     vi.useFakeTimers();
     try {
       const mockFetch: typeof fetch = (input, init) => {
-        if (!String(input).includes('api.bintv.link')) return Promise.reject(new Error('offline'));
+        if (!String(input).includes('source=bintv')) return Promise.reject(new Error('offline'));
         return new Promise<Response>((resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-          setTimeout(() => resolve(new Response(JSON.stringify({'Live Events': []}), {status:200})), 9500);
+          setTimeout(() => resolve(new Response(JSON.stringify({channels: []}), {status:200})), 9500);
         });
       };
       const pending = fetchAllOtherStreams({fetchImpl:mockFetch, skipRacingLap:true});
@@ -327,6 +349,17 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]), 'https://freef1-live.vercel.app').search)?.embedUrl).toBe(items[0].embedUrl);
     expect(buildZliveUrls('../bad')).toBeNull();
     expect(parsePrivateCockpitParams('?s=6&id=https%3A%2F%2Fevil.example')).toBeNull();
+  });
+
+  it('restores masked ZLive SuperSport names without changing player links', () => {
+    const items = parseZliveSports({channels: [
+      {id:'spersport-56', name:'S*perSport Football', sport:'Sports', live:true},
+      {id:'spersport-grand', name:'S*perSports Grand Stand', sport:'Sports', live:true},
+      {id:'super-normal', name:'SuperSport Rugby', sport:'Sports', live:true},
+      {id:'other', name:'Other S*perSport Show', sport:'Sports', live:true},
+    ]});
+    expect(items.map(item => item.title)).toEqual(['SuperSport Football','SuperSport Grand Stand','SuperSport Rugby','Other S*perSport Show']);
+    expect(items[0].embedUrl).toBe('https://zlive.st/embed/spersport-56');
   });
 
   it('fetches ZLive independently of other providers', async () => {

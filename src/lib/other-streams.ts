@@ -55,7 +55,8 @@ const ESPORTEX_URL = 'https://api.esportex.site/api/streams';
 const LIVE24_URL = 'https://ntv.cx/api/get-matches?server=falcon&type=both';
 const NTV_RAPTOR_URL = 'https://ntv.cx/api/get-matches?server=raptor&type=both';
 const NTV_CACHE_KEY = 'freef1-ntv-raptor-v1';
-const BINTV_EVENTS_URL = 'https://api.bintv.link/api/public/bintvjson';
+const BINTV_EVENTS_URL = 'https://tim-streams.com/api/channels?source=bintv';
+const BINTV_MATCHES_URL = 'https://raw.githubusercontent.com/sm-monirulislam/Upcoming-and-Live-Sports-Data/main/Sports_data.json';
 const BINTV_CACHE_KEY = 'freef1-bintv-v1';
 const AURA_SCHEDULE_URL = 'https://aurasports.cfd/api/schedule';
 const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
@@ -749,7 +750,8 @@ export function parseZliveSports(payload: unknown): OtherStreamItem[] {
     if (!value || typeof value !== 'object') continue;
     const channel = value as Record<string, unknown>;
     const id = String(channel.id || '').trim();
-    const title = String(channel.name || '').trim().slice(0, 140);
+    // ZLive masks the SuperSport name in some listings; keep its player ID unchanged.
+    const title = String(channel.name || '').trim().replace(/^s\*persports?\b/i, 'SuperSport').slice(0, 140);
     const group = String(channel.sport || '').trim();
     if (channel.live !== true || !title || isFormula1Text(`${title} ${id} ${group}`) || isLowResStream(`${title} ${channel.quality || ''}`) || seen.has(id)) continue;
     const category = /^sports?$/i.test(group) ? 'Sports' : group === 'Kids' ? 'Kids' : '24/7 Channels';
@@ -795,6 +797,7 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
+  if (/^event-[a-z0-9-]{1,150}$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvccs.pages.dev/?src=${rawId.slice(6)}`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
   if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
   try {
@@ -807,6 +810,46 @@ export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: 
     const embedUrl = `https://bintv-sources.pages.dev/?id=${encodeURIComponent(encoded)}`;
     return { embedUrl, fallbackUrl: embedUrl };
   } catch { return null; }
+}
+
+/** Convert the 24/7 channel feed used by the current BinTV site. */
+/** BinTV event pages handle their own source selection and playback. */
+export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherStreamItem[] {
+  const matches = (payload as {matches?:unknown} | null)?.matches;
+  if (!Array.isArray(matches)) return [];
+  const out: OtherStreamItem[] = [], seen = new Set<string>();
+  for (const event of matches.slice(0,2000)) {
+    const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140), category=String(event?.Category || 'Sports').trim().slice(0,80);
+    const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
+    if (!name || (a && b && a.toLowerCase()===b.toLowerCase()) || isFormula1Text(`${name} ${info.eventName || ''} ${category}`) || String(event.status || '').toUpperCase()==='FINISHED') continue;
+    const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
+    if (!m || !Array.isArray(event.streams) || !event.streams.some((x:any)=>/\.mpd(?:[?#]|$)/i.test(String(x?.stream_url || '')))) continue;
+    const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
+    const start=Date.UTC(+m[3],+m[2]-1,+m[1],h,+m[5],+(m[6] || 0))-6*3600000;
+    if (!Number.isFinite(start) || start < now-8*3600000 || start > now+7*86400000) continue;
+    const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,130);
+    if (!slug) continue;
+    const id=`event-${slug}-${new Date(start).toISOString().slice(0,10).replace(/-/g,'')}`;
+    const urls=buildBintvUrls(id); if (!urls || seen.has(id)) continue; seen.add(id);
+    out.push({key:`bintv:${id}`,provider:'bintv',id,title:name,category,subtitle:`${category} · BinTV`,tag:'BinTV · Event',viewers:0,alwaysLive:false,startAt:start,status:start<=now+3600000?'live':'scheduled',...urls,color:pickStreamColor('bintv',category)});
+  }
+  return out;
+}
+
+export function normalizeBintvChannels(payload: unknown): Record<string, unknown> {
+  const channels = (payload as {channels?: unknown} | null)?.channels;
+  if (!Array.isArray(channels)) throw new Error('Invalid BinTV channel catalogue');
+  return {'24/7 Channels': channels.slice(0,2000).map((channel: any) => ({
+    ID: channel?.url, Name: channel?.name, Viewers: channel?.viewers,
+    Streams: (Array.isArray(channel?.streams) ? channel.streams : []).slice(0,30).flatMap((stream: any) => {
+      try {
+        const u = new URL(String(stream?.url || ''));
+        if (u.protocol !== 'https:' || u.hostname !== 'shoewiki.click' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
+        const id = btoa(`https://shoewiki.click/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        return [{Name:stream.name, Iframe:`https://bintv-sources.pages.dev/?id=${id}`}];
+      } catch { return []; }
+    })
+  }))};
 }
 
 export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
@@ -1288,13 +1331,17 @@ async function fetchBintv(fetchImpl: typeof fetch, useCache: boolean): Promise<u
   if (useCache) {
     try {
       const cached = JSON.parse(localStorage.getItem(BINTV_CACHE_KEY) || 'null');
-      if (cached && Date.now() - cached.at >= 0 && Date.now() - cached.at < 60_000 && Array.isArray(cached.data?.['Live Events'])) return cached.data;
+      if (cached && Date.now() - cached.at >= 0 && Date.now() - cached.at < 60_000 && Array.isArray(cached.data?.['24/7 Channels'])) return cached.data;
     } catch { /* Storage is optional. */ }
   }
   // BinTV can take longer than the other catalogues; allow one slow response
   // without extra requests or relaying video through our servers.
-  const data = await fetchJsonWithTimeout(BINTV_EVENTS_URL, {}, 20000, fetchImpl);
-  if (!Array.isArray((data as Record<string, unknown> | null)?.['Live Events'])) throw new Error('Invalid BinTV response');
+  const [channelResult, eventResult] = await Promise.allSettled([
+    fetchJsonWithTimeout(BINTV_EVENTS_URL, {}, 20000, fetchImpl),
+    fetchJsonWithTimeout(BINTV_MATCHES_URL, {}, 8500, fetchImpl),
+  ]);
+  if (channelResult.status === 'rejected') throw channelResult.reason;
+  const data = {...normalizeBintvChannels(channelResult.value), eventPages: eventResult.status === 'fulfilled' ? parseBintvEventPages(eventResult.value) : []};
   if (useCache) { try { localStorage.setItem(BINTV_CACHE_KEY, JSON.stringify({at: Date.now(), data})); } catch { /* Optional. */ } }
   return data;
 }
@@ -1375,7 +1422,7 @@ export async function fetchAllOtherStreams(options: {
     track('timstreams', fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl), parseTimstreamsEvents),
     track('zlive', fetchJsonWithTimeout(ZLIVE_MANIFEST_URL, {}, 8500, fetchImpl), parseZliveSports),
     track('aura', fetchJsonWithTimeout(AURA_SCHEDULE_URL, {}, 8500, fetchImpl), parseAuraEvents),
-    track('bintv', fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseBintvStreams),
+    track('bintv', fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => [...parseBintvStreams(value), ...(((value as any)?.eventPages || []) as OtherStreamItem[])]),
     track('ntv', fetchNtv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseNtvRaptor),
     track('matchora', fetchMatchora(fetchImpl), parseMatchora),
     track('live24', fetchJsonWithTimeout(LIVE24_URL, {}, 8500, fetchImpl), parseLive24),
@@ -1397,7 +1444,7 @@ export async function fetchAllOtherStreams(options: {
   const timstreamsItems = timstreamsRes.status === 'fulfilled' ? parseTimstreamsEvents(timstreamsRes.value) : [];
   const zliveItems = zliveRes.status === 'fulfilled' ? parseZliveSports(zliveRes.value) : [];
   const auraItems = auraRes.status === 'fulfilled' ? parseAuraEvents(auraRes.value) : [];
-  const bintvItems = bintvRes.status === 'fulfilled' ? parseBintvStreams(bintvRes.value) : [];
+  const bintvItems = bintvRes.status === 'fulfilled' ? [...parseBintvStreams(bintvRes.value), ...(((bintvRes.value as any)?.eventPages || []) as OtherStreamItem[])] : [];
   const ppvUrls = new Set(ppvItems.map(item => item.embedUrl));
   const ntvItems = ntvRes.status === 'fulfilled' ? parseNtvRaptor(ntvRes.value).filter(item => !ppvUrls.has(item.embedUrl)) : [];
   const matchoraItems = matchoraRes.status === 'fulfilled' ? parseMatchora(matchoraRes.value) : [];
