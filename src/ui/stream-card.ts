@@ -149,8 +149,9 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
   }
   if (artwork) {
     const image = document.createElement('img'); image.className = 'os-art-image'; image.src = artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
+    let fallback = curated?.local || item.artworkFallback;
     image.addEventListener('error', () => {
-      if (curated && image.src !== new URL(curated.local, location.href).href) image.src = curated.local;
+      if (fallback) { const next = fallback; fallback = undefined; image.src = next; }
       else image.remove();
     });
     visual.appendChild(image);

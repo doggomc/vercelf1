@@ -27,6 +27,7 @@ export interface OtherStreamItem {
   fallbackUrl: string;
   color: string;
   artwork?: string;
+  artworkFallback?: string;
   teamLogos?: string[];
   tournamentLogo?: string;
   league?: string;

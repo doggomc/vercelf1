@@ -1,3 +1,4 @@
+import { shareBintvChannelArtwork } from '../lib/shared-channel-artwork';
 import { initShell } from '../ui/shell';
 import '../viewer-counter';
 import { compareStreamCategories, streamCategory } from '../lib/stream-categories';
@@ -150,7 +151,7 @@ function renderList(): void {
   if (!gridEl || !emptyEl) return;
   const needle = searchQuery.trim().toLowerCase();
 
-  const filtered = allItems.filter((item) => {
+  const filtered = shareBintvChannelArtwork(allItems).filter((item) => {
     if (activeProvider !== 'all' && item.provider !== activeProvider) return false;
     if (activeCategory !== 'all' && item.category !== activeCategory) return false;
     if (!needle) return true;
