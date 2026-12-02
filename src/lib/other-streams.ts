@@ -289,7 +289,7 @@ export function buildStreamfreeUrls(rawId: string, rawHost = 'strmfree.st'): { i
   return { id, host, embedUrl, fallbackUrl: embedUrl };
 }
 
-export function parseStreamfreeStreams(payload: unknown): OtherStreamItem[] {
+export function parseStreamfreeStreams(payload: unknown, now = Date.now()): OtherStreamItem[] {
   const streams = Array.isArray((payload as { streams?: unknown[] } | null)?.streams)
     ? (payload as { streams: Array<Record<string, unknown>> }).streams : [];
   const items: OtherStreamItem[] = [];
@@ -301,7 +301,14 @@ export function parseStreamfreeStreams(payload: unknown): OtherStreamItem[] {
     const league = String(event.league || '').trim();
     if (!title || !rawCategory || isFormula1Text(`${title} ${rawCategory} ${league} ${event.stream_key || ''}`)) continue;
     const category = formatEmbdlolTitle(rawCategory);
-    const sources = Array.isArray(event.sources) ? event.sources as Array<Record<string, unknown>> : [];
+    // The streams catalogue publishes the main player as `iframe`, not a
+    // sources array. Additional sources carry their own explicit live flag.
+    const main = typeof event.iframe === 'string' && event.iframe ? [{url:event.iframe, live:true, broadcast:'Main', quality:'', catalogueMain:true}] : [];
+    const additional = Array.isArray(event.additional_sources) ? event.additional_sources as Array<Record<string, unknown>> : [];
+    const legacy = Array.isArray(event.sources) ? event.sources as Array<Record<string, unknown>> : [];
+    const sources: Array<Record<string, unknown>> = [...main, ...additional, ...legacy];
+    const timestamp = Number(event.match_timestamp);
+    const startAt = Number.isFinite(timestamp) && timestamp >= 1e9 && timestamp < 1e11 ? timestamp * 1000 : undefined;
     for (const source of sources) {
       if (!source || source.live !== true) continue;
       let url: URL;
@@ -317,8 +324,8 @@ export function parseStreamfreeStreams(payload: unknown): OtherStreamItem[] {
       items.push({
         key: `strmfree:${built.host}/${built.id}`, provider: 'strmfree', id: built.id, host: built.host,
         title: distinctTitle, category, subtitle: [league || category, 'StreamFree', broadcast, quality].filter(Boolean).join(' · '),
-        tag: `${quality || 'Live'} · StreamFree`, viewers: Math.max(0, Number.parseInt(String(event.viewers || '0'), 10) || 0),
-        alwaysLive: false, embedUrl: built.embedUrl, fallbackUrl: built.fallbackUrl,
+        tag: `${quality || (source.catalogueMain ? 'Status unverified' : 'Live')} · StreamFree`, viewers: Math.max(0, Number.parseInt(String(event.viewers || '0'), 10) || 0),
+        alwaysLive: false, startAt, status: startAt && startAt > now ? 'scheduled' : undefined, embedUrl: built.embedUrl, fallbackUrl: built.fallbackUrl,
         color: pickStreamColor('strmfree', category),
       });
     }
@@ -1463,7 +1470,7 @@ export async function fetchAllOtherStreams(options: {
     })(), value => parseEmbdlolStruct(value, backend)),
     track('ppv', fetchJsonWithTimeout(PPV_STREAMS_URL, {}, 8500, fetchImpl), value => parsePpvStreams(value, backend)),
     track('weelo', options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(), value => value),
-    track('strmfree', fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseStreamfreeStreams),
+    track('strmfree', fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => parseStreamfreeStreams(value)),
     track('timstreams', fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl), parseTimstreamsEvents),
     track('zlive', fetchJsonWithTimeout(ZLIVE_MANIFEST_URL, {}, 8500, fetchImpl), parseZliveSports),
     track('aura', fetchJsonWithTimeout(AURA_SCHEDULE_URL, {}, 8500, fetchImpl), parseAuraEvents),

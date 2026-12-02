@@ -65,12 +65,13 @@ export function createStreamCard(item: OtherStreamItem, index: number): HTMLAnch
   const foot = document.createElement('div');
   foot.className = 'os-card-foot';
   const scheduled = item.status === 'scheduled';
+  const unverified = item.provider === 'strmfree' && item.tag.includes('Status unverified');
   const badge = document.createElement('span');
-  badge.className = `os-badge ${scheduled || item.stale ? 'os-badge-scheduled' : item.alwaysLive ? 'os-badge-247' : 'os-badge-live'}`;
+  badge.className = `os-badge ${scheduled || item.stale || unverified ? 'os-badge-scheduled' : item.alwaysLive ? 'os-badge-247' : 'os-badge-live'}`;
   const dot = document.createElement('span');
   dot.className = 'os-live-dot';
   dot.setAttribute('aria-hidden', 'true');
-  badge.append(dot, document.createTextNode(item.stale ? 'Last loaded' : scheduled ? 'Scheduled' : item.alwaysLive ? '24/7' : 'Live'));
+  badge.append(dot, document.createTextNode(item.stale ? 'Last loaded' : scheduled ? 'Scheduled' : unverified ? 'Listed' : item.alwaysLive ? '24/7' : 'Live'));
   foot.appendChild(badge);
   if (scheduled && item.startAt) {
     const time = document.createElement('time');

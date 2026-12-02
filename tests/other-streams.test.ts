@@ -465,6 +465,24 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parsePrivateCockpitParams('?s=4&id=soccer%2Fmatch&host=evil.example')).toBeNull();
   });
 
+  it('reads StreamFree catalogue iframe and live additional sources, keeping F1 out', () => {
+    const now=Date.parse('2026-11-07T12:00:00Z');
+    const streams=[
+      {name:'Real Madrid vs Sociedad', category:'soccer', league:'La Liga', match_timestamp:Math.floor(now/1000)-60, iframe:'https://strmfree.st/embed/soccer/real-madrid1080p', additional_sources:[{quality:'FHD',url:'https://strmfree.st/embed/soccer/real-madrid1080p2',live:true},{quality:'HD',url:'https://strmfree.st/embed/soccer/offline',live:false},{url:'https://evil.example/embed/soccer/no',live:true}]},
+      {name:'Upcoming match',category:'soccer',match_timestamp:Math.floor(now/1000)+3600,iframe:'https://strmfree.st/embed/soccer/upcoming'},
+      {name:'Sky Sports F1',category:'racing',league:'F1',iframe:'https://strmfree.st/embed/racing/skyf11080p'},
+      {name:'Spoof',category:'soccer',iframe:'https://strmfree.st.evil.example/embed/soccer/test'},
+    ];
+    const items=parseStreamfreeStreams({streams},now);
+    expect(items).toHaveLength(3);
+    expect(items[0].tag).toContain('Status unverified');
+    expect(items[0].embedUrl).toBe('https://strmfree.st/embed/soccer/real-madrid1080p');
+    expect(items[1].embedUrl).toBe('https://strmfree.st/embed/soccer/real-madrid1080p2');
+    expect(items[2].status).toBe('scheduled');
+    expect(items.filter(isDirectoryLive)).toHaveLength(2);
+    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://freef1-live.vercel.app').search)?.embedUrl).toBe(items[0].embedUrl);
+  });
+
   it('fetches StreamFree independently without interrupting the other providers', async () => {
     const mockFetch: typeof fetch = async (input) => {
       if (String(input).includes('strmfree.st')) return new Response(JSON.stringify({ streams: [{
