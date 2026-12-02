@@ -1,4 +1,5 @@
 import { makeBintvPoster } from './bintv-poster';
+import { curatedStreamArtwork } from '../lib/stream-artwork';
 import { channelLogo } from '../lib/channel-logos';
 import { channelSpriteIndex } from '../lib/channel-sprite';
 import { buildPrivateCockpitHref, type OtherStreamItem } from '../lib/other-streams';
@@ -108,6 +109,8 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
   const fallback = document.createElement('div');
   fallback.className = 'os-art-fallback';
   const logos = item.teamLogos?.slice(0, 2) || [];
+  const curated = curatedStreamArtwork(item);
+  const artwork = curated?.cloudflare || item.artwork;
   if (logos.length) {
     fallback.classList.add('has-teams');
     for (const url of logos) {
@@ -134,7 +137,7 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
     } else fallback.appendChild(initials);
   }
   visual.appendChild(fallback);
-  if (item.provider === 'bintv' && !item.artwork && logos.length) {
+  if (item.provider === 'bintv' && !artwork && logos.length) {
     const upgrade = () => { void makeBintvPoster(logos, item.tournamentLogo, item.league || item.category).then(url => {
       if (!url || !visual.isConnected) return;
       const image = document.createElement('img'); image.className = 'os-art-image'; image.alt = ''; image.src = url; visual.appendChild(image);
@@ -144,9 +147,13 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
       observer.observe(visual);
     } else upgrade();
   }
-  if (item.artwork) {
-    const image = document.createElement('img'); image.className = 'os-art-image'; image.src = item.artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
-    image.addEventListener('error', () => image.remove(), { once: true }); visual.appendChild(image);
+  if (artwork) {
+    const image = document.createElement('img'); image.className = 'os-art-image'; image.src = artwork; image.alt = ''; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => {
+      if (curated && image.src !== new URL(curated.local, location.href).href) image.src = curated.local;
+      else image.remove();
+    });
+    visual.appendChild(image);
   }
   const scheduled = item.status === 'scheduled', unverified = item.provider === 'strmfree' && item.tag.includes('Status unverified');
   const badge = document.createElement('span');
