@@ -398,7 +398,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
 
   it('adds live and scheduled Aura Sports events via the player-only embed', () => {
     const items = parseAuraEvents([{ category_name: 'nfl', schedule: [
-      { id: 'espn-123', title: 'Team A at Team B', league_name: 'NFL', status: 'live', date: 1794751200000, iframeUrl: 'https://evil.test/anything' },
+      { id: 'espn-123', title: 'Team A at Team B', league_name: 'NFL', status: 'live', date: 1794751200000, thumbnail: 'https://auracdn.pages.dev/espn-123.png', teams:{home:{badge:'https://a.espncdn.com/a.png'},away:{badge:'https://a.espncdn.com/b.png'}}, iframeUrl: 'https://evil.test/anything' },
       { id: 'espn-456', title: 'Team C at Team D', league_name: 'NFL', status: 'scheduled', date: 1794762000000 },
       { id: 'f1-race', title: 'Formula 1 race', league_name: 'F1', status: 'live', date: 1794751200000 },
       { id: 'past', title: 'Finished game', league_name: 'NFL', status: 'finished', date: 1794751200000 },
@@ -407,6 +407,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items.map(i => i.id)).toEqual(['espn-123', 'espn-456']);
     expect(items[0].embedUrl).toBe('https://play.aurasportsplayer.cfd/event/espn-123');
     expect(items[0].status).toBe('live');
+    expect(items[0].artwork).toBe('https://auracdn.pages.dev/espn-123.png');
+    expect(items[0].teamLogos).toHaveLength(2);
     expect(items[1].status).toBe('scheduled');
     const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://freef1-live.vercel.app').search);
     expect(resolved?.status).toBe('scheduled');
@@ -418,7 +420,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
 
   it('fetches Aura independently of other providers', async () => {
     const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('aurasports.cfd/api/schedule')) return new Response(JSON.stringify([{category_name:'nfl',schedule:[{id:'espn-123',title:'Team A at Team B',status:'live',date:1794751200000}]}]), {status:200});
+      if (String(input).includes('aurasports.biz/api/schedule')) return new Response(JSON.stringify([{category_name:'nfl',schedule:[{id:'espn-123',title:'Team A at Team B',status:'live',date:1794751200000}]}]), {status:200});
       throw new Error('offline');
     };
     const result = await fetchAllOtherStreams({fetchImpl: mockFetch});

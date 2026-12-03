@@ -65,7 +65,7 @@ const BINTV_MATCHES_URL = 'https://raw.githubusercontent.com/sm-monirulislam/Upc
 const BINTV_NODELAY_URL = 'https://api.gvapi.cc/api/matches';
 const BINTV_TIM_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
 const BINTV_CACHE_KEY = 'freef1-bintv-v3';
-const AURA_SCHEDULE_URL = 'https://aurasports.cfd/api/schedule';
+const AURA_SCHEDULE_URL = 'https://aurasports.biz/api/schedule';
 const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
 const TIMSTREAMS_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
 const STREAMFREE_STREAMS_URL = 'https://strmfree.st/api/v1/streams';
@@ -817,7 +817,7 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
       if (!title || seen.has(id) || !['live', 'scheduled'].includes(state) || !Number.isFinite(startAt) || startAt < 1e12 || startAt > 4e12 || isFormula1Text(`${title} ${id} ${category}`)) continue;
       const urls = buildAuraUrls(id); if (!urls) continue;
       seen.add(id);
-      items.push({ key: `aura:${id}`, provider: 'aura', id, title, category, subtitle: `${category} · Aura Sports`, tag: 'Aura Sports', viewers: 0, alwaysLive: false, startAt, status: state === 'live' ? 'live' : 'scheduled', ...urls, color: pickStreamColor('aura', category) });
+      items.push({ key: `aura:${id}`, provider: 'aura', id, title, category, subtitle: `${category} · Aura Sports`, tag: 'Aura Sports', viewers: 0, alwaysLive: false, startAt, status: state === 'live' ? 'live' : 'scheduled', ...urls, color: pickStreamColor('aura', category), artwork: safeStreamArtwork(event.thumbnail), teamLogos: streamTeamLogos((event.teams as any)?.home?.badge, (event.teams as any)?.away?.badge), league: category });
     }
   }
   return items;
