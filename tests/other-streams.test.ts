@@ -882,3 +882,19 @@ it('uses one RacingLap API request and falls back to old sources only on failure
   let result=await make(false);expect(result.providerOk.weelo).toBe(true);expect(requests.filter(u=>u.includes('racinglap.net/api/v1/streams')).length).toBe(1);expect(requests.some(u=>u.includes('weelo.live/players/events'))).toBe(false);expect(requests.some(u=>u.includes('racinglap.net/api/status'))).toBe(false);
   requests.length=0;result=await make(true);expect(result.providerOk.weelo).toBe(true);expect(requests.some(u=>u.includes('weelo.live/players/events'))).toBe(true);
 });
+
+it('pairs each PPV HD source with its own listed SD source', () => {
+  const data={timestamp:1900000000,streams:[{category:'Football',always_live:true,streams:[{name:'Example',uri_name:'example',iframe:'https://taifood-blog.asia/embed/example',source_tag:'HD | Main',substreams:[{uri_name:'example_540p',iframe:'https://taifood-blog.asia/embed/example_540p',source_tag:'SD | Main'},{name:'Example',uri_name:'example/alt',iframe:'https://taifood-blog.asia/embed/example/alt',source_tag:'HD | Alt'},{uri_name:'example/alt_540p',iframe:'https://taifood-blog.asia/embed/example/alt_540p',source_tag:'SD | Alt'}]}]}]};
+  const cards=parsePpvStreams(data);
+  expect(cards).toHaveLength(2);
+  for(const card of cards) {
+    expect(card.ppvHasSd).toBe(true);
+    const resolved=parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(card),'https://example.org').search);
+    expect(resolved?.ppvSdUrl).toBe(`https://taifood-blog.asia/embed/${card.id}_540p`);
+  }
+  data.streams[0].streams[0].substreams[0].iframe='https://evil.test/embed/example_540p';
+  const main=parsePpvStreams(data).find(x=>x.id==='example')!;
+  expect(main.ppvHasSd).toBe(false);
+  expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(main),'https://example.org').search)?.ppvSdUrl).toBeUndefined();
+  expect(parsePrivateCockpitParams('?s=2&id=example&host=localhost&sd=1')).toBeNull();
+});

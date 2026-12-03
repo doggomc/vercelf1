@@ -14,6 +14,7 @@ export interface OtherStreamItem {
   provider: OtherStreamProvider;
   id: string;
   host?: string;
+  ppvHasSd?: boolean;
   title: string;
   category: string;
   subtitle: string;
@@ -450,6 +451,7 @@ export function parsePpvStreams(
       const combinedCheck = `${category} ${parentName} ${parentTag} ${parentSourceTag} ${parentUri} ${parentIframe}`;
       if (isFormula1Text(combinedCheck)) continue;
 
+      const substreams = Array.isArray(item.substreams) ? (item.substreams as Array<Record<string, unknown>>) : [];
       const pushVariant = (
         uriName: string,
         iframeUrl: string,
@@ -476,6 +478,10 @@ export function parsePpvStreams(
           provider: 'ppv',
           id: resolved.slug,
           host: resolved.host !== PPV_STRIPPED_HOST ? resolved.host : undefined,
+          ppvHasSd: substreams.some(sub => {
+            if (!sub || String(sub.uri_name || '').trim() !== `${resolved.slug}_540p` || !/^\s*SD\s*\|/i.test(String(sub.source_tag || ''))) return false;
+            try { const u = new URL(String(sub.iframe || '')); return u.protocol === 'https:' && !u.username && !u.password && !u.port && u.hostname.toLowerCase().replace(/^www\./, '') === resolved.host && u.pathname === `/embed/${resolved.slug}_540p` && !u.search && !u.hash; } catch { return false; }
+          }),
           title: variantTitle || cleanTag || resolved.slug,
           category,
           subtitle: subParts.join(' · '),
@@ -490,7 +496,6 @@ export function parsePpvStreams(
 
       pushVariant(parentUri, parentIframe, parentName, parentSourceTag, viewers);
 
-      const substreams = Array.isArray(item.substreams) ? (item.substreams as Array<Record<string, unknown>>) : [];
       for (const sub of substreams) {
         if (!sub || typeof sub !== 'object') continue;
         const subUri = String(sub.uri_name || '').trim();
@@ -1302,6 +1307,7 @@ export function buildPrivateCockpitHref(item: OtherStreamItem): string {
   params.set('s', PROVIDER_TO_CODE[item.provider]);
   params.set('id', item.id);
   if (item.host) params.set('host', item.host);
+  if (item.provider === 'ppv' && item.ppvHasSd) params.set('sd', '1');
   params.set('title', item.title);
   params.set('cat', item.category);
   if (item.subtitle) params.set('sub', item.subtitle);
@@ -1323,6 +1329,7 @@ export interface ResolvedPrivateStream {
   stagePath: string;
   embedUrl: string;
   fallbackUrl: string;
+  ppvSdUrl?: string;
 }
 
 export function parsePrivateCockpitParams(
@@ -1427,6 +1434,7 @@ export function parsePrivateCockpitParams(
     stagePath: `freef1://live/other/${slugifyStreamLabel(title)}`,
     embedUrl,
     fallbackUrl,
+    ppvSdUrl: provider === 'ppv' && params.get('sd') === '1' ? `${embedUrl}_540p` : undefined,
   };
 }
 

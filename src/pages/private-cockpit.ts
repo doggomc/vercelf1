@@ -29,7 +29,8 @@ const metaEl = document.getElementById('watchSessionMeta');
 const reloadBtn = document.getElementById('reloadFeedBtn') as HTMLButtonElement | null;
 const alternateBtn = document.getElementById('alternateFeedBtn') as HTMLButtonElement | null;
 const binMoreSources = document.getElementById('binMoreSources') as HTMLAnchorElement | null;
-const findOtherFeeds = document.getElementById('findOtherFeeds') as HTMLAnchorElement | null;
+const qualityControl = document.getElementById('ppvQuality');
+const qualityButtons = qualityControl?.querySelectorAll<HTMLButtonElement>('button[data-quality]');
 const retryBtn = document.getElementById('nsRetryBtn') as HTMLButtonElement | null;
 const backendMeta = document.querySelector<HTMLMetaElement>('meta[name="freef1-help-api"]')?.content;
 
@@ -62,6 +63,7 @@ function makeStreamIframe(url: string, streamTitle: string): HTMLIFrameElement {
 
 const resolved = parsePrivateCockpitParams(location.search, backendMeta);
 let activeToken = 0;
+let activeQuality: 'hd' | 'sd' = 'hd';
 
 function clearFrames(): void {
   if (!stageBox) return;
@@ -90,7 +92,7 @@ function isLocalDevHost(): boolean {
   return location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.e2b.app');
 }
 
-async function mountStream(useFallback = false): Promise<void> {
+async function mountStream(useFallback = false, smoothSwitch = false): Promise<void> {
   if (document.getElementById('partialOutageStage')) return;
   if (!resolved || !stageBox) {
     showMissingState();
@@ -105,12 +107,15 @@ async function mountStream(useFallback = false): Promise<void> {
   /* f1admin stripped embeds restrict frame-ancestors to *.vercel.app / *.netlify.app,
      so local dev/preview uses the direct upstream embed URL. */
   const preferFallback = useFallback || isLocalDevHost();
-  let targetUrl = preferFallback ? resolved.fallbackUrl : resolved.embedUrl;
+  let targetUrl = activeQuality === 'sd' && resolved.ppvSdUrl ? resolved.ppvSdUrl : (preferFallback ? resolved.fallbackUrl : resolved.embedUrl);
 
-  clearFrames();
+  if (smoothSwitch) stageBox.querySelectorAll('iframe:not(.is-ready)').forEach(node => node.remove());
+  else clearFrames();
   noStreamEl?.classList.remove('visible');
-  if (loaderTextEl) loaderTextEl.textContent = useFallback ? 'Switching to backup feed…' : 'Establishing feed…';
-  loaderEl?.classList.remove('hidden');
+  if (!smoothSwitch) {
+    if (loaderTextEl) loaderTextEl.textContent = useFallback ? 'Switching to backup feed…' : 'Establishing feed…';
+    loaderEl?.classList.remove('hidden');
+  }
 
   if (resolved.provider === 'timstreams') {
     try {
@@ -160,6 +165,7 @@ async function mountStream(useFallback = false): Promise<void> {
     if (token !== activeToken || settled) return;
     settled = true;
     frame.classList.add('is-ready');
+    stageBox.querySelectorAll('iframe, video').forEach(node => { if (node !== frame) node.remove(); });
     loaderEl?.classList.add('hidden');
   };
 
@@ -179,8 +185,9 @@ async function mountStream(useFallback = false): Promise<void> {
       return;
     }
     settled = true;
+    frame.remove();
     loaderEl?.classList.add('hidden');
-    noStreamEl?.classList.add('visible');
+    if (!smoothSwitch || !stageBox.querySelector('iframe.is-ready')) noStreamEl?.classList.add('visible');
   });
 
   stageBox.appendChild(frame);
@@ -200,7 +207,7 @@ if (!resolved) {
   if (categoryEl) categoryEl.textContent = resolved.category;
   if (titleEl) titleEl.textContent = resolved.title;
   if (metaEl) metaEl.textContent = resolved.subtitle;
-  if (findOtherFeeds) findOtherFeeds.href = `/other-streams?search=${encodeURIComponent(resolved.title)}`;
+  if (qualityControl) qualityControl.hidden = !resolved.ppvSdUrl;
   if (alternateBtn) alternateBtn.hidden = !resolved.fallbackUrl || resolved.fallbackUrl === resolved.embedUrl || isLocalDevHost();
 
   void initPageGate().then(() => { void mountStream(false); });
@@ -211,3 +218,11 @@ retryBtn?.addEventListener('click', () => { void mountStream(false); });
 
 alternateBtn?.addEventListener('click', () => { void mountStream(true); });
 
+
+qualityButtons?.forEach(button => button.addEventListener('click', () => {
+  const next = button.dataset.quality;
+  if (!resolved?.ppvSdUrl || (next !== 'hd' && next !== 'sd') || activeQuality === next) return;
+  activeQuality = next;
+  qualityButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  void mountStream(false, true);
+}));
