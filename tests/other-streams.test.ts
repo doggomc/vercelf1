@@ -12,6 +12,8 @@ import {
   buildBintvUrls,
   buildNtvUrls,
   buildEmbedMeUrls,
+  parseEmbedse,
+  buildEmbedseUrls,
   parseEmbedMe,
   parseEmbedMeChannels,
   buildMatchoraUrls,
@@ -55,6 +57,17 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const ppv = parsePpvStreams({timestamp:1900000000,streams:[{category:'Football',streams:[{name:'Team A vs Team B',tag:'League',uri_name:'match',iframe:'https://taifood-blog.asia/embed/match',starts_at:1899999900,poster:'https://static.ppvservices.st/assets/thumb/match.jpg'}]}]});
     expect(ppv[0].artwork).toBe('https://static.ppvservices.st/assets/thumb/match.jpg');
     expect(ppv[0].league).toBe('League');
+  });
+
+  it('lists validated EmbedSE servers as separate event cards', () => {
+    const now=1900000000000;
+    const match={id:'Ab12Cd34',title:'Team A vs Team B',sport:'soccer',league:'Premier League',start:1899999900,end:1900003600,home_logo:'https://embedse.com/logos/a.webp',away_logo:'https://embedse.com/logos/b.webp',streams:[{id:'abc',server:1,name:'Alpha'},{id:'def',server:2,name:'Bravo'},{server:0,name:'Bad'}]};
+    const cards=parseEmbedse({ok:true,matches:[match,{...match,id:'F1test',title:'Formula 1'}]},now);
+    expect(cards.map(x=>x.title)).toEqual(['Team A vs Team B · Alpha','Team A vs Team B · Bravo']);
+    expect(cards[0].teamLogos).toHaveLength(2);
+    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(cards[1]),'https://site.example').search)?.embedUrl).toBe('https://embedse.com/m/Ab12Cd34/2');
+    expect(buildEmbedseUrls('../../bad')).toBeNull();
+    expect(parseEmbedse({ok:true,matches:[]},now)).toEqual([]);
   });
 
   it('accepts only fresh live sports and validated EmbedMe gateway URLs', () => {
@@ -179,7 +192,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   });
 
   it('orders PPV, EMB and StreamFree first, with the remaining providers alphabetically', () => {
-    const labels = {embedme:'EmbedMe', matchora:'Matchora', live24:'Live24', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
+    const labels = {embedse:'EmbedSE',embedme:'EmbedMe', matchora:'Matchora', live24:'Live24', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
     const providers: Array<keyof typeof labels> = ['zlive','embdlol','aura','strmfree','ppv','bintv'];
     expect(providers.sort((a,b)=>compareStreamProviders(a,b,labels))).toEqual(['ppv','embdlol','strmfree','aura','bintv','zlive']);
   });
