@@ -16,10 +16,12 @@ export function initHelpAccordions(root: ParentNode = document): void {
       if (running) running.cancel();
       else previousOverflow = details.style.overflow;
       targetOpen = opening;
-      // Measure the full natural height with the panel open; the animation starts
-      // from the previous rendered height even if the user reverses mid-flight.
+      // Measure the actual native end state, including the disclosure's padding,
+      // borders and wrapped summary. Omitting padding clips the summary on close.
+      details.open = opening;
+      const end = details.getBoundingClientRect().height;
+      // The content must remain rendered until the closing animation finishes.
       details.open = true;
-      const end = opening ? details.scrollHeight + (details.offsetHeight - details.clientHeight) : summary.offsetHeight + (details.offsetHeight - details.clientHeight);
       details.style.overflow = 'hidden';
       const animation = details.animate([{height: `${start}px`}, {height: `${end}px`}], {
         duration: opening ? 320 : 260,

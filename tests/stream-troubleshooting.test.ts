@@ -30,6 +30,8 @@ it('keeps native disclosure controls and respects reduced motion when animating'
   expect(animation).toContain("prefers-reduced-motion: reduce");
   expect(animation).toContain('details.animate');
   expect(animation).toContain('details.open = targetOpen');
+  expect(animation).toContain('details.open = opening');
+  expect(animation).toContain('const end = details.getBoundingClientRect().height');
   expect(help).toContain('<details open>');
   expect(help).toContain('class="diagnostics-details"');
 });
