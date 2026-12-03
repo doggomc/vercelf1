@@ -11,4 +11,10 @@ describe('cockpit playback help', () => {
     const actions = html.match(/<div class="wplayer-actions-main" id="stageActions">([\s\S]*?)<\/div>/)?.[1] ?? '';
     expect(actions).toContain('class="stream-help-link"');
   });
+  it('places the private cockpit buttons before quality and playback help', () => {
+    const html = readFileSync(new URL('../private-cockpit.html', import.meta.url), 'utf8');
+    expect(html.indexOf('id="reloadFeedBtn"')).toBeLessThan(html.indexOf('id="backStreamsBtn"'));
+    expect(html.indexOf('id="backStreamsBtn"')).toBeLessThan(html.indexOf('id="ppvQuality"'));
+    expect(html.indexOf('id="ppvQuality"')).toBeLessThan(html.indexOf('class="stream-help-link"'));
+  });
 });
