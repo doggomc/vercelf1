@@ -7074,6 +7074,7 @@ body[data-page="cockpit"] #watch .wsource-list .source-choice > button.chip::aft
 
 /* A short route to playback help, always available beneath the source picker. */
 #watch .stream-help-link { display:inline-flex; align-items:center; gap:6px; margin:15px 0 0; color:#c5c6cb; font-size:12px; font-weight:650; text-decoration:none; }
+#watch .wplayer-actions-main .stream-help-link { margin: 0; padding: 8px 4px; }
 #watch .stream-help-link span { color:#888b93; }
 #watch .stream-help-link:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
 #watch .stream-help-link:focus-visible { outline:2px solid #fff; outline-offset:4px; border-radius:3px; }
