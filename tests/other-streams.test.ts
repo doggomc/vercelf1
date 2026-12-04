@@ -456,15 +456,12 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items[0].embedUrl).toBe('https://zlive.st/embed/spersport-56');
   });
 
-  it('fetches ZLive independently of other providers', async () => {
-    const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('zlive.st/embed/manifest.json')) return new Response(JSON.stringify({channels:[{id:'TSN4',name:'TSN 4',sport:'Sports',live:true}]}), {status:200});
-      throw new Error('offline');
-    };
-    const result = await fetchAllOtherStreams({fetchImpl: mockFetch});
-    expect(result.providerOk.zlive).toBe(true);
-    expect(result.counts.zlive).toBe(1);
-    expect(result.items[0].provider).toBe('zlive');
+  it('does not query the retired ZLive provider', async () => {
+    const requests: string[]=[];
+    const result = await fetchAllOtherStreams({fetchImpl: async input => { requests.push(String(input)); throw Error('offline'); }});
+    expect(requests.some(url=>url.includes('zlive.st'))).toBe(false);
+    expect(result.counts.zlive).toBe(0);
+    expect(result.items.some(item=>item.provider==='zlive')).toBe(false);
   });
 
   it('adds free TimStreams events and opens only validated provider event pages', () => {

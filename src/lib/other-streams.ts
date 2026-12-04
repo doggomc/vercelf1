@@ -67,7 +67,6 @@ const BINTV_NODELAY_URL = 'https://api.gvapi.cc/api/matches';
 const BINTV_TIM_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
 const BINTV_CACHE_KEY = 'freef1-bintv-v3';
 const AURA_SCHEDULE_URL = 'https://aurasports.biz/api/schedule';
-const ZLIVE_MANIFEST_URL = 'https://zlive.st/embed/manifest.json';
 const TIMSTREAMS_EVENTS_URL = 'https://tim-streams.com/api/live-upcoming';
 const STREAMFREE_STREAMS_URL = 'https://strmfree.st/api/v1/streams';
 const STREAMFREE_CACHE_KEY = 'freef1-streamfree-v1';
@@ -1596,7 +1595,7 @@ export async function fetchAllOtherStreams(options: {
     track('weelo', options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(), value => value),
     track('strmfree', fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => parseStreamfreeStreams(value)),
     track('timstreams', fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl), parseTimstreamsEvents),
-    track('zlive', fetchJsonWithTimeout(ZLIVE_MANIFEST_URL, {}, 8500, fetchImpl), parseZliveSports),
+    track('zlive', Promise.resolve({channels: []}), parseZliveSports),
     track('aura', fetchJsonWithTimeout(AURA_SCHEDULE_URL, {}, 8500, fetchImpl), parseAuraEvents),
     track('bintv', fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => [...parseBintvStreams(value), ...(((value as any)?.eventPages || []) as OtherStreamItem[])]),
     track('ntv', fetchNtv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseNtvRaptor),

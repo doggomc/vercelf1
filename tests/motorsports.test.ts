@@ -37,7 +37,7 @@ it('reuses the RacingLap request and leaves the remaining directory sources inde
  const fetchImpl:typeof fetch=async input=>{const url=String(input);requests.push(url);if(url.includes('zlive.st/embed/manifest.json'))return new Response(JSON.stringify({channels:[]}));throw Error('offline');};
  const result=await fetchAllOtherStreams({fetchImpl,skipRacingLap:true,forceRefresh:true});
  expect(requests.filter(url=>url.includes('racinglap.net')||url.includes('weelo.live'))).toEqual([]);
- expect(requests.filter(url=>url.includes('zlive.st/embed/manifest.json'))).toHaveLength(1);
+ expect(requests.filter(url=>url.includes('zlive.st/embed/manifest.json'))).toHaveLength(0);
  expect(result.providerOk.zlive).toBe(true);
 });
 
