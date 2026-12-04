@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
+import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio, usesPlayerTools, RACINGLAP_COMMANDS_ALLOWED } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
   it('provides persistent, accessible idle settings and reduced-motion support', () => {
@@ -44,6 +44,19 @@ describe('multiviewer geometry & feed classification', () => {
     frame.src = 'https://example.com/';
     expect(postRacingLapAudio(frame, false)).toBe(false);
     expect(messages).toHaveLength(2);
+  });
+
+  it('leaves RacingLap sound to the player tools until the player accepts FreeF1 commands', () => {
+    expect(RACINGLAP_COMMANDS_ALLOWED).toBe(false);
+    expect(usesPlayerTools('https://weellz.live/beta?stream=abc')).toBe(true);
+    expect(usesPlayerTools('https://example.com/embed/abc')).toBe(false);
+    const source = readFileSync(new URL('../src/features/multiviewer.ts', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    expect(source).toContain("tile.classList.add('is-player-tools')");
+    expect(source).toContain('data-mvx-audio${playerTools');
+    expect(source).toContain('mvx-tile-hint');
+    expect(css).toContain('.mvx-tile.is-player-tools [data-mvx-audio]');
+    expect(css).toContain('.mvx-tile-hint');
   });
 
   it('lays out 1..9 tiles as 16:9 boxes within bounds and 9 tiles as 3x3', () => {
