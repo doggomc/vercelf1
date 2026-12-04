@@ -6,16 +6,20 @@ import { schedule } from '../data/schedule';
 export type RaceEvent = (typeof schedule)[number];
 export type Session = RaceEvent['sessions'][number];
 
-/** A session is treated as on air for its scheduled length; the race can run to
- *  two hours with a red flag, so everything gets the same generous window. */
-const LIVE_WINDOW_MS = 2.5 * 60 * 60 * 1000;
+/** A session is on air for its scheduled length: 75 minutes for practice,
+ *  qualifying and sprints, two hours for the race, which can run long with a
+ *  red flag. The cockpit uses the same window, so the home page, the schedule
+ *  and the cockpit always agree on what is finished. */
+export function sessionWindowMs(session: { slug: string }): number {
+  return session.slug === 'race' ? 2 * 60 * 60 * 1000 : 75 * 60 * 1000;
+}
 
 export type SessionInfo = { event: RaceEvent; session: Session };
 
 export function findNextSession(now: number = Date.now()): SessionInfo | null {
   for (const event of schedule) {
     for (const session of event.sessions) {
-      if (session.ts + LIVE_WINDOW_MS > now) return { event, session };
+      if (session.ts + sessionWindowMs(session) > now) return { event, session };
     }
   }
   return null;
@@ -24,7 +28,7 @@ export function findNextSession(now: number = Date.now()): SessionInfo | null {
 export function findLiveSession(now: number = Date.now()): SessionInfo | null {
   for (const event of schedule) {
     for (const session of event.sessions) {
-      if (now >= session.ts && now < session.ts + LIVE_WINDOW_MS) return { event, session };
+      if (now >= session.ts && now < session.ts + sessionWindowMs(session)) return { event, session };
     }
   }
   return null;
@@ -52,8 +56,8 @@ export function findFocusEvent(now: number = Date.now()): RaceEvent | null {
 export type SessionPhase = 'done' | 'live' | 'next' | 'upcoming';
 
 export function sessionPhase(session: Session, now: number, nextTs: number | null): SessionPhase {
-  if (now >= session.ts && now < session.ts + LIVE_WINDOW_MS) return 'live';
-  if (now >= session.ts + LIVE_WINDOW_MS) return 'done';
+  if (now >= session.ts && now < session.ts + sessionWindowMs(session)) return 'live';
+  if (now >= session.ts + sessionWindowMs(session)) return 'done';
   return session.ts === nextTs ? 'next' : 'upcoming';
 }
 
