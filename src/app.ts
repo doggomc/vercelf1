@@ -2544,16 +2544,17 @@ async function refreshAutoStreams(controlUpdate = false) {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
           if (row.provider === 'bintv') {
-            if (url.hostname === 'bintvccs.pages.dev') {
-              if (url.pathname === '/watch/') return !url.hash && [...url.searchParams.keys()].every(k => k === 'm' || k === 'i') && url.searchParams.getAll('m').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('m') || '') && url.searchParams.getAll('i').length === 1 && /^(?:0|[1-9]\d{0,2})$/.test(url.searchParams.get('i') || '');
-              return url.pathname === '/' && !url.hash && [...url.searchParams.keys()].every(k => k === 'src') && url.searchParams.getAll('src').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('src') || '');
-            }
+            // BinTV's player wrapper only. The full watch page is never embedded.
+            if (url.hostname === 'bintvccs.pages.dev') return url.pathname === '/' && !url.hash && [...url.searchParams.keys()].every(k => k === 'src') && url.searchParams.getAll('src').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('src') || '');
             if (url.pathname !== '/' || url.hash || [...url.searchParams.keys()].some(k => k !== 'id') || url.searchParams.getAll('id').length !== 1) return false;
             const id = url.searchParams.get('id') || '';
-            if (!/^[A-Za-z0-9_-]{1,240}$/.test(id)) return false;
+            if (!/^[A-Za-z0-9_-]{1,4000}$/.test(id)) return false;
             const decoded = atob(id.replace(/-/g, '+').replace(/_/g, '/'));
             const player = new URL(decoded);
-            return player.protocol === 'https:' && ['ehgembxe.cfd', 'shoewiki.click'].includes(player.hostname) && !player.username && !player.password && !player.port && !player.search && !player.hash && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
+            if (player.protocol !== 'https:' || player.username || player.password || player.port || player.hash) return false;
+            // BinTV's own player page for its feed sources carries one base64url payload.
+            if (player.hostname === 'bintvccs.pages.dev') return player.pathname === '/player/' && [...player.searchParams.keys()].every(k => k === 'd') && player.searchParams.getAll('d').length === 1 && /^[A-Za-z0-9_-]{1,3000}$/.test(player.searchParams.get('d') || '');
+            return ['ehgembxe.cfd', 'shoewiki.click'].includes(player.hostname) && !player.search && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
           }
           if (row.provider === 'strmfree') return !url.search && !url.hash && /^\/embed\/[a-z0-9-]{1,40}\/[a-z0-9_%.-]{1,180}$/i.test(url.pathname) && !url.pathname.includes('..');
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
