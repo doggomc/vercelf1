@@ -1766,7 +1766,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
   };
   if (main.length) {
     addHeading('Main streams');
-    const providers = ['STREAMFREE', 'PPV', 'RACINGLAP', 'EMB', 'BINTV', 'TIMSTREAMS', 'ZLIVE', 'MATCHORA'];
+    const providers = ['STREAMFREE', 'PPV', 'RACINGLAP', 'EMB', 'BINTV', 'TIMSTREAMS', 'ZLIVE'];
     const remaining = main.slice();
     for (const provider of providers) {
       const group = remaining.filter(i => displaySource(sources[i]).provider === provider);
@@ -2534,9 +2534,9 @@ async function refreshAutoStreams(controlUpdate = false) {
     autoWindowState = window.active ? 'active' : window.reason === 'schedule-unavailable' ? 'unavailable' : 'closed';
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], matchora: ['matchora.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['shoewiki.click'], zlive: ['zlive.st'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
-        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|matchora|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
+        if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|zlive|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
@@ -2551,7 +2551,6 @@ async function refreshAutoStreams(controlUpdate = false) {
           }
           if (row.provider === 'strmfree') return !url.search && !url.hash && /^\/embed\/[a-z0-9-]{1,40}\/[a-z0-9_%.-]{1,180}$/i.test(url.pathname) && !url.pathname.includes('..');
           if (row.provider === 'zlive') return !url.search && !url.hash && /^\/embed\/[a-z0-9_-]{1,150}$/i.test(url.pathname);
-          if (row.provider === 'matchora') return !url.search && !url.hash && /^\/embed\/channel\/[0-9]{1,16}$/.test(url.pathname);
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
           if (row.provider === 'cdnlive') return url.pathname === '/api/v1/channels/player/' && ['Sky Sports F1 FHD UK', 'DAZN F1 FHD'].includes(url.searchParams.get('name') || '');
           if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname)) || (url.hostname === 'thedaddy.li' && /^\/stream\/stream-[0-9]+\.php$/i.test(url.pathname));
@@ -2563,7 +2562,7 @@ async function refreshAutoStreams(controlUpdate = false) {
       // Do not unmount an active player just because the provider's next listing changes or fails.
       const playing = sources[currentSource];
       const playingEntryId = playing?.sandboxDirect ? playing.id.replace(/-sandbox$/, '') : playing?.id;
-      if (playing?.managedAuto && !(playing.controlKey && disabledAutoKeys.has(playing.controlKey)) && stageBox?.querySelector('iframe, video') && !nextEntries.some((entry: any) => entry.id === playingEntryId)) {
+      if (playing?.managedAuto && playing.autoProvider !== 'matchora' && !(playing.controlKey && disabledAutoKeys.has(playing.controlKey)) && stageBox?.querySelector('iframe, video') && !nextEntries.some((entry: any) => entry.id === playingEntryId)) {
         const previous = autoEntries.find((entry: any) => entry.id === playingEntryId);
         if (previous) nextEntries.push(previous);
       }
@@ -2573,7 +2572,7 @@ async function refreshAutoStreams(controlUpdate = false) {
       // already-playing source that is still allowed by the session gate.
       const playing = sources[currentSource];
       const playingId = playing?.sandboxDirect ? playing.id.replace(/-sandbox$/, '') : playing?.id;
-      const keepPlaying = playing?.managedAuto && isStreamAvailable(currentSession) && Boolean(stageBox?.querySelector('iframe, video'));
+      const keepPlaying = playing?.managedAuto && playing.autoProvider !== 'matchora' && isStreamAvailable(currentSession) && Boolean(stageBox?.querySelector('iframe, video'));
       autoEntries = keepPlaying ? autoEntries.filter((entry: any) => entry.id === playingId) : [];
     }
     // When the weekend closes, retain any already-open player; stop discovery without interrupting it.
