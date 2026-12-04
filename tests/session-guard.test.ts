@@ -62,3 +62,8 @@ it('matches RacingLap session and weekend, while retaining legacy feeds', async 
   expect(match('Practice 1',null,'fp1',10000000)).toBe(false);
   expect(match(undefined,undefined,'race',10000000)).toBe(true);
 });
+
+it('matches an alternate PPV broadcaster using its parent session', () => {
+  expect(autoPpvMatchesSession('Abu Dhabi Grand Prix - Practice 1','https://taifood-blog.asia/embed/sky-italia','fp1')).toBe(true);
+  expect(autoPpvMatchesSession('Abu Dhabi Grand Prix - Practice 1','https://taifood-blog.asia/embed/sky-italia','race')).toBe(false);
+});

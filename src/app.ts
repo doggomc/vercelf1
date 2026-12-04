@@ -487,7 +487,7 @@ interface StreamSource {
   base?: { label: string; links: StreamLink[] };
   hidden?: boolean;
   sdUrl?: string; quality?: 'SD';
-  managedAuto?: boolean; autoProvider?: string; autoTag?: string; controlKey?: string; eventSession?: string; eventStart?: number;
+  managedAuto?: boolean; autoProvider?: string; autoTag?: string; controlKey?: string; eventSession?: string; eventStart?: number; alwaysLive?: boolean;
   custom?: boolean;             // Race Control pasted an address: play it as given, never judge it
 }
 
@@ -758,7 +758,7 @@ let disabledSourceIds = new Set<string>();
 let autoWindowState: 'unknown' | 'active' | 'closed' | 'unavailable' = 'unknown';
 let autoWindowStart: number | null = null;
 const mobileStreamfree = isMobileDevice(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
-const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && showStreamfreeSource(s, mobileStreamfree) && !(s.managedAuto && !!s.controlKey && disabledAutoKeys.has(s.controlKey)) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && !(relaysDisabled && ((s.stripped && !s.sandboxDirect && s.id !== 'sky-strmfree') || s.links?.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url)))) && (autoStreamsActive ? Boolean(s.managedAuto) && (s.autoProvider !== 'ppv' || autoPpvMatchesSession(s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)) : !s.managedAuto && !s.hidden);
+const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && showStreamfreeSource(s, mobileStreamfree) && !(s.managedAuto && !!s.controlKey && disabledAutoKeys.has(s.controlKey)) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && !(relaysDisabled && ((s.stripped && !s.sandboxDirect && s.id !== 'sky-strmfree') || s.links?.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url)))) && (autoStreamsActive ? Boolean(s.managedAuto) && (s.autoProvider !== 'ppv' || s.alwaysLive || autoPpvMatchesSession(s.eventSession || s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)) : !s.managedAuto && !s.hidden);
 
 /* ═══ Session key ═══
    Every source URL is derived from the live event + session, and the key is stamped onto feeds
