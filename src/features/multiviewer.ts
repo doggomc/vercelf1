@@ -88,15 +88,6 @@ export function racingLapOrigin(src: string): string | null {
   } catch { return null; }
 }
 
-/* RacingLap's player only accepts its stream commands (rl:sound …) from racinglap.net, and its own
-   pages cannot be framed (X-Frame-Options: SAMEORIGIN). Until the player allows FreeF1's origin,
-   multiview leaves sound to the player's own controls. Flip to true once RacingLap allows it. */
-export const RACINGLAP_COMMANDS_ALLOWED = false;
-
-export function usesPlayerTools(src: string): boolean {
-  return !RACINGLAP_COMMANDS_ALLOWED && Boolean(racingLapOrigin(src));
-}
-
 export function postRacingLapAudio(frame: HTMLIFrameElement, muted: boolean, greet = false): boolean {
   const origin = racingLapOrigin(frame.src);
   if (!origin || !frame.contentWindow) return false;
@@ -636,9 +627,8 @@ export function init(ctx: any) {
       tile.dataset.y = String(y);
       tile.classList.toggle('is-big', mode !== 'grid' && i === 0);
       tile.classList.toggle('is-small', (mode !== 'grid' && i > 0) || tw < 340);
-      const playerTools = tile.classList.contains('is-player-tools');
-      tile.classList.toggle('is-main', !playerTools && id === audio);
-      tile.classList.toggle('has-audio', !playerTools && id === audio);
+      tile.classList.toggle('is-main', id === audio);
+      tile.classList.toggle('has-audio', id === audio);
     });
   }
 
@@ -652,7 +642,6 @@ export function init(ctx: any) {
       btn.setAttribute('aria-pressed', String(active));
     });
     for (const [id, tile] of tiles) {
-      if (tile.classList.contains('is-player-tools')) continue; // sound lives in the player's own controls
       const on = id === audio;
       tile.classList.toggle('is-main', on);
       tile.classList.toggle('has-audio', on);
@@ -704,8 +693,6 @@ export function init(ctx: any) {
 
   function setAudio(id: string) {
     if (previewMode || audio === id || !ids.includes(id)) return;
-    const frame = frames.get(id);
-    if (frame && usesPlayerTools(frame.src)) return; // sound belongs to the RacingLap player's own controls
     audio = id;
     paintAudio(true);
     saveState();
@@ -770,8 +757,6 @@ export function init(ctx: any) {
 
     const f = document.createElement('iframe');
     const nextUrl = tileUrl(stream.streamId, id !== audio, stream.pasted);
-    const playerTools = usesPlayerTools(nextUrl);
-    if (playerTools) tile.classList.add('is-player-tools');
     f.src = nextUrl;
     f.dataset.state = id === audio ? 'on' : 'off';
     f.allow = ALLOW;
@@ -820,8 +805,7 @@ export function init(ctx: any) {
         </span>
       </span>
       <span class="mvx-tools">
-        <span class="mvx-tile-hint"${playerTools ? '' : ' hidden'} title="RacingLap's player controls the sound here. Hover this tile and use the player's volume button.">${icon('volume')}<span>Sound in player</span></span>
-        <button type="button" class="mvx-tool" data-mvx-audio${playerTools ? ' hidden' : ''} aria-label="Listen to ${escapeText(stream.title)}" aria-pressed="false" title="Listen to this feed">${icon('muted')}</button>
+        <button type="button" class="mvx-tool" data-mvx-audio aria-label="Listen to ${escapeText(stream.title)}" aria-pressed="false" title="Listen to this feed">${icon('muted')}</button>
         <button type="button" class="mvx-tool" data-mvx-big aria-label="Make ${escapeText(stream.title)} the big player" title="Make big">${icon('maximize')}</button>
         <button type="button" class="mvx-tool" data-mvx-remove aria-label="Remove ${escapeText(stream.title)}" title="Remove">${icon('close')}</button>
       </span>
