@@ -2593,9 +2593,11 @@ function applySourceConfig(payload) {
   autoConfig = payload;
   disabledSourceIds = new Set<string>(payload?.disabled || []);
   const nextDisabledAutoKeys = new Set<string>(payload?.autoDisabled || []);
-  const autoVisibilityChanged = nextDisabledAutoKeys.size !== disabledAutoKeys.size || [...nextDisabledAutoKeys].some(key => !disabledAutoKeys.has(key));
+  // Hiding a feed is local and must not trigger a provider refresh that can
+  // replace unrelated sources. Only re-enabling may need a fresh server list.
+  const autoVisibilityEnabled = [...disabledAutoKeys].some(key => !nextDisabledAutoKeys.has(key));
   disabledAutoKeys = nextDisabledAutoKeys;
-  if (autoVisibilityChanged) { autoEpoch++; autoNextCheckAt = 0; }
+  if (autoVisibilityEnabled) { autoEpoch++; autoNextCheckAt = 0; }
   const wasRelayDisabled = relaysDisabled;
   relaysDisabled = payload?.relaysDisabled === true;
   if (!wasRelayDisabled && relaysDisabled) {
@@ -2621,8 +2623,7 @@ function applySourceConfig(payload) {
     return;
   }
   paintAutoSourceConfig();
-  if (disabledAutoKeys.size) autoEntries = autoEntries.filter((entry: any) => !disabledAutoKeys.has(entry.controlKey));
-  scheduleAutoCheck(wasActive !== autoStreamsActive || autoVisibilityChanged);
+  scheduleAutoCheck(wasActive !== autoStreamsActive || autoVisibilityEnabled);
 }
 
 function applySiteConfig(input: unknown, { fresh = false } = {}) {

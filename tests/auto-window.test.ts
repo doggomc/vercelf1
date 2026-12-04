@@ -42,7 +42,7 @@ describe('auto discovery schedule',()=>{
     expect(ctx.accepted).toHaveLength(1);
     expect(ctx.accepted[0].label).toBe('Sky Sports F1');
   });
-  it('accepts only valid ZLive embed URLs in Auto-Streams',()=>{
+  it('excludes retired ZLive embeds from Auto-Streams',()=>{
     const start=app.indexOf('      const hosts: Record<string, string[]> =',app.indexOf('async function refreshAutoStreams()'));
     const end=app.indexOf('      // Do not unmount',start);
     const rows=[
@@ -52,8 +52,7 @@ describe('auto discovery schedule',()=>{
     ];
     const ctx:any={json:{streams:rows},URL};
     runInNewContext(ts.transpile(app.slice(start,end)+';globalThis.accepted=nextEntries;', {target:ts.ScriptTarget.ES2022}),ctx);
-    expect(ctx.accepted).toHaveLength(1);
-    expect(ctx.accepted[0].label).toBe('SuperSport Motorsport');
+    expect(ctx.accepted).toHaveLength(0);
   });
   it('shows RacingLap team-radio onboards in both language tabs without changing their metadata',()=>{
     const start=app.indexOf('const inTab = (s: StreamSource');
@@ -71,4 +70,11 @@ describe('auto discovery schedule',()=>{
   it('keeps hidden manual feeds out of the multiviewer',()=>{
     expect(mv).toContain('(s.weelo || s.weellzUrls?.length) && !s.hidden');
   });
+});
+
+it('does not re-fetch or purge unrelated feeds when one auto source is hidden', () => {
+  const app=readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8');
+  expect(app).toContain('const autoVisibilityEnabled = [...disabledAutoKeys].some(key => !nextDisabledAutoKeys.has(key))');
+  expect(app).not.toContain('autoEntries = autoEntries.filter((entry: any) => !disabledAutoKeys.has(entry.controlKey))');
+  expect(app).toContain('scheduleAutoCheck(wasActive !== autoStreamsActive || autoVisibilityEnabled)');
 });
