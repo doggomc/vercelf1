@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl } from '../src/features/multiviewer';
+import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
   it('provides persistent, accessible idle settings and reduced-motion support', () => {
@@ -33,6 +33,17 @@ describe('multiviewer geometry & feed classification', () => {
     expect(tileUrl('dflgjhacdfahpgchehacbdacoekfacieee', false, strippedBase)).toBe(
       'https://f1admin.onrender.com/api/stream/weellz-embed?stream=dflgjhacdfahpgchehacbdacoekfacieee&v=2&autoplay=1&mute=0',
     );
+  });
+
+  it('sends RacingLap audio objects only to the trusted player origin', () => {
+    const messages: unknown[] = [];
+    const frame = { src: 'https://weellz.live/beta?stream=abc', contentWindow: { postMessage: (...args: unknown[]) => messages.push(args) } } as unknown as HTMLIFrameElement;
+    expect(postRacingLapAudio(frame, true, true)).toBe(true);
+    expect(messages).toEqual([[{ type: 'rl:host' }, 'https://weellz.live'], [{ type: 'rl:sound', mute: true }, 'https://weellz.live']]);
+    expect(racingLapOrigin('https://weellz.live.evil.test/beta')).toBeNull();
+    frame.src = 'https://example.com/';
+    expect(postRacingLapAudio(frame, false)).toBe(false);
+    expect(messages).toHaveLength(2);
   });
 
   it('lays out 1..9 tiles as 16:9 boxes within bounds and 9 tiles as 3x3', () => {

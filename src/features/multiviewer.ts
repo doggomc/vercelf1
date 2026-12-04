@@ -81,6 +81,23 @@ export function tileUrl(id: string, muted: boolean, base = ''): string {
   }
 }
 
+export function racingLapOrigin(src: string): string | null {
+  try {
+    const url = new URL(src);
+    return url.origin === 'https://weellz.live' ? url.origin : null;
+  } catch { return null; }
+}
+
+export function postRacingLapAudio(frame: HTMLIFrameElement, muted: boolean, greet = false): boolean {
+  const origin = racingLapOrigin(frame.src);
+  if (!origin || !frame.contentWindow) return false;
+  try {
+    if (greet) frame.contentWindow.postMessage({ type: 'rl:host' }, origin);
+    frame.contentWindow.postMessage({ type: 'rl:sound', mute: muted }, origin);
+    return true;
+  } catch { return false; }
+}
+
 function fit16x9(width: number, height: number): { w: number; h: number } {
   const w = Math.max(0, width);
   const h = Math.max(0, height);
@@ -634,6 +651,7 @@ export function init(ctx: any) {
   function paintAudio(remount = false) {
     for (const [id, f] of frames) {
       const on = id === audio;
+      postRacingLapAudio(f, !on);
       try {
         f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: on ? 'unMute' : 'mute', args: [] }), '*');
         f.contentWindow?.postMessage(JSON.stringify({ method: on ? 'unMute' : 'mute', value: true }), '*');
@@ -642,7 +660,7 @@ export function init(ctx: any) {
       const want = on ? 'on' : 'off';
       if (remount && f.dataset.state !== want) {
         const known = byId(id);
-        if (!known?.stripped) {
+        if (!known?.stripped && !racingLapOrigin(f.src)) {
           const next = tileUrl(known?.streamId || id, !on, known?.pasted);
           if (next !== f.src) {
             markTileLoading(tiles.get(id));
@@ -661,6 +679,17 @@ export function init(ctx: any) {
     }
     paintChrome();
   }
+
+  window.addEventListener('message', (event: MessageEvent) => {
+    if (event.origin !== 'https://weellz.live' || !event.data ||
+        event.data.type !== 'rl:sound' || event.data.ready !== true || event.data.muted !== false) return;
+    for (const [id, frame] of frames) {
+      if (frame.contentWindow === event.source && id !== audio) {
+        postRacingLapAudio(frame, true);
+        break;
+      }
+    }
+  });
 
   function setAudio(id: string) {
     if (previewMode || audio === id || !ids.includes(id)) return;
@@ -742,7 +771,18 @@ export function init(ctx: any) {
     f.title = stream.title;
     f.dataset.stream = stream.streamId;
 
-    f.addEventListener('load', () => clearTileLoading(tile));
+    f.addEventListener('load', () => {
+      clearTileLoading(tile);
+      // Players can install their message handler after the iframe load event.
+      let attempts = 0;
+      const sync = () => {
+        if (!f.isConnected || frames.get(id) !== f) return;
+        postRacingLapAudio(f, id !== audio, true);
+        if (++attempts < 6) window.setTimeout(sync, 500);
+      };
+      sync();
+      if (!racingLapOrigin(f.src)) paintAudio(false);
+    });
 
     const loadRing = document.createElement('span');
     loadRing.className = 'mvx-tile-load';
