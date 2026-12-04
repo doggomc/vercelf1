@@ -2549,7 +2549,7 @@ async function refreshAutoStreams(controlUpdate = false) {
             const player = new URL(decoded);
             return player.protocol === 'https:' && ['ehgembxe.cfd', 'shoewiki.click'].includes(player.hostname) && !player.username && !player.password && !player.port && !player.search && !player.hash && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
           }
-          if (row.provider === 'strmfree') return url.href === 'https://strmfree.st/embed/racing/skyf11080p';
+          if (row.provider === 'strmfree') return !url.search && !url.hash && /^\/embed\/[a-z0-9-]{1,40}\/[a-z0-9_%.-]{1,180}$/i.test(url.pathname) && !url.pathname.includes('..');
           if (row.provider === 'zlive') return !url.search && !url.hash && /^\/embed\/[a-z0-9_-]{1,150}$/i.test(url.pathname);
           if (row.provider === 'matchora') return !url.search && !url.hash && /^\/embed\/channel\/[0-9]{1,16}$/.test(url.pathname);
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
