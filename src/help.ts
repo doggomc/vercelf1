@@ -766,6 +766,7 @@ initHelpAccordions();
   bindHelpForm();
   if (isHelpPage) {
     void import('./features/page-gate').then((m) => m.initPageGate());
+    void import('./features/notice-loader').then((m) => m.initNotice());
     void checkAvailability();
     restoreDraft();
   }

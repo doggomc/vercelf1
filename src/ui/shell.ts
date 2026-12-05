@@ -81,6 +81,8 @@ function bindTransitions(): void {
 export function initShell(options: ShellOptions = {}): void {
   const { nav = true, transitions = true } = options;
   markCurrentLink(document);
+  // The temporary site notice: shown on every page, whatever this page loads.
+  void import('../features/notice-loader').then((m) => m.initNotice());
   if (nav || document.body.dataset.page === 'cockpit') {
     void import('../features/session-island');
   }
