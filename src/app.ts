@@ -2526,7 +2526,9 @@ async function refreshAutoStreams(controlUpdate = false) {
   // Also prevents repeated site-configuration updates from multiplying requests while one is pending.
   autoNextCheckAt = Infinity;
   try {
-    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, cache: 'no-store' }, 35000);
+    // The backend answers from a ready-made snapshot and allows a few seconds of
+    // browser caching; only a control update must bypass that cache.
+    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, ...(controlUpdate ? { cache: 'no-store' } : {}) }, 35000);
     if (!response.ok) throw new Error('Auto-Streams unavailable');
     const json = await response.json();
     if (epoch !== autoEpoch || !autoStreamsActive) return;
@@ -2586,7 +2588,8 @@ async function refreshAutoStreams(controlUpdate = false) {
     if (!autoEntries.length && !streamOverride.active && !stageBox?.querySelector('iframe, video') && noStreamEl?.classList.contains('visible')) load();
   } catch {
     if (epoch !== autoEpoch || !autoStreamsActive) return;
-    autoNextCheckAt = Date.now() + 60_000;
+    // Nothing loaded yet: retry quickly instead of leaving the viewer waiting.
+    autoNextCheckAt = Date.now() + (autoEntries.length ? 60_000 : 10_000);
     if (!autoEntries.length) autoWindowState = 'unavailable';
     renderButtons({ quiet: true });
     multiViewerControl?.sync?.();

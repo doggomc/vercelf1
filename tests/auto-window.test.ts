@@ -10,7 +10,7 @@ describe('auto discovery schedule',()=>{
     expect(app).toContain('scheduleAutoCheck(true)');
     expect(app).toContain('autoEntries = keepPlaying ? autoEntries.filter');
     expect(app).toContain('window.nextCheckAt - window.serverTime');
-    expect(app).toContain('autoNextCheckAt = Date.now() + 60_000');
+    expect(app).toContain('autoNextCheckAt = Date.now() + (autoEntries.length ? 60_000 : 10_000)');
     expect(app).not.toContain('setTimeout(() => void refreshAutoStreams()');
     expect(app).not.toContain('}, WEELO_REFRESH_INTERVAL_MS)');
     expect(app).toContain("window.reason === 'schedule-unavailable'");
