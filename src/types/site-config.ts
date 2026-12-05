@@ -28,6 +28,8 @@ export interface PageControl { disabled: ControllablePageId[]; updatedAt?: numbe
 export interface StreamOverride { active: boolean; url?: string; type?: string; }
 export interface StreamWindow { active: boolean; reason?: string; startedAt?: number; updatedAt?: number; }
 export interface SiteConfig {
+  /** Identifies the exact snapshot; the backend sends nothing to a viewer that already holds it. */
+  version?: string;
   failover?: { active: boolean; updatedAt?: number };
   maintenance?: Maintenance;
   pages?: PageControl;
@@ -44,6 +46,7 @@ const timestamp = (value: unknown): number | undefined => typeof value === 'numb
 export function parseSiteConfig(value: unknown): SiteConfig | null {
   if (!record(value)) return null;
   const result: SiteConfig = {};
+  if (typeof value.version === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value.version)) result.version = value.version;
   if (record(value.failover) && typeof value.failover.active === 'boolean') result.failover = { active: value.failover.active, updatedAt: timestamp(value.failover.updatedAt) };
   if (record(value.maintenance) && typeof value.maintenance.active === 'boolean') {
     const m = value.maintenance;

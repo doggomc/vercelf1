@@ -37,6 +37,8 @@ const SITE_CONFIG_FOCUS_COOLDOWN_MS = 5000;
 const SITE_CONFIG_UPDATES_URL = `${BACKEND_API}/api/site/updates`;
 let streamWindowState = { active: false, reason: '', startedAt: null, updatedAt: null };
 let siteConfigEventSource = null;
+let siteConfigVersion = '';
+let siteConfigStreamVersion = '';
 
 const NAV_TIMEOUT_MS = 9000;
 const NAV_SOFT_MS = 4000;
@@ -2526,9 +2528,9 @@ async function refreshAutoStreams(controlUpdate = false) {
   // Also prevents repeated site-configuration updates from multiplying requests while one is pending.
   autoNextCheckAt = Infinity;
   try {
-    // The backend answers from a ready-made snapshot and allows a few seconds of
-    // browser caching; only a control update must bypass that cache.
-    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, ...(controlUpdate ? { cache: 'no-store' } : {}) }, 35000);
+    // The backend answers from a ready-made snapshot and always revalidates, so an
+    // unchanged poll is an empty 304. A control update forces revalidation too.
+    const response = await fetchWithTimeout(`${STREAM_API}/api/stream/auto`, { headers: { Accept: 'application/json' }, ...(controlUpdate ? { cache: 'no-cache' } : {}) }, 35000);
     if (!response.ok) throw new Error('Auto-Streams unavailable');
     const json = await response.json();
     if (epoch !== autoEpoch || !autoStreamsActive) return;
@@ -2662,9 +2664,16 @@ let lastSiteConfigRefreshAt = 0;
 function acceptFreshSiteConfig(input: unknown) {
   const config = parseSiteConfig(input);
   if (!config) return false;
+  siteConfigVersion = config.version || '';
   const saved = { savedAt: Date.now(), config };
   try { store.set(SITE_CONFIG_CACHE_KEY, JSON.stringify(saved)); } catch (_) {}
   applySiteConfig(config, { fresh: true });
+  if (siteConfigEventSource && siteConfigVersion !== siteConfigStreamVersion) {
+    // Reopen so the stream URL carries the version we hold now.
+    siteConfigEventSource.close();
+    siteConfigEventSource = null;
+    connectSiteConfigEvents();
+  }
   return true;
 }
 
@@ -2708,8 +2717,11 @@ function connectSiteConfigEvents() {
   }
 
   try {
-    const stream = new window.EventSource(SITE_CONFIG_UPDATES_URL);
+    // The stream URL carries the snapshot version we already hold; the backend
+    // sends nothing while it still matches, so a reconnect costs almost no data.
+    const stream = new window.EventSource(siteConfigVersion ? `${SITE_CONFIG_UPDATES_URL}?v=${encodeURIComponent(siteConfigVersion)}` : SITE_CONFIG_UPDATES_URL);
     siteConfigEventSource = stream;
+    siteConfigStreamVersion = siteConfigVersion;
     stream.addEventListener('config', (event) => {
       try {
         acceptFreshSiteConfig(JSON.parse(event.data));
@@ -2737,7 +2749,10 @@ function bootstrapSiteConfig() {
 
   // Paint a local snapshot immediately, then use a single config-only stream
   // for the authoritative snapshot and subsequent Race Control edits.
-  if (cached) applySiteConfig(cached.config, { fresh: false });
+  if (cached) {
+    siteConfigVersion = typeof cached.config.version === 'string' ? cached.config.version : '';
+    applySiteConfig(cached.config, { fresh: false });
+  }
   connectSiteConfigEvents();
 }
 
@@ -3580,7 +3595,7 @@ window.setTimeout(() => {
 }, 1500);
 window.setInterval(() => {
   if (!document.hidden && !autoStreamsActive && sourceConfigKnown && !isStreamPlayingOnStage()) void loadProviderHealth();
-}, 5 * 60_000);
+}, 15 * 60_000);
 
 // If Race Control is unreachable and no cached config exists, retain the manual-mode offline fallback.
 window.setTimeout(() => {
