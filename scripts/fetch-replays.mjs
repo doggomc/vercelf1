@@ -97,10 +97,20 @@ async function refreshRacingLap() {
     const data = JSON.parse(await get(source));
     if (!Array.isArray(data.replays) || !data.replays.length) throw new Error('empty or invalid catalogue');
     const previous = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).items : [];
-    const entries = new Map(previous.map(item => [`${item.season}:${item.round}:${item.key}`, item]));
-    const keys = new Set(['fp1', 'fp2', 'fp3', 'sprint-qualifying', 'sprint', 'qualifying', 'race']);
+    // RacingLap's series keys, and the session types it publishes for each: [our key, its name].
+    const supportTypes = (prefix) => ({ [`${prefix}-practice`]:['practice','Practice'], [`${prefix}-qualifying`]:['qualifying','Qualifying'], [`${prefix}-sprint`]:['sprint','Sprint Race'], [`${prefix}-feature`]:['feature','Feature Race'], [`${prefix}-feature-race-1`]:['feature-1','Feature Race 1'], [`${prefix}-feature-race-2`]:['feature-2','Feature Race 2'] });
+    const series = { f1:'f1', f2:'f2', f3:'f3', f1a:'general', psc:'supercup' };
+    const types = {
+      f1: { fp1:['fp1','Practice 1'], fp2:['fp2','Practice 2'], fp3:['fp3','Practice 3'], race:['race','Race'], qualifying:['qualifying','Qualifying'], sprint:['sprint','Sprint'], shootout:['sprint-qualifying','Sprint Qualifying'], 'sprint-qualifying':['sprint-qualifying','Sprint Qualifying'] },
+      f2: supportTypes('f2'), f3: supportTypes('f3'),
+      f1a: { 'f1a-practice':['practice','Practice'], 'f1a-qualifying':['qualifying','Qualifying'], 'f1a-race-1':['race-1','Race 1'], 'f1a-race-2':['race-2','Race 2'], 'f1a-race-3':['race-3','Race 3'] },
+      psc: { 'psc-qualifying':['qualifying','Qualifying'], 'psc-race':['race','Race'] }
+    };
+    const isoDate = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value) && Number.isFinite(Date.parse(value)) ? value : '');
+    const entries = new Map(previous.map(item => [`${item.series}:${item.season}:${item.round}:${item.key}`, item]));
     for (const replay of data.replays) {
-      if (replay.series?.key !== 'f1' || replay.year !== 2026 || !Number.isInteger(replay.round) || !keys.has(replay.type) || !/^[\w-]+$/.test(replay.id || '') || !Array.isArray(replay.feeds)) continue;
+      const seriesKey = replay.series?.key, session = Object.hasOwn(types, seriesKey) && Object.hasOwn(types[seriesKey], replay.type) ? types[seriesKey][replay.type] : null;
+      if (!Object.hasOwn(series, seriesKey) || !session || replay.year !== 2026 || !Number.isInteger(replay.round) || !/^[\w-]+$/.test(replay.id || '') || !Array.isArray(replay.feeds)) continue;
       const sources = replay.feeds.flatMap(feed => {
         try {
           const url = new URL(feed.embed);
@@ -108,7 +118,7 @@ async function refreshRacingLap() {
           return [{ label: `RacingLap · ${String(feed.name || 'International Feed').slice(0, 60)}`, url: url.href }];
         } catch { return []; }
       });
-      if (sources.length) entries.set(`${replay.year}:${replay.round}:${replay.type}`, {season:replay.year, round:replay.round, key:replay.type, id:replay.id, sources});
+      if (sources.length) entries.set(`${series[seriesKey]}:${replay.year}:${replay.round}:${session[0]}`, {series:series[seriesKey], season:replay.year, round:replay.round, key:session[0], name:session[1], id:replay.id, date:isoDate(replay.date), sources});
     }
     writeFileSync(path, JSON.stringify({source, items:[...entries.values()].sort((a,b) => b.season-a.season || b.round-a.round)}, null, 2) + '\n');
     console.log(`RacingLap: ${entries.size} sessions indexed`);

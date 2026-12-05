@@ -77,45 +77,68 @@ export function fullRacesEvents(items: FullRacesItem[]): Event[] {
   for (const event of events.values()) event.sessions.sort((a,b) => rank.indexOf(a.key)-rank.indexOf(b.key));
   return [...events.values()];
 }
-export type RacingLapItem = {season:number; round:number; key:string; id:string; sources:{label:string;url:string}[]};
-/** Merge Weellz feeds into matching FullRaces sessions, without changing existing event links. */
+export type RacingLapItem = {series:Series; season:number; round:number; key:string; name:string; id:string; date:string; sources:{label:string;url:string}[]};
+/* RacingLap's series keys, and the session types it publishes for each: [our key, its name]. */
+const RACINGLAP_SERIES: Record<string, Series> = {f1:'f1', f2:'f2', f3:'f3', f1a:'general', psc:'supercup'};
+const supportTypes = (prefix: string): Record<string,[string,string]> => ({
+  [`${prefix}-practice`]:['practice','Practice'], [`${prefix}-qualifying`]:['qualifying','Qualifying'], [`${prefix}-sprint`]:['sprint','Sprint Race'],
+  [`${prefix}-feature`]:['feature','Feature Race'], [`${prefix}-feature-race-1`]:['feature-1','Feature Race 1'], [`${prefix}-feature-race-2`]:['feature-2','Feature Race 2']
+});
+const RACINGLAP_TYPES: Record<string, Record<string,[string,string]>> = {
+  f1: {fp1:['fp1','Practice 1'], fp2:['fp2','Practice 2'], fp3:['fp3','Practice 3'], race:['race','Race'], qualifying:['qualifying','Qualifying'], sprint:['sprint','Sprint'], shootout:['sprint-qualifying','Sprint Qualifying'], 'sprint-qualifying':['sprint-qualifying','Sprint Qualifying']},
+  f2: supportTypes('f2'), f3: supportTypes('f3'),
+  f1a: {'f1a-practice':['practice','Practice'], 'f1a-qualifying':['qualifying','Qualifying'], 'f1a-race-1':['race-1','Race 1'], 'f1a-race-2':['race-2','Race 2'], 'f1a-race-3':['race-3','Race 3']},
+  psc: {'psc-qualifying':['qualifying','Qualifying'], 'psc-race':['race','Race']}
+};
+/* The order a weekend's sessions happen in, per series. */
+const SESSION_ORDER: Record<Series, string[]> = {
+  f1: ['fp1','fp2','fp3','sprint-qualifying','sprint','qualifying','race'],
+  f2: ['practice','qualifying','sprint','feature','feature-1','feature-2'],
+  f3: ['practice','qualifying','sprint','feature','feature-1','feature-2'],
+  general: ['practice','qualifying','race-1','race-2','race-3'],
+  supercup: ['qualifying','race']
+};
+/* A lookup that never reaches an inherited property, whatever the provider sends. */
+const own = <T>(table: Record<string, T>, key: unknown): T | undefined => (typeof key === 'string' && Object.hasOwn(table, key) ? table[key] : undefined);
+const sessionRank = (series: Series, key: string) => { const order = own(SESSION_ORDER, series); const rank = order ? order.indexOf(key) : -1; return rank < 0 ? 99 : rank; };
+const isoDate = (value: unknown) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value) && Number.isFinite(Date.parse(value)) ? value : '');
+/** Merge RacingLap feeds into the weekend and series they belong to, without changing existing event links. */
 export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[] {
   const result = events.map(e => ({...e, sessions:e.sessions.map(s => ({...s, replay:{...s.replay, sources:[...s.replay.sources]}}))}));
-  const names: Record<string, string> = {fp1:'Practice 1',fp2:'Practice 2',fp3:'Practice 3',race:'Race',qualifying:'Qualifying',sprint:'Sprint','sprint-qualifying':'Sprint Qualifying'};
   for (const item of items) {
-    if (item.season !== 2026 || !Number.isInteger(item.round) || !names[item.key] || !/^[\w-]+$/.test(item.id) || !Array.isArray(item.sources)) continue;
+    if (item.season !== 2026 || !Number.isInteger(item.round) || !Object.hasOwn(seriesNames, item.series) || sessionRank(item.series, item.key) > 98 || typeof item.name !== 'string' || !item.name || item.name.length > 40 || !/^[\w-]+$/.test(item.id) || !Array.isArray(item.sources)) continue;
     const scheduled = schedule.find(s => s.round === item.round);
     if (!scheduled) continue;
     const sources = item.sources.flatMap(s => { const url = safeSource(s?.url); return url && new URL(url).hostname === 'weellz.live' ? [{label:String(s.label || 'RacingLap').replace(/^Weellz(?=\s*·|$)/i, 'RacingLap').slice(0,80),url}] : []; });
     if (!sources.length) continue;
-    let event = result.find(e => e.season === item.season && e.round === item.round && e.series === 'f1');
+    let event = result.find(e => e.season === item.season && e.round === item.round && e.series === item.series);
     if (!event) {
-      event = {id:`fullraces-${item.season}-${item.round}`, title:scheduled.name, series:'f1',season:item.season,round:item.round,circuit:scheduled.locality,country:scheduled.country === 'USA' ? 'United States' : scheduled.country === 'UK' ? 'United Kingdom' : scheduled.country === 'UAE' ? 'United Arab Emirates' : scheduled.country,sessions:[]};
+      // F1 keeps the id the FullRaces index uses; the support series get one of their own.
+      event = {id:item.series === 'f1' ? `fullraces-${item.season}-${item.round}` : `racinglap-${item.series}-${item.season}-${item.round}`, title:scheduled.name, series:item.series,season:item.season,round:item.round,circuit:scheduled.locality,country:scheduled.country === 'USA' ? 'United States' : scheduled.country === 'UK' ? 'United Kingdom' : scheduled.country === 'UAE' ? 'United Arab Emirates' : scheduled.country,sessions:[]};
       result.push(event);
     }
     let session = event.sessions.find(s => s.key === item.key);
     if (!session) {
-      const date = scheduled.sessions.find(s => s.slug === item.key)?.start || '';
-      session = {key:item.key,name:names[item.key],startsAt:date,replay:{id:item.id,publishedAt:date,sources:[]}};
+      // F1 sessions take the scheduled start; the support series are not on our schedule.
+      const date = (item.series === 'f1' && scheduled.sessions.find(s => s.slug === item.key)?.start) || isoDate(item.date);
+      session = {key:item.key,name:item.name,startsAt:date,replay:{id:item.id,publishedAt:date,sources:[]}};
       event.sessions.push(session);
     }
     for (const source of sources.slice().reverse()) if (!session.replay.sources.some(s => s.url === source.url)) session.replay.sources.unshift(source);
   }
-  const rank = ['fp1','fp2','fp3','sprint-qualifying','sprint','qualifying','race'];
-  for (const event of result) event.sessions.sort((a,b) => rank.indexOf(a.key)-rank.indexOf(b.key));
+  for (const event of result) event.sessions.sort((a,b) => sessionRank(event.series, a.key) - sessionRank(event.series, b.key));
   return result;
 }
 const RACINGLAP_URL = 'https://racinglap.net/api/v1/replays.json';
 const RACINGLAP_CACHE_KEY = 'freef1-racinglap-replays-v1';
 const RACINGLAP_CACHE_MS = 5 * 60_000;
-const RACINGLAP_TYPES: Record<string,string> = {fp1:'fp1',fp2:'fp2',fp3:'fp3',race:'race',qualifying:'qualifying',sprint:'sprint',shootout:'sprint-qualifying','sprint-qualifying':'sprint-qualifying'};
-/** Convert only explicitly supported F1 sessions and safe replay player URLs. */
+/** Convert only explicitly supported sessions of every series, and safe replay player URLs. */
 export function parseRacingLapReplays(value: unknown): RacingLapItem[] {
   const data = value as any;
   if (!data || data.api !== 'racinglap' || data.version !== 1 || !Array.isArray(data.replays) || data.replays.length > 1000) throw new Error('Invalid RacingLap catalogue');
   return data.replays.flatMap((row: any) => {
-    const key = RACINGLAP_TYPES[row?.type];
-    if (row?.series?.key !== 'f1' || row.year !== 2026 || !Number.isInteger(row.round) || row.round < 1 || row.round > 24 || !key || typeof row.id !== 'string' || !/^[\w-]{1,120}$/.test(row.id) || !Array.isArray(row.feeds)) return [];
+    const series = own(RACINGLAP_SERIES, row?.series?.key), types = own(RACINGLAP_TYPES, row?.series?.key), type = types && own(types, row?.type);
+    if (!series || !type || row.year !== 2026 || !Number.isInteger(row.round) || row.round < 1 || row.round > 24 || typeof row.id !== 'string' || !/^[\w-]{1,120}$/.test(row.id) || !Array.isArray(row.feeds)) return [];
     const sources: RacingLapItem['sources'] = [], seen = new Set<string>();
     for (const feed of row.feeds.slice(0, 50)) {
       if (typeof feed?.name !== 'string' || !feed.name.trim() || typeof feed.embed !== 'string') continue;
@@ -123,7 +146,7 @@ export function parseRacingLapReplays(value: unknown): RacingLapItem[] {
       if (!url || new URL(url).hostname !== 'weellz.live' || seen.has(url)) continue;
       seen.add(url); sources.push({label:`RacingLap · ${feed.name.trim().slice(0,60)}`,url});
     }
-    return sources.length ? [{season:row.year,round:row.round,key,id:row.id,sources}] : [];
+    return sources.length ? [{series,season:row.year,round:row.round,key:type[0],name:type[1],id:row.id,date:isoDate(row.date),sources}] : [];
   });
 }
 async function freshRacingLap(signal?: AbortSignal): Promise<RacingLapItem[]> {
@@ -154,8 +177,9 @@ export async function fetchWeekends(signal?: AbortSignal): Promise<Weekend[]> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   // Fresh catalogue replaces the bundled copy of the same session. Older
   // bundled sessions remain available if the provider no longer lists them.
-  const latest = new Map((data.racinglap as RacingLapItem[]).map(item => [`${item.season}:${item.round}:${item.key}`,item]));
-  for (const item of live) latest.set(`${item.season}:${item.round}:${item.key}`,item);
+  const slot = (item: RacingLapItem) => `${item.series}:${item.season}:${item.round}:${item.key}`;
+  const latest = new Map((data.racinglap as RacingLapItem[]).map(item => [slot(item),item]));
+  for (const item of live) latest.set(slot(item),item);
   const weekends = groupWeekends(mergeRacingLap(fullRacesEvents(data.items as FullRacesItem[]), [...latest.values()]));
   if (!weekends.length) throw new Error('FullRaces index unavailable');
   return weekends;

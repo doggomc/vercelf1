@@ -7,7 +7,8 @@ describe('replay archive defaults', () => {
     const script = readFileSync(new URL('../src/pages/replays.ts', import.meta.url), 'utf8');
     expect(page).toContain('for="seasonFilter"');
     expect(page).toContain('id="seasonFilter"');
-    expect(script).toContain("let filter = 'f1'");
+    expect(script).toContain("filter = next[0]?.[0] || 'f1'");
+    expect(script).toContain("query.get('series')!");
     expect(script).toContain('? requestedSeason : 2026');
     expect(script).toContain('weekends.filter(w=>w.season===season)');
   });

@@ -48,7 +48,7 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
   const weekend=weekends.find(w=>w.events.some(e=>e.id===event!.id));
   setCounterContext({ kind:'replay', key:`${event.season}:${event.round}:${event.series}:${session.key}`.replace(/[^a-zA-Z0-9._:-]/g,'_').slice(0,100), label:`${event.season} ${event.title} · ${session.name}`.replace(/[\x00-\x1f<>]/g,'').slice(0,160) });
   const back = document.querySelector<HTMLAnchorElement>('#backStreamsBtn');
-  if (back) back.href = `/replays?season=${event.season}#round-${event.season}-${event.round}`;
+  if (back) back.href = `/replays?season=${event.season}&series=${event.series}#round-${event.season}-${event.round}`;
   $('watchSessionTitle').textContent=`${weekend ? weekendTitle(weekend) : event.title} · ${session.name}`;
   $('watchSessionCountdown').textContent=seriesNames[event.series]; $('watchSessionMeta').textContent=`${event.season} · ${event.circuit}`;
   $('loader').hidden=true; $('noStream').classList.remove('visible');

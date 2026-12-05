@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the bundled F1 replay index from RacingLap's public API.
+"""Refresh the bundled replay index (F1 and its support series) from RacingLap's public API.
 
 Run manually: python3 scripts/fetch-racinglap.py
 One API request per run; deployed visitors make no RacingLap catalogue requests.
@@ -8,6 +8,7 @@ The last good catalogue is retained if fetching or validation fails.
 import json
 import re
 import sys
+from datetime import datetime
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -16,8 +17,35 @@ API = 'https://racinglap.net/api/v1/replays.json'
 OUT = Path(__file__).resolve().parent.parent / 'src/data/racinglap-replays.json'
 BROWSER = OUT.parent / 'replays-browser.json'
 SEASONS = (2026,)
-SESSION_TYPES = {'fp1':'fp1', 'fp2':'fp2', 'fp3':'fp3', 'race':'race', 'qualifying':'qualifying',
-                 'sprint':'sprint', 'shootout':'sprint-qualifying', 'sprint-qualifying':'sprint-qualifying'}
+# RacingLap's series keys, and the session types it publishes for each: (our key, its name).
+SERIES = {'f1':'f1', 'f2':'f2', 'f3':'f3', 'f1a':'general', 'psc':'supercup'}
+
+
+def support_types(prefix):
+    return {f'{prefix}-practice':('practice', 'Practice'), f'{prefix}-qualifying':('qualifying', 'Qualifying'),
+            f'{prefix}-sprint':('sprint', 'Sprint Race'), f'{prefix}-feature':('feature', 'Feature Race'),
+            f'{prefix}-feature-race-1':('feature-1', 'Feature Race 1'), f'{prefix}-feature-race-2':('feature-2', 'Feature Race 2')}
+
+
+SESSION_TYPES = {
+    'f1': {'fp1':('fp1', 'Practice 1'), 'fp2':('fp2', 'Practice 2'), 'fp3':('fp3', 'Practice 3'), 'race':('race', 'Race'),
+           'qualifying':('qualifying', 'Qualifying'), 'sprint':('sprint', 'Sprint'),
+           'shootout':('sprint-qualifying', 'Sprint Qualifying'), 'sprint-qualifying':('sprint-qualifying', 'Sprint Qualifying')},
+    'f2': support_types('f2'), 'f3': support_types('f3'),
+    'f1a': {'f1a-practice':('practice', 'Practice'), 'f1a-qualifying':('qualifying', 'Qualifying'), 'f1a-race-1':('race-1', 'Race 1'),
+            'f1a-race-2':('race-2', 'Race 2'), 'f1a-race-3':('race-3', 'Race 3')},
+    'psc': {'psc-qualifying':('qualifying', 'Qualifying'), 'psc-race':('race', 'Race')},
+}
+
+
+def valid_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', value):
+        return ''
+    try:
+        datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ')
+    except ValueError:
+        return ''
+    return value
 
 
 def valid_embed(value):
@@ -38,11 +66,14 @@ def parse_catalogue(data):
         raise ValueError('Unexpected RacingLap API response')
     entries = []
     for row in data['replays']:
-        if not isinstance(row, dict) or not isinstance(row.get('series'), dict) or row['series'].get('key') != 'f1':
+        if not isinstance(row, dict) or not isinstance(row.get('series'), dict) or not isinstance(row['series'].get('key'), str):
             continue
-        season, rnd, key, replay_id = row.get('year'), row.get('round'), SESSION_TYPES.get(row.get('type')), row.get('id')
-        if season not in SEASONS or not isinstance(rnd, int) or isinstance(rnd, bool) or not 1 <= rnd <= 24 or not key or not isinstance(replay_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,120}', replay_id):
+        series_key = row['series']['key']
+        session = SESSION_TYPES.get(series_key, {}).get(row.get('type')) if isinstance(row.get('type'), str) else None
+        season, rnd, replay_id = row.get('year'), row.get('round'), row.get('id')
+        if series_key not in SERIES or not session or season not in SEASONS or not isinstance(rnd, int) or isinstance(rnd, bool) or not 1 <= rnd <= 24 or not isinstance(replay_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,120}', replay_id):
             continue
+        key, session_name = session
         feeds = row.get('feeds')
         if not isinstance(feeds, list):
             continue
@@ -56,9 +87,10 @@ def parse_catalogue(data):
             sources.append({'label':'RacingLap · ' + name.strip()[:60], 'url':url})
             seen.add(url)
         if sources:
-            entries.append({'season':season, 'round':rnd, 'key':key, 'id':replay_id, 'sources':sources})
+            entries.append({'series':SERIES[series_key], 'season':season, 'round':rnd, 'key':key, 'name':session_name, 'id':replay_id,
+                            'date':valid_date(row.get('date')), 'sources':sources})
     if not entries:
-        raise ValueError('No supported F1 replays found; refusing to overwrite index')
+        raise ValueError('No supported replays found; refusing to overwrite index')
     return entries
 
 
