@@ -1,5 +1,9 @@
 import { BACKEND_API, SITE_CONFIG_CACHE_KEY } from '../config';
 import { applyFailover } from './failover';
+import { track, withSummary } from './audience';
+// The anonymous counters live in this chunk, which every page with navigation
+// already loads, so they add no request anywhere. The cockpit takes them from here.
+export const audience = { track, withSummary };
 import type { ControllablePageId, SiteConfig } from '../types/site-config';
 
 const DISCORD_INVITE = 'https://discord.gg/KYXHCAzhN4';
@@ -153,7 +157,9 @@ export function initPageGate(): Promise<void> {
     if (stopped || es || document.visibilityState === 'hidden') return;
     if (typeof EventSource !== 'function') { void fetchOnce(); return; }
     try {
-      const source = new EventSource(`${BACKEND_API}/api/site/updates`);
+      // The page's own summary (page, screen class, language) rides on
+      // this request as `a=`; it is the one request every page already makes.
+      const source = new EventSource(withSummary(`${BACKEND_API}/api/site/updates`));
       es = source;
       source.addEventListener('config', (e) => {
         if (es !== source) return;

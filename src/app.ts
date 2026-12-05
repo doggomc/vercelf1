@@ -5,6 +5,7 @@ import { requestPlayerAutoplay } from './features/player-autoplay';
 import { sourceChipDisplay, sourceSpecialBadge } from './features/auto-label';
 import { syncSourceSelection, shouldRetrySelectedSource } from './features/source-selection';
 import { setCounterContext } from './features/counter-context';
+import { audience } from './features/page-gate';
 import { applyFailover } from './features/failover';
 import { isStreamRelayUrl } from './lib/stream-relays';
 import { setupCustomSelects } from './ui/select';
@@ -1706,6 +1707,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
     }
 
     b.onclick = async (click) => {
+      audience.track('chip', `${display.provider}|${display.title}`);
       if (i === currentSource) {
         /* Already selected: a fallback moved the selection here, or this feed never came up.
            Retry it instead of dropping the click. */
@@ -2182,14 +2184,20 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
   let settled = false;
 
   const reveal = () => {
+    const first = !settled;
     settled = true;
     if (currentSource !== sourceIndex) {
       currentSource = sourceIndex;
       fallbackMovedSelection = true;
       syncSourceSelection(linksEl, currentSource);
       updateHeader();
+      if (first) audience.track('fallback');
     }
     playingSource = sourceIndex;
+    if (first) {
+      const shown = displaySource(sources[sourceIndex]);
+      audience.track('play', `${shown.provider}|${shown.title}`);
+    }
     rememberGoodLink(sources[sourceIndex].id, targetUrl);
     f.classList.add('loaded');
     setStreamOnScreen(true);
@@ -2207,7 +2215,11 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
   const advance = (removed = true) => {
     if (token !== playerLoadToken || settled) return;
     settled = true;
-    if (removed) f.remove();
+    if (removed) {
+      const failed = displaySource(sources[sourceIndex]);
+      audience.track('fail', `${failed.provider}|${failed.title}`);
+      f.remove();
+    }
     if (dynamicPath) {
       /* Drop the cached (now dead) credential so the next attempt mints a new one. */
       delete healthState.dynamic[dynamicPath];
@@ -2241,8 +2253,12 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
   }, NAV_SOFT_MS);
   window.setTimeout(() => {
     if (settled) return;
-    if (f.isConnected && iframeCommitted(f)) reveal();
-    else advance();
+    if (f.isConnected && iframeCommitted(f)) {
+      // Committed only at the ceiling: the feed started, but slowly.
+      const slow = displaySource(sources[sourceIndex]);
+      audience.track('slow', `${slow.provider}|${slow.title}`);
+      reveal();
+    } else advance();
   }, NAV_TIMEOUT_MS);
 
   stageBox?.appendChild(f);
@@ -2740,7 +2756,7 @@ function connectSiteConfigEvents() {
   try {
     // The stream URL carries the snapshot version we already hold; the backend
     // sends nothing while it still matches, so a reconnect costs almost no data.
-    const stream = new window.EventSource(siteConfigVersion ? `${SITE_CONFIG_UPDATES_URL}?v=${encodeURIComponent(siteConfigVersion)}` : SITE_CONFIG_UPDATES_URL);
+    const stream = new window.EventSource(audience.withSummary(siteConfigVersion ? `${SITE_CONFIG_UPDATES_URL}?v=${encodeURIComponent(siteConfigVersion)}` : SITE_CONFIG_UPDATES_URL));
     siteConfigEventSource = stream;
     siteConfigStreamVersion = siteConfigVersion;
     stream.addEventListener('config', (event) => {

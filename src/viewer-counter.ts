@@ -87,6 +87,12 @@
           candidate.send(JSON.stringify({ type: 'page', page }));
         }
       }
+      if (payload?.type === 'capabilities' && payload.events === true) {
+        // Only after the counter says it takes them: an older counter never gets
+        // a message it does not understand. The page's anonymous counters
+        // (features/audience.ts) ride on this socket.
+        window.dispatchEvent(new CustomEvent('freef1:events', { detail: candidate }));
+      }
       if (payload?.type === 'capabilities' && payload.contexts === true && ['cockpit', 'private-cockpit'].includes(document.body?.dataset?.page || '')) {
         void import('./features/counter-context').then(m => { if (socket === candidate) m.attachCounterSocket(candidate); });
         return;
@@ -123,6 +129,7 @@
   window.addEventListener('pagehide', () => {
     pageActive = false;
     clearRetry();
+    window.dispatchEvent(new Event('freef1:flush'));
     const current = socket;
     socket = null;
     if (current && current.readyState < WebSocket.CLOSING) {
