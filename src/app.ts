@@ -3,7 +3,7 @@ import { inScheduledSessionWindow } from './features/session-display-state';
 import { isDirectStreamfreeSkyUrl } from './lib/direct-streamfree';
 import { requestPlayerAutoplay } from './features/player-autoplay';
 import { sourceChipDisplay, sourceSpecialBadge } from './features/auto-label';
-import { syncSourceSelection } from './features/source-selection';
+import { syncSourceSelection, shouldRetrySelectedSource } from './features/source-selection';
 import { setCounterContext } from './features/counter-context';
 import { applyFailover } from './features/failover';
 import { isStreamRelayUrl } from './lib/stream-relays';
@@ -833,6 +833,10 @@ let currentSession = _def.session;
 const freshMints = new Set<string>();
 
 let currentSource = sources.findIndex((s) => s.id === DEFAULT_SOURCE_ID);
+/* Which chip's own feed is on screen (-1 while none is), and whether an automatic fallback
+   has moved the selection since the visitor's last click. */
+let playingSource = -1;
+let fallbackMovedSelection = false;
 let activeView = 'home';
 let playerLoadToken = 0;
 let sessionWindowBlocked = false;
@@ -1459,6 +1463,7 @@ async function playFourK(targetIndex?: number) {
   const selected = sources[index];
   const token = ++playerLoadToken;
   currentSource = index;
+  fallbackMovedSelection = false;
   syncSourceSelection(linksEl, currentSource);
   bounceSelectedSource();
   updateHeader();
@@ -1701,9 +1706,19 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
     }
 
     b.onclick = async (click) => {
-      if (i === currentSource) return;
+      if (i === currentSource) {
+        /* Already selected: a fallback moved the selection here, or this feed never came up.
+           Retry it instead of dropping the click. */
+        if (shouldRetrySelectedSource({ clicked: i, current: currentSource, playing: playingSource, onStage: isStreamPlayingOnStage(), fallbackMoved: fallbackMovedSelection })) {
+          fallbackMovedSelection = false;
+          bounceSelectedSource(click.detail === 0);
+          load();
+        }
+        return;
+      }
       if (!isPasted(s) && s.special && weeloSourceUrls(s).length === 0) {
         currentSource = i;
+        fallbackMovedSelection = false;
         syncSourceSelection(linksEl, currentSource);
         bounceSelectedSource(click.detail === 0);
         updateHeader();
@@ -1718,6 +1733,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
       /* The 4K chip asks once whether they want session alerts before playing. */
       if (s.gated && !isPasted(s) && !isCustom(i)) return chooseFourK(i);
       currentSource = i;
+      fallbackMovedSelection = false;
       syncSourceSelection(linksEl, currentSource);
       bounceSelectedSource(click.detail === 0);
       updateHeader();
@@ -1748,6 +1764,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
         selectedQuality.set(source.id, quality);
         if (!changed) return;
         currentSource = i;
+        fallbackMovedSelection = false;
         renderButtons({quiet: true});
         updateHeader();
         load();
@@ -1971,6 +1988,7 @@ function switchToNextSource() {
   const currIdx = enabled.indexOf(currentSource);
   const nextIdx = (currIdx + 1) % enabled.length;
   currentSource = enabled[nextIdx];
+  fallbackMovedSelection = false;
   syncSourceSelection(linksEl, currentSource);
   updateHeader();
   load();
@@ -2167,9 +2185,11 @@ function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic =
     settled = true;
     if (currentSource !== sourceIndex) {
       currentSource = sourceIndex;
+      fallbackMovedSelection = true;
       syncSourceSelection(linksEl, currentSource);
       updateHeader();
     }
+    playingSource = sourceIndex;
     rememberGoodLink(sources[sourceIndex].id, targetUrl);
     f.classList.add('loaded');
     setStreamOnScreen(true);
@@ -2233,6 +2253,7 @@ function load() {
   const card = $('nowPlayingCard');
   if (card) card.hidden = true;
   const token = ++playerLoadToken;
+  playingSource = -1;
   loaderEl?.classList.remove("hidden");
   hideNoStream();
   setLoaderText(LOADER_LINES[Math.floor(Math.random() * LOADER_LINES.length)]);
@@ -3710,6 +3731,7 @@ export const featureContext = {
     const at = index >= 0 && sources[index] && sourceEnabled(sources[index]) ? index : sources.findIndex((s) => sourceEnabled(s));
     if (at < 0) return;
     currentSource = at;
+    fallbackMovedSelection = false;
     renderButtons();
     updateHeader();
     load();
