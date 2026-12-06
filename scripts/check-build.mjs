@@ -93,6 +93,8 @@ assert(readFileSync('dist/grand-prix.html', 'utf8').includes('<div class="sessio
 const ACTIVE_SEASON = Number(/SCHEDULE_SEASON(?:\s*:\s*number)?\s*=\s*(\d{4})/.exec(readFileSync('src/data/schedule.ts', 'utf8'))?.[1] ?? 2026);
 /* Rounds start at 1; the pre-season testing in the same file is round 0 and has no page. */
 const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/\{round:[1-9]\d*,/g) ?? []).length;
+const SEASON_ROUNDS = Number(/SEASON_ROUNDS(?:\s*:\s*number)?\s*=\s*(\d+)/.exec(readFileSync('src/config.ts', 'utf8'))?.[1]);
+assert.equal(SEASON_ROUNDS, ROUNDS, `SEASON_ROUNDS in src/config.ts (${SEASON_ROUNDS}) is not the ${ACTIVE_SEASON} calendar's ${ROUNDS} rounds`);
 const { readdirSync } = await import('node:fs');
 const gpDirs = readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
 assert.equal(gpDirs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
@@ -113,6 +115,28 @@ for (const season of readdirSync('dist/grand-prix').filter(year => Number(year) 
 assert(!redirects.some(rule => String(rule.source).startsWith(`/grand-prix/${ACTIVE_SEASON}/`)), `vercel.json must not redirect the active season's grand-prix pages`);
 const circuitDir = ACTIVE_SEASON === 2026 ? 'dist/assets/circuits' : `dist/assets/circuits/${ACTIVE_SEASON}`;
 assert(existsSync(`${circuitDir}/1.webp`) && existsSync(`${circuitDir}/${ROUNDS}.webp`), `circuit thumbnails missing in ${circuitDir}/`);
+/* The static pages name the season in their titles, headings and counts; scripts/season-html.ts
+   rewrites those from the calendar. Prove the built pages show the active season and no other. */
+const SPRINTS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/sprint:true/g) ?? []).length;
+const page = name => readFileSync(`dist/${name}`, 'utf8');
+assert(page('schedule.html').includes(`<title>F1 Schedule ${ACTIVE_SEASON} — FreeF1</title>`), 'schedule.html must title the active season');
+assert(page('schedule.html').includes(`${ROUNDS} rounds · ${SPRINTS} sprint weekends`), 'schedule.html must count the active season\'s rounds and sprint weekends');
+assert(page('index.html').includes(`All ${ROUNDS} rounds`), 'index.html must count the active season\'s rounds');
+for (const name of ['drivers.html', 'teams.html', 'standings.html']) {
+  const label = name.replace('.html', '');
+  assert(page(name).includes(`<title>${ACTIVE_SEASON} ${label[0].toUpperCase()}${label.slice(1)} — FreeF1</title>`), `${name} must title the active season`);
+  assert(page(name).includes(`F1 ${label} ${ACTIVE_SEASON}`), `${name} must head the active season`);
+}
+assert(page('cockpit.html').includes(`the ${ACTIVE_SEASON} grid and championship standings`), 'cockpit.html must describe the active season');
+/* Outside the footer's year fallback, a season page names no other year. (Styles and scripts are
+   left out: the inlined font faces list Unicode ranges such as U+2000-206F.) */
+for (const name of ['schedule.html', 'drivers.html', 'teams.html', 'standings.html']) {
+  const text = page(name)
+    .replaceAll(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '')
+    .replaceAll(/<span id="year">\d{4}<\/span>/g, '');
+  const years = [...new Set(text.match(/\b20\d{2}\b/g) ?? [])];
+  assert(years.length === 1 && Number(years[0]) === ACTIVE_SEASON, `${name} names a year other than the active season: ${years.join(', ')}`);
+}
 /* Standings stopped being a thin shell when it took on the leaders, the pills and
    two live tables: it fetches both championships, caches each, paints the two
    leader cards, and has an error state. That is a page of work, so it gets its

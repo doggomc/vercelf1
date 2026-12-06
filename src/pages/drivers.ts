@@ -1,7 +1,7 @@
 import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
-import { SITE_SEASON } from '../config';
+import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { portrait } from '../data/driver-portraits';
 import { esc, loadStandings, driverSlug, type StandingRow } from './driver-core';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
@@ -57,7 +57,7 @@ loadStandings().then(({ rows, round }) => {
     grid.removeAttribute('aria-busy');
   }
   if (status) {
-    status.textContent = `${rows.length} drivers · after round ${round} of 23 · ordered by championship position`;
+    status.textContent = `${rows.length} drivers · after round ${round} of ${SEASON_ROUNDS} · ordered by championship position`;
   }
 }).catch(() => {
   if (grid) grid.removeAttribute('aria-busy');

@@ -1,7 +1,7 @@
 import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
-import { SITE_SEASON } from '../config';
+import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { fetchStandings } from '../services/standings-data';
 import { TEAM_CAR, TEAM_HEX, TEAM_LOGO } from '../data/teams';
 import { headshot, portrait } from '../data/driver-portraits';
@@ -179,7 +179,7 @@ async function resolveTableHtml(type: Table, force = false): Promise<string> {
     updated.textContent = `Updated ${when} UTC`;
   }
   const eyebrow = $('standingsEyebrow');
-  if (eyebrow && round) eyebrow.innerHTML = `<span class="swatch" aria-hidden="true"></span>After round ${esc(round)} of 23`;
+  if (eyebrow && round) eyebrow.innerHTML = `<span class="swatch" aria-hidden="true"></span>After round ${esc(round)} of ${SEASON_ROUNDS}`;
 
   if (type === 'drivers') {
     const constructors = await fetchTable('constructors').then((data) => data.rows as ConstructorRow[]).catch(() => null);

@@ -8,7 +8,7 @@ import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { flagHtml } from '../data/flags';
 import { portrait } from '../data/driver-portraits';
 import { TEAM_ALIAS, TEAM_CAR, TEAM_HEX, teams } from '../data/teams';
-import { SITE_SEASON } from '../config';
+import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { driverSlug, esc, loadStandings, ordinal, teamSlug, type StandingRow } from './driver-core';
 import { loadSeason, seasonStats, teammateBattle, teammateOf, type SeasonRow } from './driver-season';
 
@@ -158,7 +158,7 @@ async function paint(): Promise<void> {
 
   setText('statChamp', ordinal(Number(standingsRow.position)));
   setText('statPoints', standingsRow.points);
-  setText('statPointsNote', `after ${standings.round} of 23 rounds`);
+  setText('statPointsNote', `after ${standings.round} of ${SEASON_ROUNDS} rounds`);
 
   const titles = driverWorldTitles(driver.driverId);
   setText('factTitles', titles === null ? '—' : String(titles));

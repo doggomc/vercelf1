@@ -5,13 +5,15 @@ The site shows one season at a time. `SITE_SEASON` in `src/config.ts` chooses it
 `schedule-<year>.ts`. It is **2026** today, so the live site is unchanged. Switch to 2027 once the
 blanks below are filled.
 
-## The switch, in four edits
+## The switch, in five edits
 
 1. `src/config.ts` — `SITE_SEASON: number = 2027`.
-2. `src/data/schedule.ts` — import `rawSchedule2027 as rawActiveSeason, rawTesting2027 as
+2. `src/config.ts` — `SEASON_ROUNDS: number = 24` (the round count pages name without loading the
+   calendar).
+3. `src/data/schedule.ts` — import `rawSchedule2027 as rawActiveSeason, rawTesting2027 as
    rawActiveTesting` from `./schedule-2027` (the same line, with the year changed).
-3. `src/data/schedule.ts` — `SCHEDULE_SEASON: number = 2027`.
-4. `vercel.json` — add to `redirects` so the 2026 grand-prix pages, which stay in the build, cannot
+4. `src/data/schedule.ts` — `SCHEDULE_SEASON: number = 2027`.
+5. `vercel.json` — add to `redirects` so the 2026 grand-prix pages, which stay in the build, cannot
    be opened:
 
    ```json
@@ -25,8 +27,9 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
 - fill the blanks, which the test `the active season has no blanks` lists in one go.
 
 `scripts/check-build.mjs` fails the build when a grand-prix page of an older season is in `dist`
-without that redirect, so a forgotten edit 4 cannot reach the live site. Portraits and team
-photos need no edit: they follow `SITE_SEASON` on their own.
+without that redirect (edit 5), and when `SEASON_ROUNDS` is not the calendar's round count
+(edit 2), so neither can be forgotten on the way to the live site. Portraits, team photos and the
+page copy need no edit: they follow `SITE_SEASON` on their own.
 
 ## Already in place
 
@@ -35,6 +38,12 @@ photos need no edit: they follow `SITE_SEASON` on their own.
   The 2026 calendar moved to `src/data/schedule-2026.ts` and stays for the replay archive.
 - **Season-aware code:** calendar, schedule, grand-prix pages, standings, drivers, teams, replays,
   results, radio, race times and the static driver/team pages all follow `SITE_SEASON`.
+- **Page copy:** the titles, descriptions, headings and counts of `index.html`, `schedule.html`,
+  `drivers.html`, `teams.html`, `standings.html` and `cockpit.html` are rewritten from the calendar
+  at build time by `scripts/season-html.ts` ("F1 Schedule 2027", "24 rounds · 10 sprint weekends",
+  `freef1-2027.ics`, "from the Bahrain Grand Prix to the Abu Dhabi Grand Prix"). The build fails
+  when a page is reworded so a rule no longer matches, and when a built page names a year other
+  than the active season.
 - **Replays:** the archive accepts 2026 and 2027 sessions. It fetches an older season's calendar
   only when the archive holds a session from that season, so the pages never ship two calendars.
 - **Flags:** `src/data/season-flags.ts` holds the host flag of every round per season; the fetch
@@ -78,10 +87,10 @@ photos need no edit: they follow `SITE_SEASON` on their own.
    every season; f1admin's `FEED_SOURCES` must carry the same ids.
 3. **Vector flags:** `assets/flags/vector/` has no `bh`, `sa`, `pt` or `tr`. Until they are added the
    grand-prix page header of those four rounds shows a broken flag image.
-4. **Page copy:** the HTML pages still say 2026 in their titles, descriptions and headings
-   (`schedule.html`, `drivers.html`, `teams.html`, `cockpit.html`, `index.html` — "All 23 rounds").
-   The schedule page also has a paragraph about the 2026 calendar (23 rounds, 6 sprints, Australia
-   to Abu Dhabi) that has to be rewritten for 24 rounds and 10 sprints.
+4. **Page copy:** nothing to edit — the labels and counts are rewritten at build time (see "Page
+   copy" above). Read the prose that is not a label once: the teams page says "All 11 constructors"
+   (still 11 in 2027) and the cockpit carries two "Last updated" stamps that belong to its features,
+   not to the season.
 5. **Calendar file:** run `node scripts/make-ics.mjs` after the switch.
 
 ## Notes
@@ -93,12 +102,14 @@ photos need no edit: they follow `SITE_SEASON` on their own.
 - **`src/data/driver-photos.ts`** is not imported anywhere; `driver-portraits.ts` is the map the
   pages use.
 - **Shell budget.** With the 2027 calendar and its four test days the schedule page measures
-  11,648 B gzip in a dry run. The budget is 11,776 B: it was raised once, by 192 B, for the test
+  11,663 B gzip in a dry run. The budget is 11,776 B: it was raised once, by 192 B, for the test
   days every page that shows the next session now carries. Trim rather than raise it again.
+- **`src/templates/driver.html` and `team.html`** are not used by the build. The profile pages come
+  from `driver.html` and `team.html`, whose season labels the page scripts rewrite.
 
 ## Tests that change with the switch
 
-A dry run of the switch leaves twelve failing tests in six files. Two are the blanks; the rest
+A dry run of the switch leaves thirteen failing tests in seven files. Two are the blanks; the rest
 are written for the 2026 season and are rewritten when the switch is made:
 
 | File | Why it fails | What to do |
@@ -109,6 +120,7 @@ are written for the 2026 season and are rewritten when the switch is made:
 | `tests/drivers.test.ts` | "maps every circuit still to come" counts 23 | 24 |
 | `tests/haas-lineup.test.ts` | the 2026 Haas replacement drivers | the 2027 Haas line-up is Bearman and Câmara |
 | `tests/replays-feed.test.ts` | 2026 replay fixtures | 2027 fixtures once sessions exist |
+| `tests/season-html.test.ts` | "leaves the pages exactly as written" holds only for 2026 | expected: the pages are rewritten for 2027 |
 
 ## After switching
 
@@ -129,5 +141,6 @@ Copy the tree, make the four edits, build, and look at the result before touchin
     DIST=/tmp/dry/dist SEASON=2027 node /home/user/sc-browser/testing-local.cjs
     DIST=/tmp/dry/dist node /home/user/sc-browser/photos-2027-check.cjs
 
-The dry build passes `check-build.mjs`. The vitest run in the copy still fails the twelve tests
-listed above until the blanks are filled and the 2026 fixtures are rewritten.
+The dry build passes `check-build.mjs` (startup 8,420 B, schedule 11,663 B of 11,776 B gzip). The
+vitest run in the copy still fails the thirteen tests listed above until the blanks are filled and
+the 2026 fixtures are rewritten.

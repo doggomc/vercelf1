@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SITE_SEASON } from '../src/config';
+import { SEASON_ROUNDS, SITE_SEASON } from '../src/config';
 import { FEEDS_BY_SEASON, SPECIALS } from '../src/data/feeds';
 import { schedule, SCHEDULE_SEASON } from '../src/data/schedule';
 import { loadSchedules, scheduleFor, SEASONS } from '../src/data/schedules';
@@ -130,6 +130,7 @@ describe('2027 season', () => {
   it('the active season has no blanks', () => {
     const blanks: string[] = [];
     if (!SPECIALS.length) blanks.push(`FEEDS_BY_SEASON[${SITE_SEASON}] is empty`);
+    if (SEASON_ROUNDS !== schedule.length) blanks.push(`SEASON_ROUNDS is ${SEASON_ROUNDS} but the ${SITE_SEASON} calendar has ${schedule.length} rounds`);
     const artDir = SITE_SEASON === 2026 ? '/assets/replay-circuits' : `/assets/replay-circuits/${SITE_SEASON}`;
     for (const event of schedule) {
       const flag = roundFlagCode(event.round, event.season);

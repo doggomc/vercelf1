@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { driverPages } from './scripts/driver-pages';
 import { teamPages } from './scripts/team-pages';
 import { grandPrixPages } from './scripts/grand-prix-pages';
+import { seasonHtml } from './scripts/season-html';
 import { resolve, extname, join, relative, sep } from 'node:path';
 import { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -360,7 +361,7 @@ function versionedFonts(): Plugin {
 
 export default defineConfig({
   publicDir: false,
-  plugins: [configuredBackend(), serveStaticFolders(), dedupeRootAssets(), driverPages(), teamPages(), grandPrixPages(), versionedFonts()],
+  plugins: [configuredBackend(), seasonHtml(), serveStaticFolders(), dedupeRootAssets(), driverPages(), teamPages(), grandPrixPages(), versionedFonts()],
   server: {
     host: '0.0.0.0', port: 4173,
     allowedHosts: ['.e2b.app', 'localhost'],
