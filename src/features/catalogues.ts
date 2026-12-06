@@ -97,7 +97,9 @@ export function feedKey(name: unknown): string {
   const flat = raw.replace(/^formula[\s_-]*1\b/, 'f1').replace(/[\s_-]+/g, '');
   // EMB also publishes fixed channel names instead of weekend-prefixed names.
   // Match only explicit F1 aliases; generic Sky Sports channels are not necessarily F1.
-  const current: Record<string, string> = { skyeventit: 'skyeventit', skyeventit2: 'skyeventit2', atvf1: 'apple', uhdf1: 'uhd', f1de: 'skyde', dznf1: 'dazn', deuf1: 'german', espf1: 'spanish', itaf1: 'italian', skyf1: 'sky', skyf1en: 'sky', skyf1uk: 'sky', f1atvp: 'apple', f1appletv: 'apple', daznf1: 'dazn', daznf1hd: 'dazn', skyf1de: 'skyde', skyf1it: 'skyit', skyf1uhd: 'uhd' };
+  // December's set: F1SkyF1HD (Sky HD) and F1-SkyGBSD (Sky GB SD) are separate channels, so the SD
+  // feed has its own key ('skysd') and chip instead of hiding behind the HD one.
+  const current: Record<string, string> = { skyeventit: 'skyeventit', skyeventit2: 'skyeventit2', atvf1: 'apple', uhdf1: 'uhd', f1de: 'skyde', dznf1: 'dazn', deuf1: 'german', espf1: 'spanish', itaf1: 'italian', skyf1: 'sky', skyf1en: 'sky', skyf1uk: 'sky', f1skyf1hd: 'sky', skyf1sd: 'skysd', f1skygbsd: 'skysd', f1skynz: 'skynz', f1fox506: 'fox506', f1atvp: 'apple', f1appletv: 'apple', daznf1: 'dazn', daznf1hd: 'dazn', skyf1de: 'skyde', skyf1it: 'skyit', skyf1uhd: 'uhd' };
   if (current[flat]) return current[flat];
 
   if (!/^[a-z0-9]+$/.test(flat)) return '';

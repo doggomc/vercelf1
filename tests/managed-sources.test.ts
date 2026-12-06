@@ -74,6 +74,21 @@ it('shows normal StreamFree first followed by a direct sandboxed option', () => 
   expect(reloads).toBe(before);
 });
 
+it('orders EMB Sky HD first, then SD, then the rest without moving other providers', () => {
+  const sources: StreamSource[] = []; let index=-1;
+  const host={sources,current:()=>index,setCurrent:(i:number)=>{index=i},usable:(s:StreamSource|undefined)=>!!s,normalize:()=>{index=0},render:()=>{},reload:()=>{}};
+  const emb = (n:number,label:string,extra:Record<string,unknown>={}) => ({id:`auto-embdlol-${n.toString(16).padStart(16,'0')}`,provider:'embdlol',label,url:`https://realembeds.xyz/embed/id-${n}`,tab:'en',...extra});
+  const weelo = {id:'auto-weelo-0123456789abcdef',provider:'weelo',label:'International Feed',url:'https://weellz.live/beta?stream=abc',tab:'en'};
+  /* The provider's own order puts the SD feed before the HD one, at the end of the row. */
+  applySourceConfig({autoStreams:true,autoEntries:[weelo,emb(1,'F1 · Sky NZ'),emb(2,'F1-SkyGBSD'),emb(3,'F1 · Fox Sports 506'),emb(4,'F1SkyF1HD'),emb(5,'Apple TV'),emb(6,'F1 · German')]},host);
+  expect(sources.map(s=>s.label)).toEqual(['International Feed','F1SkyF1HD','F1-SkyGBSD','F1 · Sky NZ','F1 · Fox Sports 506','Apple TV','F1 · German']);
+  /* The same holds for the names the backend already renamed, and for a legacy Sky pair. */
+  applySourceConfig({autoStreams:true,autoEntries:[emb(7,'F1 · Fox Sports 506'),emb(8,'Sky Sports F1 SD',{quality:'SD'}),emb(9,'Sky Sports F1 HD')]},host);
+  expect(sources.map(s=>s.label)).toEqual(['Sky Sports F1 HD','Sky Sports F1 SD','F1 · Fox Sports 506']);
+  applySourceConfig({autoStreams:true,autoEntries:[emb(10,'F1 · Fox Sports 506'),emb(11,'skyf1sd'),emb(12,'skyf1')]},host);
+  expect(sources.map(s=>s.label)).toEqual(['skyf1','skyf1sd','F1 · Fox Sports 506']);
+});
+
 it('keeps BinTV event session metadata for the cockpit session guard', () => {
   const sources: StreamSource[] = []; let index=-1;
   const host = {sources,current:()=>index,setCurrent:(i:number)=>{index=i},usable:(s:StreamSource|undefined)=>!!s,normalize:()=>{index=0},render:()=>{},reload:()=>{}};

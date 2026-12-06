@@ -533,15 +533,17 @@ function mirrorLinks(key: string, quality: number): StreamLink[] {
 /* What plays on load and on "jump to live"; if Race Control disables it, the first enabled source. */
 const DEFAULT_SOURCE_ID = "sky-strmfree";
 
-/* The embdlol feeds we draw a chip for; labels and languages are keyed below. */
-/* embdlol publishes ONE English F1 channel at a time, and fmexicofullhd1/3 are two names for it, so
-   the 'sky' and 'apple' chips could never resolve to anything the other two do not. They were empty
-   for their whole life; the ten below are the feeds embdlol actually publishes per language. */
-const EMB_FEEDS = 'fullhd1,fullhd3,dazn,skyit,skyeventit,skyeventit2,skyde,world,german,spanish,italian'.split(',');
+/* The embdlol feeds we draw a chip for; labels and languages are keyed below.
+   The order here is the row's order: Sky's HD feed first, its SD feed second, then the rest.
+   EMB now publishes fixed channel names — F1SkyF1HD, F1-SkyGBSD, F1SkyNZ, F1-FOX506, F1-ATVP,
+   F1-DEU, F1-ITA, F1-ESP — so the first five chips are keyed to those (fullhd1 is Sky's HD slot
+   and fullhd3 its Apple TV slot, as before). The older names still resolve through the same keys
+   where they name the same feed; a feed EMB does not list is drawn dimmed, never dropped. */
+const EMB_FEEDS = 'fullhd1,skysd,skynz,fox506,fullhd3,dazn,skyit,skyeventit,skyeventit2,skyde,world,german,spanish,italian'.split(',');
 /* A feed may only fall back to another feed of its own language, never to English Sky. */
 const EMB_LANG: Record<string, string> = { dazn: 'es', spanish: 'es', skyit: 'it', skyeventit: 'it', skyeventit2: 'it', italian: 'it', skyde: 'de', german: 'de' };
 
-const EMB_LABELS: Record<string, string> = { skyit: 'Sky Italia', skyeventit: 'Sky Event IT', skyeventit2: 'Sky Event IT 2', skyde: 'Sky DE' };
+const EMB_LABELS: Record<string, string> = { skysd: 'Sky Sports F1 SD', skynz: 'F1 · Sky NZ', fox506: 'F1 · Fox Sports 506', skyit: 'Sky Italia', skyeventit: 'Sky Event IT', skyeventit2: 'Sky Event IT 2', skyde: 'Sky DE' };
 
 
 /* ═══ Tabs ═══
@@ -1195,6 +1197,9 @@ const buildUrl = (i) => linkPool(i)[0] || '';
 const EMB_CLEAN_NAMES: Record<string, string> = {
   fullhd1: 'F1 HD 1',
   fullhd3: 'F1 HD 2',
+  skysd: 'Sky Sports F1 SD',
+  skynz: 'F1 · Sky NZ',
+  fox506: 'F1 · Fox Sports 506',
   world: 'World Feed',
   dazn: 'DAZN',
   spanish: 'Spanish',
@@ -1589,7 +1594,7 @@ const isWeeloSourceLive = (s: StreamSource | undefined): boolean => {
 /* Only relabel legacy slots when the catalogue identifies the actual broadcaster. */
 function displaySource(s: StreamSource) {
   let embDisplayName = '';
-  if (s.embdlol === 'fullhd1' && catalogues.embdlol.sky && catalogues.embdlol.sky === catalogues.embdlol.fullhd1) embDisplayName = 'Sky Sports F1';
+  if (s.embdlol === 'fullhd1' && catalogues.embdlol.sky && catalogues.embdlol.sky === catalogues.embdlol.fullhd1) embDisplayName = 'Sky Sports F1 HD';
   if (s.embdlol === 'fullhd3' && catalogues.embdlol.apple && catalogues.embdlol.apple === catalogues.embdlol.fullhd3) embDisplayName = 'Apple TV';
   return sourceChipDisplay({...s, embDisplayName});
 }

@@ -235,6 +235,25 @@ describe('stream source link pools', () => {
     expect(feedKey('Sky Sport Event 1')).toBe('');
   });
 
+  it('resolves the provider\'s current fixed channel names, with Sky HD and SD as separate feeds', () => {
+    /* The live catalogue: F1SkyNZ, F1-FOX506, F1-FOX4K, F1-DEU, F1-ITA, F1-ATVP, F1-ESP,
+       F1-SkyGBSD and F1SkyF1HD. */
+    expect(feedKey('F1SkyF1HD')).toBe('sky');
+    expect(feedKey('F1-SkyGBSD')).toBe('skysd');
+    expect(feedKey('skyf1sd')).toBe('skysd');
+    expect(feedKey('F1SkyNZ')).toBe('skynz');
+    expect(feedKey('F1-FOX506')).toBe('fox506');
+    expect(feedKey('F1-ATVP')).toBe('apple');
+    expect(feedKey('F1-DEU')).toBe('german');
+    expect(feedKey('F1-ITA')).toBe('italian');
+    expect(feedKey('F1-ESP')).toBe('spanish');
+    expect(feedKey('F1-FOX4K')).toBe('uhd');
+    /* Sky's HD feed is the first EMB chip and its SD feed the second; the rest follow. */
+    expect(embFeeds.slice(0, 2)).toEqual(['fullhd1', 'skysd']);
+    for (const feed of ['skynz', 'fox506', 'fullhd3']) expect(embFeeds).toContain(feed);
+    expect(app).toContain("skysd: 'Sky Sports F1 SD'");
+  });
+
   it('fails over at link level before source level', () => {
     expect(app).toContain('function attemptSource(token, order, idx, startedAt, linkIdx = 0, triedDynamic');
     expect(app).toContain('attemptSource(token, order, idx, startedAt, linkIdx + 1, triedDynamic)');

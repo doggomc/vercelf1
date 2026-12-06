@@ -27,6 +27,14 @@ function isRacingLapBackup(value: unknown): value is string {
   } catch { return false; }
 }
 
+/* 0 = Sky's HD feed, 1 = Sky's SD feed, 2 = every other EMB channel. Matches the provider's raw
+   channel names (F1SkyF1HD, F1-SkyGBSD, skyf1, skyf1sd) and the names the chips are drawn with. */
+function embSkyRank(source: StreamSource): number {
+  const flat = String(source.label || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (source.quality === 'SD' || /^(?:f1)?sky[a-z0-9]*sd$/.test(flat)) return 1;
+  return /^(?:f1)?sky(?:sports)?f1(?:hd)?$/.test(flat) ? 0 : 2;
+}
+
 /* Keep the last applied overrides here, so app.ts does not need a variable for them. */
 export function applySourceConfig(payload: any, host: {
   sources: StreamSource[];
@@ -77,6 +85,11 @@ export function applySourceConfig(payload: any, host: {
     if (item.provider === 'strmfree') return [{...original, sandboxDirect: true}, {...original, id: `${item.id}-sandbox`, sandboxDirect: true, stripped: true}];
     return [original];
   }) : [];
+  /* EMB's Sky feeds lead its group: HD first, SD second, then every other channel in the order the
+     provider lists them. The provider listed the two at the end of the row, SD before HD. */
+  const embSlots = automatic.map((source, index) => (source.autoProvider === 'embdlol' ? index : -1)).filter((index) => index >= 0);
+  const embOrdered = embSlots.map((index) => automatic[index]).sort((a, b) => embSkyRank(a) - embSkyRank(b));
+  embSlots.forEach((slot, position) => { automatic[slot] = embOrdered[position]; });
   const combined = [...builtins, ...custom, ...automatic];
   const rank = new Map<string, number>((Array.isArray(payload?.order) ? payload.order : []).map((id: string, i: number) => [id, i]));
   const baseline = new Map((defaultOrder.get(host.sources) || []).map((id, index) => [id, index]));

@@ -24,6 +24,15 @@ describe('cockpit source chip presentation', () => {
     expect(sourceChipDisplay({id:'emb-fullhd3',label:'FULLHD3 (EMB)',embdlol:'fullhd3',embDisplayName:'Apple TV',links:[]}).title).toBe('Apple TV');
     expect(auto('embdlol', 'F1 Apple TV', 'EMB').title).toBe('Apple TV');
     expect(auto('embdlol', 'Sky F1 UHD', 'EMB').is4k).toBe(true);
+    /* The provider's current Sky names, raw and already renamed: one title, a quality tag each. */
+    expect(auto('embdlol', 'F1SkyF1HD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
+    expect(auto('embdlol', 'F1-SkyGBSD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
+    expect(auto('embdlol', 'Sky Sports F1 HD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
+    expect(auto('embdlol', 'Sky Sports F1 SD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
+    expect(sourceChipDisplay({id:'emb-fullhd1',label:'FULLHD1 (EMB)',embdlol:'fullhd1',embDisplayName:'Sky Sports F1 HD',links:[]})).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
+    expect(sourceChipDisplay({id:'emb-skysd',label:'Sky Sports F1 SD (EMB)',embdlol:'skysd',links:[]})).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
+    expect(sourceChipDisplay({id:'emb-skynz',label:'F1 · Sky NZ (EMB)',embdlol:'skynz',links:[]}).title).toBe('F1 · Sky NZ');
+    expect(sourceChipDisplay({id:'emb-fox506',label:'F1 · Fox Sports 506 (EMB)',embdlol:'fox506',links:[]}).title).toBe('F1 · Fox Sports 506');
     expect(auto('bintv', 'Sky Sports F1 · 4K HEVC', 'BinTV').is4k).toBe(true);
     expect(auto('bintv', 'Apple TV', '4K')).toEqual({provider:'BINTV',title:'Apple TV',quality:'',is4k:true});
     expect(auto('bintv', 'Sky Sports F1 · English', 'BinTV').title).toBe('Sky Sports F1 · English');

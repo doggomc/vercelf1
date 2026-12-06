@@ -29,13 +29,13 @@ export function sourceChipDisplay(source: ChipSource): {provider: string; title:
     }
   }
   if (providerId === 'embdlol') {
-    const names: Record<string, string> = {f1skynz:'F1 · Sky NZ', f1fox506:'F1 · Fox Sports 506', f1fox4k:'F1 · Fox Sports 4K', f1deu:'F1 · German', f1ita:'F1 · Italian', f1esp:'F1 · Spanish', skyf1uk:'Sky Sports F1', skyf1:'Sky Sports F1', skyf1en:'Sky Sports F1', f1atvp:'Apple TV', f1atv:'Apple TV', f1atpv:'Apple TV', f1appletv:'Apple TV', daznf1:'DAZN', daznf1hd:'DAZN', skyf1de:'Sky DE', skyf1it:'Sky Italia', skyeventit:'Sky Event IT', skyeventit2:'Sky Event IT 2', skyf1uhd:'Sky Sports F1 UHD', f1uhd:'F1 UHD', f1506:'Fox Sports 506', f1sd:'F1 SD', f1drivertracker:'Driver Tracker', f1pitlane:'Pit Lane', f1lewis:'Lewis Hamilton', f1kimi:'Kimi Antonelli', f1mixedonboard:'Mixed Onboard', f1timingchannel:'Data Channel', f1stroll:'Lance Stroll'};
+    const names: Record<string, string> = {f1skynz:'F1 · Sky NZ', f1fox506:'F1 · Fox Sports 506', f1fox4k:'F1 · Fox Sports 4K', f1deu:'F1 · German', f1ita:'F1 · Italian', f1esp:'F1 · Spanish', f1skyf1hd:'Sky Sports F1 HD', f1skygbsd:'Sky Sports F1 SD', skyf1uk:'Sky Sports F1', skyf1:'Sky Sports F1', skyf1en:'Sky Sports F1', f1atvp:'Apple TV', f1atv:'Apple TV', f1atpv:'Apple TV', f1appletv:'Apple TV', daznf1:'DAZN', daznf1hd:'DAZN', skyf1de:'Sky DE', skyf1it:'Sky Italia', skyeventit:'Sky Event IT', skyeventit2:'Sky Event IT 2', skyf1uhd:'Sky Sports F1 UHD', f1uhd:'F1 UHD', f1506:'Fox Sports 506', f1sd:'F1 SD', f1drivertracker:'Driver Tracker', f1pitlane:'Pit Lane', f1lewis:'Lewis Hamilton', f1kimi:'Kimi Antonelli', f1mixedonboard:'Mixed Onboard', f1timingchannel:'Data Channel', f1stroll:'Lance Stroll'};
     const key = title.replace(/[\s_-]+/g, '').toLowerCase();
     if (names[key]) title = names[key];
   }
   if (!source.managedAuto && providerId === 'embdlol') {
     const name = source.embdlol || '';
-    const clean: Record<string, string> = {fullhd1:'F1 HD 1', fullhd3:'F1 HD 2', world:'World Feed', dazn:'DAZN', skyit:'Sky Italia', skyde:'Sky DE'};
+    const clean: Record<string, string> = {fullhd1:'F1 HD 1', fullhd3:'F1 HD 2', skysd:'Sky Sports F1 SD', skynz:'F1 · Sky NZ', fox506:'F1 · Fox Sports 506', world:'World Feed', dazn:'DAZN', skyit:'Sky Italia', skyde:'Sky DE'};
     if (source.embDisplayName) title = source.embDisplayName;
     else if (clean[name]) title = clean[name];
   }
@@ -48,7 +48,9 @@ export function sourceChipDisplay(source: ChipSource): {provider: string; title:
     const q = source.links?.find(link => Number(link.quality) > 0)?.quality || 0;
     quality = q >= 2160 ? '4K' : q >= 1080 ? 'FHD' : q >= 720 ? 'HD' : '';
   }
-  const titleQuality = title.match(/(?:^|\s)(FHD|HD)\s*$/i);
+  /* A trailing HD or SD in the name is the feed's quality, not part of its name: "Sky Sports F1 HD"
+     and "Sky Sports F1 SD" are drawn as one title with a quality tag each. */
+  const titleQuality = title.match(/(?:^|\s)(FHD|HD|SD)\s*$/i);
   if (titleQuality) { if (!quality) quality = titleQuality[1].toUpperCase(); title = title.slice(0, titleQuality.index).trim(); }
   const is4k = Boolean(source.gated || /\b(?:4K|UHD)\b/i.test(title) || /^(?:4K|UHD)$/.test(quality));
   if (is4k) quality = '';
