@@ -4,6 +4,11 @@ type ShellOptions = {
   transitions?: boolean;
 };
 
+/** The one-time notice about the site closing is switched off, so no page loads it. Its counter
+ *  API (/api/notice/support) stays live and src/features/notice.ts is untouched: set this to true
+ *  to show the notice again. */
+export const SITE_NOTICE_ENABLED = false;
+
 const pathKey = (p: string) => p.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/\/+$/, '') || '/';
 
 function crossPageHref(target: EventTarget | null): string | null {
@@ -82,7 +87,7 @@ export function initShell(options: ShellOptions = {}): void {
   const { nav = true, transitions = true } = options;
   markCurrentLink(document);
   // The temporary site notice: shown on every page, whatever this page loads.
-  void import('../features/notice-loader').then((m) => m.initNotice());
+  if (SITE_NOTICE_ENABLED) void import('../features/notice-loader').then((m) => m.initNotice());
   if (nav || document.body.dataset.page === 'cockpit') {
     void import('../features/session-island');
   }

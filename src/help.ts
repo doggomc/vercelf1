@@ -4,6 +4,7 @@ import './interaction-guard';
 import type { HelpResponse } from "./types/help";
 import { $ } from './services/dom';
 import { initHelpAccordions } from './features/help-accordions';
+import { SITE_NOTICE_ENABLED } from './ui/shell';
 initHelpAccordions();
 (() => {
   'use strict';
@@ -766,7 +767,7 @@ initHelpAccordions();
   bindHelpForm();
   if (isHelpPage) {
     void import('./features/page-gate').then((m) => m.initPageGate());
-    void import('./features/notice-loader').then((m) => m.initNotice());
+    if (SITE_NOTICE_ENABLED) void import('./features/notice-loader').then((m) => m.initNotice());
     void checkAvailability();
     restoreDraft();
   }

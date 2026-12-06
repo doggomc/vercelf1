@@ -2,7 +2,8 @@ const NOTICE_KEY = 'freef1_notice_support_2027_v1';
 /** Temporary: the notice stops by itself after this date. */
 const NOTICE_UNTIL = Date.parse('2026-12-19T23:59:59Z');
 let started = false;
-/** Check before loading the optional popup, so returning visitors fetch nothing for it. */
+/** Check before loading the optional popup, so returning visitors fetch nothing for it.
+ *  Only called while SITE_NOTICE_ENABLED in ../ui/shell is true. */
 export function initNotice(): void {
   if (started || typeof document === 'undefined') return;
   started = true;
