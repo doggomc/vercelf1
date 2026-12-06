@@ -78,11 +78,16 @@ export function liteMultiview(win: DeviceProbe = window): boolean {
     return coarse && short > 0 && short < 820;
   } catch { return false; }
 }
-/* How many tiles may play at once: every tile on a capable machine, two on a phone, three on a
-   weak desktop or tablet. */
+/* How many tiles may play at once: every tile on a capable machine, two on a phone, four on a
+   four-core laptop, two on a two-core or 2 GB machine. */
 export function liveTileCap(lite: boolean, win: DeviceProbe = window): number {
   if (!lite) return MAX_TILES;
-  try { return win.matchMedia?.('(pointer: coarse)').matches ? 2 : 3; } catch { return 2; }
+  try {
+    if (win.matchMedia?.('(pointer: coarse)').matches) return 2;
+    const cores = Number(win.navigator?.hardwareConcurrency) || 0;
+    const memory = Number(win.navigator?.deviceMemory) || 0;
+    return (cores && cores <= 2) || (memory && memory <= 2) ? 2 : 4;
+  } catch { return 2; }
 }
 const GAP = 6;
 const STATE_KEY = 'freef1_mvx_state_v1';
