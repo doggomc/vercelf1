@@ -131,15 +131,20 @@ are written for the 2026 season and are rewritten when the switch is made:
 
 ## Dry run
 
-Copy the tree, make the four edits, build, and look at the result before touching the real one:
+Copy the tree, make the five edits, build, and look at the result before touching the real one:
 
     tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (mkdir -p /tmp/dry && cd /tmp/dry && tar -xf -)
     ln -s /home/user/memfix-site/node_modules /tmp/dry/node_modules
-    # the four edits, then: npx tsc --noEmit && npm run build
+    # the five edits, then: npx tsc --noEmit && npm run build
     node /home/user/sc-browser/season-local.cjs        # the 2026 build, before the switch
     DIST=/tmp/dry/dist node /home/user/sc-browser/season-2027-dryrun.cjs   # after the switch
     DIST=/tmp/dry/dist SEASON=2027 node /home/user/sc-browser/testing-local.cjs
     DIST=/tmp/dry/dist node /home/user/sc-browser/photos-2027-check.cjs
+    DIST=/tmp/dry/dist node /home/user/sc-browser/portraits-2027-check.cjs
+
+The last one serves the 2027 standings locally, because none are published yet: it checks that all
+22 drivers of the 2027 grid get a portrait from the CDN's 2027 folder and that each is a real photo
+rather than the silhouette the CDN returns at the same address for a file that does not exist.
 
 The dry build passes `check-build.mjs` (startup 8,420 B, schedule 11,663 B of 11,776 B gzip). The
 vitest run in the copy still fails the thirteen tests listed above until the blanks are filled and
