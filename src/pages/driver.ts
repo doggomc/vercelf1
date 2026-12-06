@@ -80,7 +80,7 @@ async function paint(): Promise<void> {
     const body = $('dpResultsBody');
     if (body) {
       body.removeAttribute('aria-busy');
-      body.innerHTML = `<tr><td colspan="6" class="dp-empty">Pick a driver from the <a href="/drivers">2026 grid</a>.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" class="dp-empty">Pick a driver from the <a href="/drivers">${SITE_SEASON} grid</a>.</td></tr>`;
     }
     /* The page itself is a real 404 in spirit even though Netlify serves the file,
        so nothing should index it and the title must say what happened. */

@@ -9,7 +9,8 @@ describe('replay archive defaults', () => {
     expect(page).toContain('id="seasonFilter"');
     expect(script).toContain("filter = next[0]?.[0] || 'f1'");
     expect(script).toContain("query.get('series')!");
-    expect(script).toContain('? requestedSeason : 2026');
+    expect(script).toContain('? requestedSeason : SCHEDULE_SEASON');
+    expect(script).toContain("import { SCHEDULE_SEASON } from '../data/schedule'");
     expect(script).toContain('weekends.filter(w=>w.season===season)');
   });
 });

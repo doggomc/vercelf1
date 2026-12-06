@@ -1,7 +1,7 @@
 import type { FeatureContext } from '../app';
 import { $ } from '../services/dom';
 export function init(ctx: FeatureContext) {
-const { store, schedule, fadeSwapContent, escapeHtml, openModal, closeModal } = ctx;
+const { store, schedule, SITE_SEASON, fadeSwapContent, escapeHtml, openModal, closeModal } = ctx;
 /* ═══════════════ 18. RACE TIMES MODAL ═══════════════ */
 const raceTimesOverlay = $("raceTimesOverlay");
 const raceTimesList = $("raceTimesList");
@@ -73,7 +73,7 @@ function renderRaceTimes() {
       raceTimesGpSelect.disabled = true;
     }
     if (raceTimesTimezone) fadeSwapContent(raceTimesTimezone, () => {
-      raceTimesTimezone.textContent = 'The 2026 season is complete.';
+      raceTimesTimezone.textContent = `The ${SITE_SEASON} season is complete.`;
     });
     fadeSwapContent(raceTimesList, () => {
       raceTimesList.innerHTML = '<div class="state">No upcoming Grand Prix.</div>';

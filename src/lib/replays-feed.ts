@@ -1,4 +1,4 @@
-import { schedule } from '../data/schedule';
+import { loadSchedules, scheduleFor, SEASONS } from '../data/schedules';
 export type Series = 'f1' | 'f2' | 'f3' | 'supercup' | 'general';
 export type Session = { key: string; name: string; startsAt: string; replay: { id: string; publishedAt: string; sources: { label: string; url: string }[] } };
 export type Event = { id: string; title: string; series: Series; season: number; round: number; circuit: string; country: string; sessions: Session[] };
@@ -54,9 +54,9 @@ export function fullRacesEvents(items: FullRacesItem[]): Event[] {
     const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url && new URL(url).hostname === 'ok.ru' ? [{label:String(p.provider || 'OK.ru').slice(0,80),url}] : []; });
     if (!players.length || !item.date) continue;
     let round = 0, title = item.event, circuit = '', country = '';
-    if (item.season === 2026) {
+    if (scheduleFor(item.season).length) {
       const time = Date.parse(item.date + 'T12:00:00Z');
-      const choices = schedule.map(e => ({e, delta:Math.abs(time - (e.sessions.find(s => s.slug === 'race')?.ts || 0))})).sort((a,b) => a.delta-b.delta);
+      const choices = scheduleFor(item.season).map(e => ({e, delta:Math.abs(time - (e.sessions.find(s => s.slug === 'race')?.ts || 0))})).sort((a,b) => a.delta-b.delta);
       if (!Number.isFinite(time) || !choices[0] || choices[0].delta > 5*86400000) continue;
       const e = choices[0].e; round = e.round; circuit = e.locality; country = e.country === 'USA' ? 'United States' : e.country === 'UK' ? 'United Kingdom' : e.country === 'UAE' ? 'United Arab Emirates' : e.country;
     } else if (item.season === 2025) {
@@ -106,8 +106,8 @@ const isoDate = (value: unknown) => (typeof value === 'string' && /^\d{4}-\d{2}-
 export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[] {
   const result = events.map(e => ({...e, sessions:e.sessions.map(s => ({...s, replay:{...s.replay, sources:[...s.replay.sources]}}))}));
   for (const item of items) {
-    if (item.season !== 2026 || !Number.isInteger(item.round) || !Object.hasOwn(seriesNames, item.series) || sessionRank(item.series, item.key) > 98 || typeof item.name !== 'string' || !item.name || item.name.length > 40 || !/^[\w-]+$/.test(item.id) || !Array.isArray(item.sources)) continue;
-    const scheduled = schedule.find(s => s.round === item.round);
+    if (!SEASONS.includes(item.season) || !Number.isInteger(item.round) || !Object.hasOwn(seriesNames, item.series) || sessionRank(item.series, item.key) > 98 || typeof item.name !== 'string' || !item.name || item.name.length > 40 || !/^[\w-]+$/.test(item.id) || !Array.isArray(item.sources)) continue;
+    const scheduled = scheduleFor(item.season).find(s => s.round === item.round);
     if (!scheduled) continue;
     const sources = item.sources.flatMap(s => { const url = safeSource(s?.url); return url && new URL(url).hostname === 'weellz.live' ? [{label:String(s.label || 'RacingLap').replace(/^Weellz(?=\s*·|$)/i, 'RacingLap').slice(0,80),url}] : []; });
     if (!sources.length) continue;
@@ -138,7 +138,7 @@ export function parseRacingLapReplays(value: unknown): RacingLapItem[] {
   if (!data || data.api !== 'racinglap' || data.version !== 1 || !Array.isArray(data.replays) || data.replays.length > 1000) throw new Error('Invalid RacingLap catalogue');
   return data.replays.flatMap((row: any) => {
     const series = own(RACINGLAP_SERIES, row?.series?.key), types = own(RACINGLAP_TYPES, row?.series?.key), type = types && own(types, row?.type);
-    if (!series || !type || row.year !== 2026 || !Number.isInteger(row.round) || row.round < 1 || row.round > 24 || typeof row.id !== 'string' || !/^[\w-]{1,120}$/.test(row.id) || !Array.isArray(row.feeds)) return [];
+    if (!series || !type || !SEASONS.includes(row.year) || !Number.isInteger(row.round) || row.round < 1 || row.round > 24 || typeof row.id !== 'string' || !/^[\w-]{1,120}$/.test(row.id) || !Array.isArray(row.feeds)) return [];
     const sources: RacingLapItem['sources'] = [], seen = new Set<string>();
     for (const feed of row.feeds.slice(0, 50)) {
       if (typeof feed?.name !== 'string' || !feed.name.trim() || typeof feed.embed !== 'string') continue;
@@ -175,6 +175,8 @@ export async function fetchWeekends(signal?: AbortSignal): Promise<Weekend[]> {
   let live: RacingLapItem[] = [];
   try { live = await freshRacingLap(signal); } catch { /* Always retain the bundled archive if the provider is down. */ }
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  // Older seasons are fetched only when the archive actually holds sessions from them.
+  await loadSchedules([...(data.items as FullRacesItem[]), ...live].map(item => item?.season));
   // Fresh catalogue replaces the bundled copy of the same session. Older
   // bundled sessions remain available if the provider no longer lists them.
   const slot = (item: RacingLapItem) => `${item.series}:${item.season}:${item.round}:${item.key}`;

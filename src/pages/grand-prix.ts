@@ -11,8 +11,8 @@ type Entry = { position?: string; positionText?: string; grid?: string; points?:
 type ResponseData = { MRData?: { RaceTable?: { Races?: Array<{Results?: Entry[]; QualifyingResults?: Entry[]; SprintResults?: Entry[]}> } } };
 const $ = (id: string) => document.getElementById(id);
 const set = (id: string, value: string) => { const node = $(id); if (node) node.textContent = value; };
-const slug = location.pathname.split('/').filter(Boolean)[2] ?? '';
-const event = schedule.find(item => grandPrixSlug(item) === slug);
+const [gpYear, slug] = location.pathname.split('/').filter(Boolean).slice(1);
+const event = gpYear === String(SITE_SEASON) ? schedule.find(item => grandPrixSlug(item) === slug) : undefined;
 if (!event) {
   document.title = 'Grand Prix not found — FreeF1';
   set('gpTitle', 'Grand Prix not found'); set('gpLocation', 'Choose a race from the schedule.');
@@ -20,9 +20,9 @@ if (!event) {
   const robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex'; document.head.append(robots);
 } else {
   const name = displayRoundName(event);
-  document.title = `${name} 2026 — Schedule and results | FreeF1`;
-  set('gpCrumb', name); set('gpRound', `Round ${event.round} · ${formatWeekendRange(event.sessions[0].ts, event.sessions[event.sessions.length - 1].ts)} 2026${event.sprint ? ' · SPRINT WEEKEND' : ''}`);
-  const title = $('gpTitle'); if (title) title.innerHTML = `<img class="gp-flag" src="/assets/flags/vector/${roundFlagCode(event.round)}.svg" alt="" width="44" height="32" decoding="async"><span>${esc(name)} <span class="gp-year">2026</span></span>`;
+  document.title = `${name} ${SITE_SEASON} — Schedule and results | FreeF1`;
+  set('gpCrumb', name); set('gpRound', `Round ${event.round} · ${formatWeekendRange(event.sessions[0].ts, event.sessions[event.sessions.length - 1].ts)} ${SITE_SEASON}${event.sprint ? ' · SPRINT WEEKEND' : ''}`);
+  const title = $('gpTitle'); if (title) title.innerHTML = `<img class="gp-flag" src="/assets/flags/vector/${roundFlagCode(event.round, event.season)}.svg" alt="" width="44" height="32" decoding="async"><span>${esc(name)} <span class="gp-year">2026</span></span>`;
   const race = event.sessions.find(session => session.slug === 'race');
   const finished = Boolean(race && Date.now() >= race.ts + 2.5 * 3600000);
   const statusBadge = $('gpStatus'); if (statusBadge) statusBadge.innerHTML = finished ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>Completed' : 'Upcoming';

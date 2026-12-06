@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { SCHEDULE_SEASON } from '../src/data/schedule';
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : resolve('.');
 const DIST = resolve(ROOT, 'dist');
@@ -23,7 +24,7 @@ const slugify = (value: string) => value.toLowerCase().normalize('NFD')
 type Driver = { driverId: string; givenName: string; familyName: string; permanentNumber?: string };
 
 async function gridFromLive(): Promise<Driver[]> {
-  const response = await fetch('https://api.jolpi.ca/ergast/f1/2026/driverstandings/?limit=40', {
+  const response = await fetch(`https://api.jolpi.ca/ergast/f1/${SCHEDULE_SEASON}/driverstandings/?limit=40`, {
     headers: { accept: 'application/json', 'user-agent': 'freef1-build' },
     signal: AbortSignal.timeout(15000),
   });
@@ -54,13 +55,16 @@ const SITE_ORIGIN = (
 function driverPage(template: string, driver: Driver): string {
   const full = `${driver.givenName} ${driver.familyName}`.replace(/\s+/g, ' ').trim();
   return template
-    .replace('<title>Driver — FreeF1</title>', `<title>${escapeHtml(full)} — 2026 stats and results | FreeF1</title>`)
+    .replace('<title>Driver — FreeF1</title>', `<title>${escapeHtml(full)} — ${SCHEDULE_SEASON} stats and results | FreeF1</title>`)
     .replace('content="FreeF1 driver profile: 2026 championship position, points, wins, podiums, qualifying record and every round of the season."',
-      `content="${escapeHtml(`${full}, 2026 Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
+      `content="${escapeHtml(`${full}, ${SCHEDULE_SEASON} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
     .replace('</head>', `  <link rel="canonical" href="${SITE_ORIGIN}/drivers/${slugify(full)}/">\n`
-      + `  <meta property="og:title" content="${escapeHtml(`${full} — 2026 stats and results | FreeF1`)}">\n`
+      + `  <meta property="og:title" content="${escapeHtml(`${full} — ${SCHEDULE_SEASON} stats and results | FreeF1`)}">\n`
       + `  <meta property="og:url" content="${SITE_ORIGIN}/drivers/${slugify(full)}/">\n</head>`);
 }
+
+/* Every remaining "2026" in the template is a season label (or the footer year fallback). */
+const seasonize = (html: string) => html.replaceAll('2026', String(SCHEDULE_SEASON));
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char] as string));
@@ -75,8 +79,11 @@ export function driverPages(): Plugin {
        final and the copies need no further rewriting. */
     closeBundle: { order: 'post', handler: async () => {
       if (!existsSync(DIST)) return;
-      const template = existsSync(TEMPLATE) ? readFileSync(TEMPLATE, 'utf8') : existsSync(FALLBACK) ? readFileSync(FALLBACK, 'utf8') : null;
-      if (!template) throw new Error('driver profile template was not built; expected dist/driver.html (driver.html entry)');
+      const built = existsSync(TEMPLATE) ? readFileSync(TEMPLATE, 'utf8') : existsSync(FALLBACK) ? readFileSync(FALLBACK, 'utf8') : null;
+      if (!built) throw new Error('driver profile template was not built; expected dist/driver.html (driver.html entry)');
+      /* The template's season labels are written for the season it was authored in. The pages are
+         rewritten from the raw template below; the fallback page itself gets the active season. */
+      writeFileSync(TEMPLATE, seasonize(built));
 
       let grid: Driver[] | null = null;
       let source = 'live';
@@ -86,7 +93,7 @@ export function driverPages(): Plugin {
         source = grid ? 'cached' : 'none';
         console.warn(`[drivers] live grid unavailable (${(error as Error).message}); using ${source} grid`);
       }
-      if (!grid) throw new Error('could not resolve the 2026 grid: live lookup failed and no benchmarks/driver-grid.json exists');
+      if (!grid) throw new Error(`could not resolve the ${SCHEDULE_SEASON} grid: live lookup failed and no benchmarks/driver-grid.json exists`);
 
       /* Prove the slug rule still produces the canonical URLs before writing any. */
       const slugs = grid.map((driver) => slugify(`${driver.givenName} ${driver.familyName}`));
@@ -99,7 +106,7 @@ export function driverPages(): Plugin {
         const dir = join(DIST, 'drivers', slug);
         mkdirSync(dir, { recursive: true });
         const driver = grid[slugs.indexOf(slug)];
-        writeFileSync(join(dir, 'index.html'), driverPage(template, driver));
+        writeFileSync(join(dir, 'index.html'), seasonize(driverPage(built, driver)));
       }
 
       writeFileSync(resolve(ROOT, 'benchmarks/driver-grid.json'), JSON.stringify({

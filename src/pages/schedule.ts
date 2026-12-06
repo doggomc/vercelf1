@@ -9,7 +9,7 @@ import {
   type RaceEvent,
 } from '../services/weekend';
 import {
-  displayRoundName, esc, grandPrixHref, formatScheduleClock, formatSessionLong, formatWeekendRange,
+  circuitImageHref, displayRoundName, esc, grandPrixHref, formatScheduleClock, formatSessionLong, formatWeekendRange,
   roundFlagCode, viewerTimeZoneLabel, winnerDriverHref, winnerTeamColor,
   winnerTeamHref, winnerTeamName,
 } from './schedule-format';
@@ -240,11 +240,11 @@ function render(): void {
             <span class="sc-rnd-num num">${event.round}</span>
           </div>
           <div class="sc-thumb">
-            <img data-circuit-src="/assets/circuits/${event.round}.webp" alt="" width="144" height="81" decoding="async">
+            <img data-circuit-src="${circuitImageHref(event)}" alt="" width="144" height="81" decoding="async">
           </div>
           <div class="sc-main">
             <div class="sc-title-row">
-              ${scheduleFlag(roundFlagCode(event.round))}
+              ${scheduleFlag(roundFlagCode(event.round, event.season))}
               <h3 class="sc-gp-name">${esc(title)}</h3>
               ${event.sprint ? '<span class="sc-lozenge sc-lozenge-sprint">Sprint</span>' : ''}
             </div>

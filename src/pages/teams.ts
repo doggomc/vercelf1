@@ -83,7 +83,7 @@ function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | nul
         </div>
         ${pos ? `<span class="tm-pos" aria-hidden="true">${esc(pos)}</span>` : ''}
       </div>
-      ${team.logo ? `<img class="tm-car" src="${esc(TEAM_CAR(team.logo, 480))}" alt="${esc(team.name)} 2026 car" width="480" height="106" loading="${loading}" decoding="async">` : ''}
+      ${team.logo ? `<img class="tm-car" src="${esc(TEAM_CAR(team.logo, 480))}" alt="${esc(team.name)} ${SITE_SEASON} car" width="480" height="106" loading="${loading}" decoding="async">` : ''}
       <div class="tm-drivers">${chips}</div>
     </a>`;
   }).join('');

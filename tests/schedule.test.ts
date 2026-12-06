@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schedule } from '../src/data/schedule';
 import {
-  displayRoundName, formatScheduleClock, formatWeekendRange,
+  circuitImageHref, displayRoundName, formatScheduleClock, formatWeekendRange,
   ROUND_FLAGS, roundFlagCode, viewerTimeZoneLabel,
 } from '../src/pages/schedule-format';
 import { mapPool } from '../src/services/pool';
@@ -22,13 +22,14 @@ describe('embedded calendar', () => {
     }
   });
   it('ships self-hosted circuit thumbnails, host flags, and an ICS feed for all 23 rounds', () => {
-    expect(ROUND_FLAGS.length).toBe(schedule.length);
+    expect(schedule).toHaveLength(23);
+    expect(ROUND_FLAGS.length).toBe(23);
     for (const event of schedule) {
-      const flag = roundFlagCode(event.round);
+      const flag = roundFlagCode(event.round, event.season);
       expect(flag).toMatch(/^[a-z]{2}$/);
       expect(existsSync(resolve(ROOT, `assets/flags/${flag}-40.png`))).toBe(true);
       expect(existsSync(resolve(ROOT, `assets/flags/${flag}-w80.png`))).toBe(true);
-      expect(existsSync(resolve(ROOT, `assets/circuits/${event.round}.webp`))).toBe(true);
+      expect(existsSync(resolve(ROOT, circuitImageHref(event).replace(/^\//, '')))).toBe(true);
     }
     const ics = readFileSync(resolve(ROOT, 'site-assets/calendar/f1.ics'), 'utf8');
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);

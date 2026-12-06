@@ -88,13 +88,16 @@ for (const page of ['index.html', 'cockpit.html', 'help.html', '404.html']) {
 }
 assert(existsSync('dist/grand-prix.html'), 'Grand Prix template missing');
 assert(readFileSync('dist/grand-prix.html', 'utf8').includes('<div class="session-island-slot"></div>'), 'Grand Prix pages must reserve island space');
-const gpDirs = (await import('node:fs')).readdirSync('dist/grand-prix/2026');
-assert.equal(gpDirs.length, 23, 'all 23 Grand Prix pages must be generated');
+const ACTIVE_SEASON = Number(/SCHEDULE_SEASON(?:\s*:\s*number)?\s*=\s*(\d{4})/.exec(readFileSync('src/data/schedule.ts', 'utf8'))?.[1] ?? 2026);
+const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/\{round:\d+,/g) ?? []).length;
+const gpDirs = (await import('node:fs')).readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
+assert.equal(gpDirs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
 for (const slug of gpDirs) {
-  const html = readFileSync(`dist/grand-prix/2026/${slug}/index.html`, 'utf8');
-  assert(html.includes(`/grand-prix/2026/${slug}/`), `missing Grand Prix canonical: ${slug}`);
+  const html = readFileSync(`dist/grand-prix/${ACTIVE_SEASON}/${slug}/index.html`, 'utf8');
+  assert(html.includes(`/grand-prix/${ACTIVE_SEASON}/${slug}/`), `missing Grand Prix canonical: ${slug}`);
 }
-assert(existsSync('dist/assets/circuits/1.webp') && existsSync('dist/assets/circuits/23.webp'), 'circuit thumbnails missing in dist/assets/circuits/');
+const circuitDir = ACTIVE_SEASON === 2026 ? 'dist/assets/circuits' : `dist/assets/circuits/${ACTIVE_SEASON}`;
+assert(existsSync(`${circuitDir}/1.webp`) && existsSync(`${circuitDir}/${ROUNDS}.webp`), `circuit thumbnails missing in ${circuitDir}/`);
 /* Standings stopped being a thin shell when it took on the leaders, the pills and
    two live tables: it fetches both championships, caches each, paints the two
    leader cards, and has an error state. That is a page of work, so it gets its

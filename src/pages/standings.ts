@@ -1,6 +1,7 @@
 import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
+import { SITE_SEASON } from '../config';
 import { fetchStandings } from '../services/standings-data';
 import { TEAM_CAR, TEAM_HEX, TEAM_LOGO } from '../data/teams';
 import { headshot, portrait } from '../data/driver-portraits';
@@ -140,7 +141,7 @@ async function paintLeaders(drivers: DriverRow[], constructors: ConstructorRow[]
       card.setAttribute('aria-label', `${team}, ${top.points} points, constructors' leaders`);
     }
     const car = $('leaderTeamCar') as HTMLImageElement | null;
-    if (car && slug) { car.src = TEAM_CAR(slug, 480); car.alt = `${team} 2026 car`; }
+    if (car && slug) { car.src = TEAM_CAR(slug, 480); car.alt = `${team} ${SITE_SEASON} car`; }
     set('leaderTeamName', team);
     set('leaderTeamPoints', top.points);
   }

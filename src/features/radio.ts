@@ -158,7 +158,7 @@ async function radioRcLoadSessions() {
     sessions = [];
   }
   if (!Array.isArray(sessions) || !sessions.length) {
-    // Upstream unreachable: synthesize from embedded official 2026 calendar
+    // Upstream unreachable: synthesize from the embedded official calendar
     let sKey = 11200;
     sessions = [];
     schedule.forEach((ev) => {
@@ -173,7 +173,7 @@ async function radioRcLoadSessions() {
           circuit_short_name: ev.locality,
           country_name: ev.country,
           location: ev.locality,
-          year: 2026
+          year: SITE_SEASON
         });
       });
     });

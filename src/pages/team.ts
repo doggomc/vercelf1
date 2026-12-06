@@ -127,7 +127,7 @@ async function paint(): Promise<void> {
     const body = $('tpResultsBody');
     if (body) {
       body.removeAttribute('aria-busy');
-      body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="/teams">2026 teams</a>.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="/teams">${SITE_SEASON} teams</a>.</td></tr>`;
     }
     document.title = 'Constructor not found — FreeF1';
     const robots = document.createElement('meta');

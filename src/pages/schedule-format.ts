@@ -3,6 +3,7 @@
    and kept independent of driver-core so neither /drivers nor /schedule pulls
    championship-table or theme-catalogue code it does not use. */
 
+import { SEASON_FLAGS } from '../data/season-flags';
 import { slugify } from '../data/slugs';
 
 export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) =>
@@ -40,25 +41,30 @@ export const winnerTeamColor = (apiName?: string) => (apiName && TEAM_COLOR[apiN
 export const winnerDriverHref = (givenName: string, familyName: string) => `/drivers/${slugify(`${givenName} ${familyName}`)}/`;
 export const winnerTeamHref = (apiName: string) => `/teams/${slugify(winnerTeamName(apiName))}/`;
 
-export const ROUND_FLAGS = [
-  'au', 'cn', 'jp', 'us', 'ca', 'mc', 'es', 'at', 'gb', 'be', 'hu', 'nl',
-  'it', 'es', 'az', 'my', 'sg', 'us', 'mx', 'br', 'us', 'qa', 'ae',
-] as const;
+/** Host flag of every 2026 round, in order. Kept for the flag atlas and the CDN map. */
+export const ROUND_FLAGS: readonly string[] = SEASON_FLAGS[2026];
 
-export function roundFlagCode(round: number): string {
-  return ROUND_FLAGS[round - 1] ?? '';
+export function roundFlagCode(round: number, season: number): string {
+  return SEASON_FLAGS[season]?.[round - 1] ?? '';
 }
 
-export function displayRoundName(event: { round: number; name: string; country: string }): string {
+export function displayRoundName(event: { round: number; name: string; country: string; season?: number }): string {
   if (event.name === 'Barcelona-Catalunya Grand Prix') return 'Barcelona Grand Prix';
-  if (event.round === 16 && event.country === 'Malaysia' && event.name === 'Bahrain Grand Prix') {
+  // 2026 only: that year's Bahrain Grand Prix was held at Sepang.
+  if ((event.season === undefined || event.season === 2026) && event.round === 16 && event.country === 'Malaysia' && event.name === 'Bahrain Grand Prix') {
     return 'Bahrain Grand Prix in Malaysia';
   }
   return event.name;
 }
 
-export function grandPrixSlug(event: {round: number; name: string; country: string}): string { return slugify(displayRoundName(event)); }
-export function grandPrixHref(event: {round: number; name: string; country: string}): string { return `/grand-prix/2026/${grandPrixSlug(event)}/`; }
+/** Circuit thumbnails are keyed by round inside a season's folder; 2026 art sits at the top level. */
+export function circuitImageHref(event: { round: number; season: number }): string {
+  const season = event.season;
+  return season === 2026 ? `/assets/circuits/${event.round}.webp` : `/assets/circuits/${season}/${event.round}.webp`;
+}
+
+export function grandPrixSlug(event: {round: number; name: string; country: string; season?: number}): string { return slugify(displayRoundName(event)); }
+export function grandPrixHref(event: {round: number; name: string; country: string; season: number}): string { return `/grand-prix/${event.season}/${grandPrixSlug(event)}/`; }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 

@@ -1,12 +1,13 @@
 import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
+import { SITE_SEASON } from '../config';
 import { portrait } from '../data/driver-portraits';
 import { esc, loadStandings, driverSlug, type StandingRow } from './driver-core';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { flagHtml } from '../data/flags';
 
-/* The eleven constructors on the 2026 grid, in the colours they race. Inlined
+/* The constructors on the grid, in the colours they race. Inlined
    because a card needs a colour and nothing else from the roster module. */
 const TEAM_HEX: Record<string, string> = {
   McLaren: '#FF8000', Ferrari: '#DC0000', 'Red Bull': '#1E41FF', Mercedes: '#00D2BE',
@@ -60,5 +61,5 @@ loadStandings().then(({ rows, round }) => {
   }
 }).catch(() => {
   if (grid) grid.removeAttribute('aria-busy');
-  if (status) status.textContent = 'The 2026 grid could not be loaded. Refresh to try again.';
+  if (status) status.textContent = `The ${SITE_SEASON} grid could not be loaded. Refresh to try again.`;
 });

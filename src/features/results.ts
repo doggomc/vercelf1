@@ -3,7 +3,7 @@ import type { FeatureContext } from '../app';
 import { $ } from '../services/dom';
 import { resultCacheFresh } from './session-data-cache';
 export function init(ctx: FeatureContext) {
-const { schedule, store, fetchWithTimeout, scheduleAnimationFrame, hexFor, inkOn, escapeHtml, openModal, closeModal } = ctx;
+const { schedule, store, SITE_SEASON, fetchWithTimeout, scheduleAnimationFrame, hexFor, inkOn, escapeHtml, openModal, closeModal } = ctx;
 /* ═══════════════ 17. SHARED CLASSIFICATION & SESSION RESULTS MODAL ═══════════════ */
 
 
@@ -79,7 +79,7 @@ async function fetchSessionClassification(round, sessionType = "results") {
   // Fetch from Jolpica Ergast
   try {
     const endpoint = sessionType === "race" ? "results" : sessionType;
-    const jolpicaUrl = `https://api.jolpi.ca/ergast/f1/2026/${round}/${endpoint}.json`;
+    const jolpicaUrl = `https://api.jolpi.ca/ergast/f1/${SITE_SEASON}/${round}/${endpoint}.json`;
     const r = await fetchWithTimeout(jolpicaUrl, {}, 5000);
     if (r.ok) {
       const data = await r.json();
