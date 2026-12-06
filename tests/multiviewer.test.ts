@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
+import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, liteMultiview, liveTileCap, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
   it('provides persistent, accessible idle settings and reduced-motion support', () => {
@@ -12,6 +12,44 @@ describe('multiviewer geometry & feed classification', () => {
     expect(source).toContain('!autoHideInput.checked');
     expect(css).toContain('.mvx.is-idle .mvx-top');
     expect(css).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('keeps the nine-stream limit and only limits how many tiles play on weak devices', () => {
+    expect(MAX_TILES).toBe(9);
+    const phone = { location: { search: '' }, navigator: { hardwareConcurrency: 8, deviceMemory: 8 }, matchMedia: (q: string) => ({ matches: q.includes('coarse') }), screen: { width: 390, height: 844 } };
+    const desktop = { location: { search: '' }, navigator: { hardwareConcurrency: 12, deviceMemory: 16 }, matchMedia: () => ({ matches: false }), screen: { width: 1920, height: 1080 } };
+    const weakLaptop = { ...desktop, navigator: { hardwareConcurrency: 2, deviceMemory: 8 } };
+    const lowMemory = { ...desktop, navigator: { hardwareConcurrency: 12, deviceMemory: 2 } };
+    const tablet = { ...phone, screen: { width: 1024, height: 1366 } };
+
+    expect(liteMultiview(phone)).toBe(true);
+    expect(liteMultiview(weakLaptop)).toBe(true);
+    expect(liteMultiview(lowMemory)).toBe(true);
+    expect(liteMultiview(desktop)).toBe(false);
+    expect(liteMultiview(tablet)).toBe(false);
+    // A capable machine still plays every tile; weak devices play a few and keep the rest as posters.
+    expect(liveTileCap(false, desktop)).toBe(MAX_TILES);
+    expect(liveTileCap(true, phone)).toBe(2);
+    expect(liveTileCap(true, weakLaptop)).toBe(3);
+    // The address bar can force either mode.
+    expect(liteMultiview({ ...desktop, location: { search: '?mvlite=1' } })).toBe(true);
+    expect(liteMultiview({ ...phone, location: { search: '?mvlite=0' } })).toBe(false);
+  });
+
+  it('cuts the repeated layout work that makes the grid feel heavy', () => {
+    const source = readFileSync(new URL('../src/features/multiviewer.ts', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    expect(source).toContain('export const MAX_TILES = 9;');
+    // Layout is skipped when nothing that affects the boxes has changed.
+    expect(source).toContain('if (key === layoutKey) return;');
+    // Waking the controls and the 60s sync both go through the same early exit.
+    expect(source).toContain('if (wasIdle && open) requestAnimationFrame(relayout);');
+    // Weak devices mount a player per live slot only, and a tap swaps which tiles are live.
+    expect(source).toContain("poster.dataset.mvxPlay = '';");
+    expect(source).toContain('while (liveIds.length > LIVE_CAP)');
+    expect(source).toContain('const victim = liveIds.find((x) => x !== id && x !== audio);');
+    expect(css).toContain('.mvx.is-lite .mvx-tile { transition: none; }');
+    expect(css).toContain('.mvx-tile.is-paused .mvx-paused');
   });
 
   it('explains the auto-streams state without inventing a restart time', () => {

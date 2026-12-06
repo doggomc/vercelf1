@@ -54,6 +54,36 @@ export function emptyMultiviewMessage(configKnown: boolean, autoEnabled: boolean
 }
 
 export const MAX_TILES = 9;
+/* A phone, a small tablet or a low-core / low-memory machine cannot decode a wall of live players:
+   every tile is a separate player, so the cost grows with each one that is playing. The number of
+   streams a visitor can add is unchanged (MAX_TILES). On those devices only a few tiles play at
+   once; the rest wait as tap-to-play posters, so the page stays responsive.
+   ?mvlite=1 or ?mvlite=0 in the address overrides the guess. */
+export interface DeviceProbe {
+  location?: { search?: string };
+  navigator?: { hardwareConcurrency?: number; deviceMemory?: number };
+  matchMedia?: (query: string) => { matches: boolean };
+  screen?: { width?: number; height?: number };
+}
+export function liteMultiview(win: DeviceProbe = window): boolean {
+  try {
+    const override = new URLSearchParams(win.location?.search || '').get('mvlite');
+    if (override === '1') return true;
+    if (override === '0') return false;
+    const cores = Number(win.navigator?.hardwareConcurrency) || 0;
+    const memory = Number(win.navigator?.deviceMemory) || 0;
+    if ((cores && cores <= 4) || (memory && memory <= 4)) return true;
+    const coarse = Boolean(win.matchMedia?.('(pointer: coarse)').matches);
+    const short = Math.min(Number(win.screen?.width) || 0, Number(win.screen?.height) || 0);
+    return coarse && short > 0 && short < 820;
+  } catch { return false; }
+}
+/* How many tiles may play at once: every tile on a capable machine, two on a phone, three on a
+   weak desktop or tablet. */
+export function liveTileCap(lite: boolean, win: DeviceProbe = window): number {
+  if (!lite) return MAX_TILES;
+  try { return win.matchMedia?.('(pointer: coarse)').matches ? 2 : 3; } catch { return 2; }
+}
 const GAP = 6;
 const STATE_KEY = 'freef1_mvx_state_v1';
 
@@ -502,6 +532,11 @@ export function init(ctx: any) {
 
   const tiles = new Map<string, HTMLElement>();
   const frames = new Map<string, HTMLIFrameElement>();
+  /* Weak device: tiles are still added up to MAX_TILES, but only LIVE_CAP of them play at once. */
+  const lite = liteMultiview();
+  const LIVE_CAP = liveTileCap(lite);
+  const liveIds: string[] = [];
+  panel.classList.toggle('is-lite', lite);
   const loadTimers = new Map<HTMLElement, number>();
   let ids: string[] = [];
   let audio: string | null = null;
@@ -594,12 +629,19 @@ export function init(ctx: any) {
     }
   }
 
+  let layoutKey = '';
   function relayout() {
     const w = stageEl.clientWidth;
     const h = stageEl.clientHeight;
     stageEl.classList.toggle('is-empty', ids.length === 0);
     stageEl.classList.toggle('no-streams', streams().length === 0);
-    if (!w || !h || !ids.length) return;
+    if (!w || !h || !ids.length) { layoutKey = ''; return; }
+    /* Nothing that affects the boxes has changed since the last pass: skip every style write.
+       Waking the controls and the 60s sync both land here, and on a weak device each skipped
+       write is a layout/paint of up to nine players that never happens. */
+    const key = `${w}x${h}|${mode}|${audio}|${ids.join(',')}|${mode === 'custom' ? JSON.stringify(customBoxes) : ''}`;
+    if (key === layoutKey) return;
+    layoutKey = key;
     /* Reserve 2px around the stage perimeter so the 2px #e10600 outer ring on the audio tile never clips. */
     const pad = 2;
     const layouts = {grid:layout, focus:focusLayout, mosaic:mosaicLayout, strip:stripLayout};
@@ -694,6 +736,7 @@ export function init(ctx: any) {
   function setAudio(id: string) {
     if (previewMode || audio === id || !ids.includes(id)) return;
     audio = id;
+    if (lite) activate(id);
     paintAudio(true);
     saveState();
   }
@@ -718,9 +761,76 @@ export function init(ctx: any) {
        stream or interrupting active commentary audio (audio stays on the speaker toggle). */
     ids = [id, ...ids.filter((x) => x !== id)];
     if (mode === 'grid') mode = 'focus';
+    if (lite) activate(id);
     paintChrome();
     relayout();
     saveState();
+  }
+
+  /* Mount one tile's player. The tile is created first; a lite device only mounts the tiles that
+     are within its live cap. */
+  function mountFrame(id: string) {
+    const tile = tiles.get(id);
+    const stream = byId(id);
+    if (!tile || !stream || frames.has(id) || previewMode) return;
+    markTileLoading(tile, 5500);
+    if (!stream.live) tile.classList.add('is-off');
+    const f = document.createElement('iframe');
+    const nextUrl = tileUrl(stream.streamId, id !== audio, stream.pasted);
+    f.src = nextUrl;
+    f.dataset.state = id === audio ? 'on' : 'off';
+    f.allow = ALLOW;
+    f.setAttribute('allow', ALLOW);
+    f.allowFullscreen = true;
+    if (stream.stripped || nextUrl.includes('/api/stream/weellz-embed')) {
+      f.setAttribute('sandbox', STRIPPED_SANDBOX);
+      f.referrerPolicy = 'origin';
+    } else {
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+    }
+    f.title = stream.title;
+    f.dataset.stream = stream.streamId;
+
+    f.addEventListener('load', () => {
+      clearTileLoading(tile);
+      // Players can install their message handler after the iframe load event.
+      let attempts = 0;
+      const sync = () => {
+        if (!f.isConnected || frames.get(id) !== f) return;
+        postRacingLapAudio(f, id !== audio, true);
+        if (++attempts < (lite ? 2 : 6)) window.setTimeout(sync, 500);
+      };
+      sync();
+      if (!racingLapOrigin(f.src)) paintAudio(false);
+    });
+
+    tile.prepend(f);
+    frames.set(id, f);
+    tile.classList.remove('is-paused');
+  }
+
+  /* Tap to play: the tile joins the live set, and the oldest tile that is neither the one just
+     tapped nor the audible one goes back to its poster. The number of players never exceeds the cap. */
+  function activate(id: string) {
+    if (previewMode || frames.has(id) || !tiles.has(id)) return;
+    mountFrame(id);
+    const at = liveIds.indexOf(id);
+    if (at >= 0) liveIds.splice(at, 1);
+    liveIds.push(id);
+    while (liveIds.length > LIVE_CAP) {
+      const victim = liveIds.find((x) => x !== id && x !== audio);
+      if (!victim) break;
+      deactivate(victim);
+    }
+  }
+
+  function deactivate(id: string) {
+    const f = frames.get(id);
+    if (f) { f.src = 'about:blank'; f.remove(); frames.delete(id); }
+    const at = liveIds.indexOf(id);
+    if (at >= 0) liveIds.splice(at, 1);
+    const tile = tiles.get(id);
+    if (tile) { clearTileLoading(tile); tile.classList.add('is-paused'); }
   }
 
   function createTile(id: string): HTMLElement {
@@ -752,38 +862,6 @@ export function init(ctx: any) {
       tiles.set(id, tile);
       return tile;
     }
-    markTileLoading(tile, 5500);
-    if (!stream.live) tile.classList.add('is-off');
-
-    const f = document.createElement('iframe');
-    const nextUrl = tileUrl(stream.streamId, id !== audio, stream.pasted);
-    f.src = nextUrl;
-    f.dataset.state = id === audio ? 'on' : 'off';
-    f.allow = ALLOW;
-    f.setAttribute('allow', ALLOW);
-    f.allowFullscreen = true;
-    if (stream.stripped || nextUrl.includes('/api/stream/weellz-embed')) {
-      f.setAttribute('sandbox', STRIPPED_SANDBOX);
-      f.referrerPolicy = 'origin';
-    } else {
-      f.referrerPolicy = 'strict-origin-when-cross-origin';
-    }
-    f.title = stream.title;
-    f.dataset.stream = stream.streamId;
-
-    f.addEventListener('load', () => {
-      clearTileLoading(tile);
-      // Players can install their message handler after the iframe load event.
-      let attempts = 0;
-      const sync = () => {
-        if (!f.isConnected || frames.get(id) !== f) return;
-        postRacingLapAudio(f, id !== audio, true);
-        if (++attempts < 6) window.setTimeout(sync, 500);
-      };
-      sync();
-      if (!racingLapOrigin(f.src)) paintAudio(false);
-    });
-
     const loadRing = document.createElement('span');
     loadRing.className = 'mvx-tile-load';
     loadRing.setAttribute('aria-hidden', 'true');
@@ -811,26 +889,40 @@ export function init(ctx: any) {
       </span>
     `;
 
-    tile.append(f, loadRing, bar, moveHandle, resizeHandle);
+    /* Lite devices: a tile that is not playing shows this poster instead of a player. */
+    const poster = document.createElement('button');
+    poster.type = 'button';
+    poster.className = 'mvx-paused';
+    poster.dataset.mvxPlay = '';
+    poster.setAttribute('aria-label', `Play ${stream.title}`);
+    poster.innerHTML = `<span class="mvx-paused-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="mvx-paused-name">${escapeText(stream.title)}</span><small>Tap to play</small>`;
+
+    tile.append(loadRing, bar, poster, moveHandle, resizeHandle);
     tiles.set(id, tile);
-    frames.set(id, f);
+    if (lite) tile.classList.add('is-paused');
+    else mountFrame(id);
     return tile;
   }
 
   function draw() {
+    layoutKey = '';
     for (const [id, tile] of tiles) {
       if (!ids.includes(id)) {
-        clearTileLoading(tile);
-        const f = frames.get(id);
-        if (f) f.src = 'about:blank';
+        deactivate(id);
         tile.remove();
         tiles.delete(id);
-        frames.delete(id);
       }
     }
     for (const id of ids) {
       if (!tiles.has(id)) {
         tilesEl.appendChild(createTile(id));
+      }
+    }
+    if (lite && !previewMode) {
+      // Fill the live slots: the audible tile first, then the leading tiles.
+      for (const id of [audio, ...ids]) {
+        if (liveIds.length >= LIVE_CAP) break;
+        if (id && tiles.has(id)) activate(id);
       }
     }
     /* Never re-append existing tiles: moving an iframe's parent reloads the stream in browsers,
@@ -1122,6 +1214,7 @@ export function init(ctx: any) {
       for (const [, tile] of tiles) clearTileLoading(tile);
       for (const [, f] of frames) f.src = 'about:blank';
       frames.clear();
+      liveIds.length = 0;
       tiles.clear();
       ids = [];
       audio = null;
@@ -1414,7 +1507,8 @@ export function init(ctx: any) {
     const tile = target.closest<HTMLElement>('.mvx-tile');
     const tileId = tile?.dataset.feed;
     if (!tileId) return;
-    if (target.closest('[data-mvx-audio]')) setAudio(tileId);
+    if (target.closest('[data-mvx-play]')) activate(tileId);
+    else if (target.closest('[data-mvx-audio]')) setAudio(tileId);
     else if (target.closest('[data-mvx-big]')) makeBig(tileId);
     else if (target.closest('[data-mvx-remove]')) remove(tileId);
   });
