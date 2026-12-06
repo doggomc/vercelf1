@@ -17,21 +17,24 @@ const server = await createServer({
 });
 try {
   const { schedule, SCHEDULE_SEASON: season } = await server.ssrLoadModule('/src/data/schedule.ts');
+  /* The rounds, preceded by the season's pre-season testing days when it has any. */
+  const { calendar } = await server.ssrLoadModule('/src/services/weekend.ts');
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = (ts) => { const d = new Date(ts); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
   const esc = (value) => value.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//FreeF1//${season} Formula 1 Calendar//EN`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    `X-WR-CALNAME:Formula 1 ${season} — FreeF1`, `X-WR-CALDESC:Every ${season} Formula 1 practice, sprint, qualifying and race session.`,
+    `X-WR-CALNAME:Formula 1 ${season} — FreeF1`, `X-WR-CALDESC:Every ${season} Formula 1 practice, sprint, qualifying and race session${calendar.length > schedule.length ? ', and the pre-season testing days' : ''}.`,
   ];
-  for (const event of schedule) {
+  for (const event of calendar) {
+    const isTesting = event.round === 0;
     for (const session of event.sessions) {
-      const end = session.ts + (session.slug === 'race' ? 2 : 1) * 3_600_000;
+      const end = session.ts + (isTesting ? (session.windowMs ?? 8 * 3_600_000) : (session.slug === 'race' ? 2 : 1) * 3_600_000);
       lines.push(
-        'BEGIN:VEVENT', `UID:f1-${season}-r${event.round}-${session.slug}@freef1.netlify.app`, `DTSTAMP:${season}0101T000000Z`,
+        'BEGIN:VEVENT', `UID:f1-${season}-${isTesting ? 'testing' : `r${event.round}`}-${session.slug}@freef1.netlify.app`, `DTSTAMP:${season}0101T000000Z`,
         `DTSTART:${stamp(session.ts)}`, `DTEND:${stamp(end)}`, `SUMMARY:F1 ${event.name}: ${session.name}`,
         `LOCATION:${esc(`${event.circuit}, ${event.locality}, ${event.country}`)}`,
-        `DESCRIPTION:Round ${event.round} of ${schedule.length} · Watch live on FreeF1: https://freef1-live.vercel.app/cockpit`, 'END:VEVENT',
+        `DESCRIPTION:${isTesting ? 'Pre-season testing' : `Round ${event.round} of ${schedule.length}`} · Watch live on FreeF1: https://freef1-live.vercel.app/cockpit`, 'END:VEVENT',
       );
     }
   }
@@ -40,10 +43,10 @@ try {
   if (process.argv.includes('--check')) {
     const current = readFileSync(FILE, 'utf8');
     if (current !== text) { console.error(`${FILE} is out of date for ${season}; run: node scripts/make-ics.mjs`); process.exit(1); }
-    console.log(`${FILE} matches the ${season} calendar (${schedule.length} rounds)`);
+    console.log(`${FILE} matches the ${season} calendar (${schedule.length} rounds, ${calendar.length - schedule.length} testing events)`);
   } else {
     writeFileSync(FILE, text);
-    console.log(`${FILE} written for ${season}: ${schedule.length} rounds, ${schedule.reduce((n, e) => n + e.sessions.length, 0)} sessions`);
+    console.log(`${FILE} written for ${season}: ${schedule.length} rounds, ${calendar.reduce((n, e) => n + e.sessions.length, 0)} sessions`);
   }
 } finally {
   await server.close();

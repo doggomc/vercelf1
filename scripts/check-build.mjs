@@ -70,7 +70,9 @@ assert(liveTimingSize < LIVE_TIMING_BUDGET, `live-timing.html ships ${liveTiming
 // Round cards now link to dedicated GP pages while retaining the quick timetable.
 // The featured current/next round reuses the calendar card and synchronizes its timetable.
 // Viewport-aware circuit loading keeps offscreen image requests down.
-const SCHEDULE_BUDGET = 11 * 1024 + 320;
+// Raised by 192 B for the season's pre-season testing days, which every page that shows the next
+// session now carries: the 2027 dry run (24 rounds and four test days) measures 11,642 B.
+const SCHEDULE_BUDGET = 11 * 1024 + 512;
 const scheduleSize = pageGzip('schedule.html');
 console.log(`schedule gzip: ${scheduleSize} B of ${SCHEDULE_BUDGET}`);
 assert(scheduleSize < SCHEDULE_BUDGET, `schedule.html ships ${scheduleSize} B gzip — over the ${SCHEDULE_BUDGET} B budget`);
@@ -89,7 +91,8 @@ for (const page of ['index.html', 'cockpit.html', 'help.html', '404.html']) {
 assert(existsSync('dist/grand-prix.html'), 'Grand Prix template missing');
 assert(readFileSync('dist/grand-prix.html', 'utf8').includes('<div class="session-island-slot"></div>'), 'Grand Prix pages must reserve island space');
 const ACTIVE_SEASON = Number(/SCHEDULE_SEASON(?:\s*:\s*number)?\s*=\s*(\d{4})/.exec(readFileSync('src/data/schedule.ts', 'utf8'))?.[1] ?? 2026);
-const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/\{round:\d+,/g) ?? []).length;
+/* Rounds start at 1; the pre-season testing in the same file is round 0 and has no page. */
+const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/\{round:[1-9]\d*,/g) ?? []).length;
 const gpDirs = (await import('node:fs')).readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
 assert.equal(gpDirs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
 for (const slug of gpDirs) {

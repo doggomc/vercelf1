@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { schedule, SCHEDULE_SEASON } from '../src/data/schedule';
-import { findNextSession, sessionWindowMs, winterBreakSeason } from '../src/services/weekend';
+import { SCHEDULE_SEASON } from '../src/data/schedule';
+import { calendar, findNextSession, sessionWindowMs, winterBreakSeason } from '../src/services/weekend';
 
-const first = schedule[0].sessions[0];
-const lastEvent = schedule[schedule.length - 1];
+/* The calendar on show: the rounds of the active season, preceded by its testing days when it has any. */
+const first = calendar[0].sessions[0];
+const lastEvent = calendar[calendar.length - 1];
 const last = lastEvent.sessions[lastEvent.sessions.length - 1];
 const seasonEnd = last.ts + sessionWindowMs(last);
 

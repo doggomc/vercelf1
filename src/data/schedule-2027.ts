@@ -26,3 +26,12 @@ export const rawSchedule2027 = [
  {round:23,slug:"qatar",name:"Qatar Grand Prix",circuit:"Lusail International Circuit",locality:"Lusail",country:"Qatar",sprint:true,tz:"Asia/Qatar",sessions:[{slug:"fp1",name:"Practice 1",start:"2027-12-03T08:00:00Z"},{slug:"sprint-qualifying",name:"Sprint Qualifying",start:"2027-12-03T11:00:00Z"},{slug:"sprint",name:"Sprint",start:"2027-12-04T08:00:00Z"},{slug:"qualifying",name:"Qualifying",start:"2027-12-04T11:00:00Z"},{slug:"race",name:"Race",start:"2027-12-05T11:00:00Z"}]},
  {round:24,slug:"abudhabi",name:"Abu Dhabi Grand Prix",circuit:"Yas Marina Circuit",locality:"Abu Dhabi",country:"UAE",sprint:true,tz:"Asia/Dubai",sessions:[{slug:"fp1",name:"Practice 1",start:"2027-12-10T07:00:00Z"},{slug:"sprint-qualifying",name:"Sprint Qualifying",start:"2027-12-10T10:00:00Z"},{slug:"sprint",name:"Sprint",start:"2027-12-11T07:00:00Z"},{slug:"qualifying",name:"Qualifying",start:"2027-12-11T10:00:00Z"},{slug:"race",name:"Race",start:"2027-12-12T10:00:00Z"}]},
 ];
+
+/* pre-season testing: written by scripts/fetch-calendar.py */
+export const rawTesting2027 = {round:0,slug:"pre-season-testing",name:"Pre-season testing",circuit:"Bahrain International Circuit",locality:"Sakhir",country:"Bahrain",sprint:false,tz:"Asia/Bahrain",sessions:[
+  {slug:"day-1",name:"Day 1",start:"2027-02-24T04:00:00Z",windowMs:28800000},
+  {slug:"day-2",name:"Day 2",start:"2027-02-25T04:00:00Z",windowMs:28800000},
+  {slug:"day-3",name:"Day 3",start:"2027-02-26T04:00:00Z",windowMs:28800000},
+  {slug:"day-4",name:"Day 4",start:"2027-02-27T04:00:00Z",windowMs:28800000},
+]};
+/* end pre-season testing */

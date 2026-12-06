@@ -4,10 +4,13 @@
    The calendar does not import the site config (that would put the config chunk on pages that
    only need the calendar), so it names its season itself. SCHEDULE_SEASON must be the season
    config.ts exports as SITE_SEASON, and the file imported below must be that season's calendar:
-   tests/season-2027.test.ts fails if they do not agree. */
-import { rawSchedule2026 as rawActiveSeason } from './schedule-2026';
+   tests/season-2027.test.ts fails if they do not agree.
+   The same file carries the season's pre-season testing as `rawTesting<season>` (null when it has
+   none), so a season without testing ships no testing data. */
+import { rawSchedule2026 as rawActiveSeason, rawTesting2026 as rawActiveTesting } from './schedule-2026';
 
-export type RawSession = { slug: string; name: string; start: string };
+/** `windowMs` is set only for a session that is not part of a race weekend, such as a testing day. */
+export type RawSession = { slug: string; name: string; start: string; windowMs?: number };
 export type RawEvent = {
   round: number; slug: string; name: string; circuit: string; locality: string; country: string;
   sprint: boolean; tz: string; sessions: RawSession[];
@@ -23,3 +26,6 @@ export const SCHEDULE_SEASON: number = 2026;
 
 /** The calendar every page shows: the active season's. */
 export const schedule: RaceEvent[] = withTimes(SCHEDULE_SEASON, rawActiveSeason);
+
+/** The pre-season testing of the season on show, or null when it has none. */
+export const activeTesting: RawEvent | null = rawActiveTesting;

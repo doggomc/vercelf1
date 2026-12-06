@@ -38,7 +38,9 @@ describe('cockpit session playback window', () => {
   it('shows the next session without changing the player selection', () => {
     const state = app.slice(app.indexOf('function updateWatchSessionState()'), app.indexOf('function isStreamPlayingOnStage()'));
     expect(state).toContain(': getNextSession()');
-    expect(state).toContain('upcoming.event.round');
+    // The badge names the round by its number, or the testing days when the event has no round.
+    expect(state).toContain('roundLabel(upcoming.event)');
+    expect(state).toContain('roundLabel(currentEvent)');
     expect(state).toContain('upcoming.session.name');
     expect(state).toContain('watchStartFmt.format(upcoming.session.ts)');
     expect(state).not.toContain('Scheduled window ended');

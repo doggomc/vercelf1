@@ -8,7 +8,8 @@ blanks below are filled.
 ## The switch, in three edits
 
 1. `src/config.ts` — `SITE_SEASON: number = 2027`.
-2. `src/data/schedule.ts` — import `rawSchedule2027 as rawActiveSeason` from `./schedule-2027`.
+2. `src/data/schedule.ts` — import `rawSchedule2027 as rawActiveSeason, rawTesting2027 as
+   rawActiveTesting` from `./schedule-2027` (the same line, with the year changed).
 3. `src/data/schedule.ts` — `SCHEDULE_SEASON: number = 2027`.
 
 Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you also:
@@ -30,6 +31,15 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
   script rewrites it from `META` and `FLAGS`.
 - **Calendar file:** `node scripts/make-ics.mjs` regenerates `site-assets/calendar/f1.ics`
   (`--check` fails when the committed file is out of date). It reproduces the 2026 file exactly.
+- **Pre-season testing:** each calendar file ends with `rawTesting<season>` — the season's test
+  days as one event shaped like a round (`null` for 2026, which has none). For 2027 it is the
+  official listing: Bahrain, Sakhir, 24–27 February, 04:00–12:00 UTC each day. The home page, the
+  header and the cockpit show the days as the next or live session; the schedule page shows them
+  in its "Next session" box; the calendar file lists them. The round lists stay race rounds only.
+  `python3 scripts/fetch-calendar.py 2027 --testing` refreshes the days alone.
+- **Stream window for the test days:** the backend opens the stream window from the race
+  calendar, which has no test days. In the admin, press **Force live on** for each test day and
+  **Return to schedule** afterwards.
 
 ## Blanks to fill before switching
 
@@ -53,8 +63,9 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
   To keep those pages online, the generator and `src/pages/grand-prix.ts` have to load the 2026
   calendar for a 2026 address (`loadSchedules` in `src/data/schedules.ts` already does that for the
   archive).
-- **Shell budget.** With the 2027 calendar the schedule page measured 11,439 B gzip of the 11,584 B
-  budget in a dry run. Do not raise the budget; trim instead if the real data needs more.
+- **Shell budget.** With the 2027 calendar and its four test days the schedule page measures
+  11,642 B gzip in a dry run. The budget is 11,776 B: it was raised once, by 192 B, for the test
+  days every page that shows the next session now carries. Trim rather than raise it again.
 
 ## After switching
 

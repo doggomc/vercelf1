@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Write src/data/schedule-<season>.ts from the official Formula 1 race pages.
+"""Write src/data/schedule-<season>.ts from the official Formula 1 pages: the rounds, and the
+pre-season testing days as `rawTesting<season>` in the same file.
 
-    python3 scripts/fetch-calendar.py            # 2027
+    python3 scripts/fetch-calendar.py                  # 2027
     python3 scripts/fetch-calendar.py 2027
+    python3 scripts/fetch-calendar.py 2027 --testing   # only the pre-season testing days
 
 Dates, session names and session start times (UTC) are read from each race page's
 schema.org data on formula1.com. Everything the pages do not carry is listed in
@@ -18,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,6 +60,15 @@ META = {
         ['qatar', 'qatar', 'Qatar Grand Prix', 'Lusail International Circuit', 'Lusail', 'Qatar', 'Asia/Qatar', 'qa'],
         ['abudhabi', 'united-arab-emirates', 'Abu Dhabi Grand Prix', 'Yas Marina Circuit', 'Abu Dhabi', 'UAE', 'Asia/Dubai', 'ae'],
     ],
+}
+
+# Pre-season testing: [display name, circuit, locality, country, tz]. The days and their times are
+# read from the season's pre-season testing page on formula1.com. A season that is not listed here
+# gets `rawTesting<season> = null`: the site has no testing days for it.
+TESTING_BEGIN = '/* pre-season testing: written by scripts/fetch-calendar.py */'
+TESTING_END = '/* end pre-season testing */'
+TESTING_META = {
+    2027: ['Pre-season testing', 'Bahrain International Circuit', 'Sakhir', 'Bahrain', 'Asia/Bahrain'],
 }
 
 # Official session name -> [site slug, site label]
@@ -101,8 +113,63 @@ def js(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def testing_days(season: int) -> list:
+    """The testing days of a season as [(name, start, end)], all UTC."""
+    text = fetch(f'https://www.formula1.com/en/racing/{season}/pre-season-testing')
+    # Each day is a schema.org sub-event: "<day> - Pre-Season Testing", then its UTC start and end.
+    pattern = re.compile(r'"name":"([^"]+?) - Pre-Season Testing","description":"[^"]*","image":\{.*?\},'
+                         r'"startDate":"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})\.000Z",'
+                         r'"endDate":"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})\.000Z"')
+    found = [(html.unescape(m.group(1)), f'{m.group(2)}T{m.group(3)}Z', f'{m.group(4)}T{m.group(5)}Z') for m in pattern.finditer(text)]
+    if not found:
+        raise SystemExit(f'{season}: no testing days found; the page layout may have changed')
+    seen, out = set(), []
+    for name, start, end in found:
+        if name in seen:
+            raise SystemExit(f'{season}: testing day "{name}" appears twice')
+        seen.add(name)
+        out.append((name, start, end))
+    return out
+
+
+def testing_block(season: int) -> list:
+    """The lines of the season's pre-season testing export, as one event shaped like a round."""
+    if season not in TESTING_META:
+        return [TESTING_BEGIN, f'export const rawTesting{season} = null;', TESTING_END]
+    name, circuit, locality, country, tz = TESTING_META[season]
+    days = testing_days(season)
+    lines = [TESTING_BEGIN,
+             f'export const rawTesting{season} = {{round:0,slug:"pre-season-testing",name:{js(name)},circuit:{js(circuit)},'
+             f'locality:{js(locality)},country:{js(country)},sprint:false,tz:{js(tz)},sessions:[']
+    for index, (day, start, end) in enumerate(days, start=1):
+        # A test day is on air from its start to its end, not for the length of a practice session.
+        window = int((datetime.fromisoformat(end.replace('Z', '+00:00')) - datetime.fromisoformat(start.replace('Z', '+00:00'))).total_seconds() * 1000)
+        if window <= 0:
+            raise SystemExit(f'{season}: testing day "{day}" ends before it starts')
+        lines.append('  {slug:"day-%d",name:%s,start:%s,windowMs:%d},' % (index, js(day), js(start), window))
+        print(f'{index:2d} {day:8s} {start} .. {end}')
+    lines += [']};', TESTING_END]
+    return lines
+
+
+def refresh_testing(season: int) -> None:
+    """Rewrite only the pre-season testing block of an existing calendar file."""
+    path = ROOT / 'src' / 'data' / f'schedule-{season}.ts'
+    if not path.exists():
+        raise SystemExit(f'{path.relative_to(ROOT)} does not exist; run the script without --testing')
+    text = path.read_text(encoding='utf-8')
+    pattern = re.compile(re.escape(TESTING_BEGIN) + r'.*?' + re.escape(TESTING_END), re.S)
+    if not pattern.search(text):
+        raise SystemExit(f'{path.relative_to(ROOT)} has no pre-season testing block')
+    path.write_text(pattern.sub(lambda _match: '\n'.join(testing_block(season)), text), encoding='utf-8')
+    print(f'refreshed the pre-season testing of {path.relative_to(ROOT)}')
+
+
 def main() -> None:
-    season = int(sys.argv[1]) if len(sys.argv) > 1 else 2027
+    season = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 2027
+    if '--testing' in sys.argv:
+        refresh_testing(season)
+        return
     if season not in META:
         raise SystemExit(f'no metadata for {season}; add it to META')
     lines = [f'/* {season} calendar. Generated by scripts/fetch-calendar.py from formula1.com; edit META there, not this file.',
@@ -116,6 +183,8 @@ def main() -> None:
                      % (round_no, js(slug), js(name), js(circuit), js(locality), js(country), 'true' if sprint else 'false', js(tz), body))
         print(f'{round_no:2d} {slug:11s} {name:28s} {"sprint" if sprint else "      "} {len(sessions)} sessions  {sessions[0]["start"]} .. {sessions[-1]["start"]}')
     lines.append('];')
+    lines.append('')
+    lines += testing_block(season)
     lines.append('')
     out = ROOT / 'src' / 'data' / f'schedule-{season}.ts'
     out.write_text('\n'.join(lines), encoding='utf-8')

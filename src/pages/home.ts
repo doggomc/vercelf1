@@ -41,12 +41,22 @@ function wrapWords(raw: string): string {
 
 /* The cockpit hero set the name in two tones: the location solid, "Grand Prix"
    outlined in the team colour. Same split here, so the two pages agree. */
-function heroName(name: string): string {
-  const index = name.lastIndexOf(' Grand Prix');
+function heroName(name: string, outline = 'Grand Prix'): string {
+  /* The calendar spells the series "Grand Prix" and the test "testing"; both end the name. */
+  const index = name.toLowerCase().lastIndexOf(` ${outline.toLowerCase()}`);
   if (index <= 0) return wrapWords(name);
   /* The location sits in its own span so a phone can put "Grand Prix" on the next
      line; on a wide screen the space between them keeps them on one line. */
-  return `<span class="gp-place">${wrapWords(name.slice(0, index))}</span> <em>Grand Prix</em>`;
+  return `<span class="gp-place">${wrapWords(name.slice(0, index))}</span> <em>${outline}</em>`;
+}
+
+/* Pre-season testing is not a round: its tag is the dates, and the strip is the test, not a weekend. */
+const isTesting = (event: { round: number }) => event.round === 0;
+/* The official dates, whatever the visitor's clock: the days run 04:00–12:00 UTC. */
+const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+function heroTag(event: { round: number; sessions: Array<{ ts: number }> }): string {
+  if (!isTesting(event)) return `Round ${event.round} of ${schedule.length}`;
+  return `${dayMonth.format(event.sessions[0].ts)} – ${dayMonth.format(event.sessions[event.sessions.length - 1].ts)}`;
 }
 
 /* Maximize the mobile hero heading to fill the container width without ever splitting a word. */
@@ -98,8 +108,10 @@ function paintHero(now: number): void {
   }
   const focus = findFocusEvent(now);
   if (!focus) return;
-  if (title) title.innerHTML = heroName(focus.name);
-  text('heroRound', `Round ${focus.round} of ${schedule.length}`);
+  if (title) title.innerHTML = heroName(focus.name, isTesting(focus) ? 'Testing' : 'Grand Prix');
+  text('heroRound', heroTag(focus));
+  const weekLabel = document.querySelector<HTMLElement>('.week-label');
+  if (weekLabel) weekLabel.textContent = isTesting(focus) ? 'Testing days' : 'This weekend';
   text('heroVenue', `${focus.circuit} · ${focus.locality}, ${focus.country}`);
   document.title = `${focus.name} — FreeF1`;
   fitMobileHeroTitle();
@@ -158,7 +170,7 @@ function paintNextCard(info: SessionInfo | null, liveInfo: SessionInfo | null): 
 
   set(info.event.name, info.session.name, false);
   if (tag) {
-    tag.textContent = `Round ${info.event.round}`;
+    tag.textContent = isTesting(info.event) ? `${info.session.name} of ${info.event.sessions.length}` : `Round ${info.event.round}`;
     tag.className = 'next-round';
   }
   if (local) local.textContent = formatFull(info.session.ts);

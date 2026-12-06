@@ -22,6 +22,7 @@ import { store } from './services/storage';
 import { fetchWithTimeout, fetchJson, readApiFallback } from './services/api';
 import { $ } from './services/dom';
 import { schedule, type RaceEvent, type Session } from './data/schedule';
+import { calendar } from './services/weekend';
 import { SPECIALS } from './data/feeds';
 import { mapPool } from './services/pool';
 import type { Catalogues } from './features/catalogues';
@@ -38,6 +39,9 @@ const SITE_CONFIG_TIMEOUT_MS = 2500;
 const SITE_CONFIG_FOCUS_COOLDOWN_MS = 5000;
 const SITE_CONFIG_UPDATES_URL = `${BACKEND_API}/api/site/updates`;
 let streamWindowState = { active: false, reason: '', startedAt: null, updatedAt: null };
+/* `calendar` is everything the season has on track: the testing days, when it has any, come before round 1. */
+/* A round is labelled by its number; the testing days have none. */
+const roundLabel = (event: { round: number }) => (event.round ? `R${event.round}` : 'Testing');
 let siteConfigEventSource = null;
 let siteConfigVersion = '';
 let siteConfigStreamVersion = '';
@@ -322,6 +326,7 @@ function hoursSince(s: Session) {
 }
 
 function sessionDurationHours(s: Session) {
+  if (s?.windowMs) return s.windowMs / 3600000;
   const key = `${s?.slug || ''} ${s?.name || ''}`.toLowerCase();
   if (/\bsprint[- ]qualif/.test(key) || key.includes('sprint-qualifying')) return 1.25;
   if (/\bsprint\b/.test(key) && !/qualif/.test(key)) return 1;
@@ -351,7 +356,7 @@ function getCurrentLiveSession() {
   }
   let best = null;
   let bestStart = -Infinity;
-  for (const ev of schedule) {
+  for (const ev of calendar) {
     for (const s of ev.sessions) {
       if (!isStreamAvailable(s)) continue;
       if (s.ts >= bestStart) {
@@ -366,11 +371,11 @@ function getCurrentLiveSession() {
 function pickDefault() {
   const live = getCurrentLiveSession();
   if (live) return { event: live.event, session: live.session };
-  for (const ev of schedule) {
+  for (const ev of calendar) {
     const s = ev.sessions.find((x) => !isSessionEnded(x));
     if (s) return { event: ev, session: s };
   }
-  const last = schedule.at(-1);
+  const last = calendar.at(-1);
   return { event: last, session: last.sessions.at(-1) };
 }
 
@@ -381,7 +386,7 @@ function getNextSession() {
   if (cachedNextSession && cachedNextSession.session.ts > now) return cachedNextSession;
   let next = null;
   let min = Infinity;
-  for (const ev of schedule) {
+  for (const ev of calendar) {
     for (const s of ev.sessions) {
       const d = s.ts - now;
       if (d > 0 && d < min) {
@@ -1275,7 +1280,7 @@ function updateWatchSessionState() {
 
   if (isLive) {
     if (dot) dot.className = 'watch-session-dot is-live';
-    setTextIfChanged(badge, `Live now · R${currentEvent.round}`);
+    setTextIfChanged(badge, `Live now · ${roundLabel(currentEvent)}`);
     setTextIfChanged(timer, streamOverride.active ? 'Override' : 'On air');
     setTextIfChanged(title, `${currentEvent.name} · ${currentSession.name}`);
     setTextIfChanged(meta, `${currentEvent.locality}, ${currentEvent.country}`);
@@ -1290,7 +1295,7 @@ function updateWatchSessionState() {
     const s = totalSec % 60;
     const pad = (v: number) => String(v).padStart(2, '0');
     if (dot) dot.className = 'watch-session-dot is-next';
-    setTextIfChanged(badge, `Up next · R${upcoming.event.round}`);
+    setTextIfChanged(badge, `Up next · ${roundLabel(upcoming.event)}`);
     setTextIfChanged(timer, `${d > 0 ? `${pad(d)}:` : ''}${pad(h)}:${pad(m)}:${pad(s)}`);
     setTextIfChanged(title, `${upcoming.event.name} · ${upcoming.session.name}`);
     setTextIfChanged(meta, `${upcoming.event.locality}, ${upcoming.event.country} · ${watchStartFmt.format(upcoming.session.ts)}`);
@@ -1328,8 +1333,10 @@ function syncActiveSession() {
 
 function updateHeader() {
   const parts = currentEvent.name.split(" ");
-  const last = parts.slice(-2).join(" ");
-  const first = parts.slice(0, -2).join(" ") || parts[0];
+  /* "Bahrain Grand Prix" splits into place and series; "Pre-season testing" into what and what kind. */
+  const isTesting = currentEvent.round === 0;
+  const last = isTesting ? parts.slice(-1).join(" ") : parts.slice(-2).join(" ");
+  const first = isTesting ? parts.slice(0, -1).join(" ") : parts.slice(0, -2).join(" ") || parts[0];
 
   const heroTitle = $("heroTitle"), heroTitle2 = $("heroTitle2");
   const heroSession = $("heroSession"), heroRound = $("heroRound");
@@ -1345,7 +1352,7 @@ function updateHeader() {
 
   const done = currentEvent.sessions.every(isSessionEnded);
   if (heroRound) {
-    heroRound.textContent = `Round ${currentEvent.round} · ${currentEvent.locality}, ${currentEvent.country}` +
+    heroRound.textContent = (isTesting ? '' : `Round ${currentEvent.round} · `) + `${currentEvent.locality}, ${currentEvent.country}` +
       (currentEvent.sprint ? " · Sprint Weekend" : "") + (done ? " · Completed" : "");
   }
 
@@ -3317,7 +3324,7 @@ $("currentStreamBtn")?.addEventListener("click", () => {
 });
 
 eventSelect?.addEventListener("change", () => {
-  const ev = schedule.find((e) => e.slug === eventSelect.value);
+  const ev = calendar.find((e) => e.slug === eventSelect.value);
   if (!ev || ev.sessions.every(isSessionEnded)) return;
   currentEvent = ev;
   currentSession = ev.sessions.find((s) => !isSessionEnded(s)) || ev.sessions[0];

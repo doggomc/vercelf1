@@ -1,7 +1,13 @@
 /* Weekend maths shared by the home and schedule pages. Deliberately free of
    DOM code so it can be unit tested and so both pages agree on what "next"
    means at the same instant. */
-import { schedule, SCHEDULE_SEASON } from '../data/schedule';
+import { activeTesting, schedule, SCHEDULE_SEASON, withTimes } from '../data/schedule';
+
+/** Everything the active season has on track: its rounds, preceded by its pre-season testing days
+ *  when it has any. Testing is not a round: it has no round number, no grand-prix page and no results,
+ *  so the pages that list rounds keep reading `schedule`. */
+const testing = activeTesting ? withTimes(SCHEDULE_SEASON, [activeTesting])[0] : null;
+export const calendar: RaceEvent[] = testing ? [testing, ...schedule] : schedule;
 
 export type RaceEvent = (typeof schedule)[number];
 export type Session = RaceEvent['sessions'][number];
@@ -10,14 +16,15 @@ export type Session = RaceEvent['sessions'][number];
  *  qualifying and sprints, two hours for the race, which can run long with a
  *  red flag. The cockpit uses the same window, so the home page, the schedule
  *  and the cockpit always agree on what is finished. */
-export function sessionWindowMs(session: { slug: string }): number {
+export function sessionWindowMs(session: { slug: string; windowMs?: number }): number {
+  if (session.windowMs) return session.windowMs;
   return session.slug === 'race' ? 2 * 60 * 60 * 1000 : 75 * 60 * 1000;
 }
 
 export type SessionInfo = { event: RaceEvent; session: Session };
 
-export function findNextSession(now: number = Date.now()): SessionInfo | null {
-  for (const event of schedule) {
+export function findNextSession(now: number = Date.now(), events: RaceEvent[] = calendar): SessionInfo | null {
+  for (const event of events) {
     for (const session of event.sessions) {
       if (session.ts + sessionWindowMs(session) > now) return { event, session };
     }
@@ -25,8 +32,8 @@ export function findNextSession(now: number = Date.now()): SessionInfo | null {
   return null;
 }
 
-export function findLiveSession(now: number = Date.now()): SessionInfo | null {
-  for (const event of schedule) {
+export function findLiveSession(now: number = Date.now(), events: RaceEvent[] = calendar): SessionInfo | null {
+  for (const event of events) {
     for (const session of event.sessions) {
       if (now >= session.ts && now < session.ts + sessionWindowMs(session)) return { event, session };
     }
@@ -38,9 +45,9 @@ export function findLiveSession(now: number = Date.now()): SessionInfo | null {
  *  The winter break runs from the end of the active season's last session to the first
  *  session of the next: before the first session the calendar on show is the one to wait for,
  *  after the last one the next season is. */
-export function winterBreakSeason(now: number = Date.now()): number {
-  const lastEvent = schedule[schedule.length - 1];
-  const first = schedule[0]?.sessions[0];
+export function winterBreakSeason(now: number = Date.now(), events: RaceEvent[] = calendar): number {
+  const lastEvent = events[events.length - 1];
+  const first = events[0]?.sessions[0];
   const last = lastEvent?.sessions[lastEvent.sessions.length - 1];
   if (!first || !last) return 0;
   if (now < first.ts) return SCHEDULE_SEASON;
@@ -48,9 +55,9 @@ export function winterBreakSeason(now: number = Date.now()): number {
   return 0;
 }
 
-export function findLastSession(now: number = Date.now()): SessionInfo | null {
+export function findLastSession(now: number = Date.now(), events: RaceEvent[] = calendar): SessionInfo | null {
   let last: SessionInfo | null = null;
-  for (const event of schedule) {
+  for (const event of events) {
     for (const session of event.sessions) {
       if (session.ts <= now) last = { event, session };
     }
@@ -59,12 +66,12 @@ export function findLastSession(now: number = Date.now()): SessionInfo | null {
 }
 
 /** The event that owns the horizon: live now, else next, else the last one run. */
-export function findFocusEvent(now: number = Date.now()): RaceEvent | null {
-  const live = findLiveSession(now);
+export function findFocusEvent(now: number = Date.now(), events: RaceEvent[] = calendar): RaceEvent | null {
+  const live = findLiveSession(now, events);
   if (live) return live.event;
-  const next = findNextSession(now);
+  const next = findNextSession(now, events);
   if (next) return next.event;
-  return findLastSession(now)?.event ?? null;
+  return findLastSession(now, events)?.event ?? null;
 }
 
 export type SessionPhase = 'done' | 'live' | 'next' | 'upcoming';
