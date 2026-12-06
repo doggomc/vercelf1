@@ -9,6 +9,8 @@ import type { RaceEvent } from '../src/data/schedule';
 import { mergeRacingLap, parseRacingLapReplays } from '../src/lib/replays-feed';
 import { SEASON_FLAGS } from '../src/data/season-flags';
 import { circuitImageHref, grandPrixHref, grandPrixSlug, roundFlagCode } from '../src/pages/schedule-format';
+import { DRIVER_PORTRAIT } from '../src/data/driver-portraits';
+import { PORTRAIT_ALIAS, portraitWith } from '../src/data/portraits';
 
 const ROOT = resolve(import.meta.dirname, '..');
 let S: RaceEvent[] = [];
@@ -112,12 +114,28 @@ describe('2027 season', () => {
     expect(parseRacingLapReplays(feed(2024, 1, 'old'))).toEqual([]);
   });
 
+  it('has a portrait for every driver of the 2027 grid, in the folder of the season on show', () => {
+    /* The 2027 grid, by Jolpica driverId. The CDN holds a 2027 portrait for each (checked against
+       its fallback silhouette on 2026-12-06); the map carries the team and code, the year is added. */
+    const grid = ['antonelli', 'russell', 'leclerc', 'hamilton', 'norris', 'piastri', 'max_verstappen', 'hadjar',
+      'lawson', 'arvid_lindblad', 'gasly', 'colapinto', 'bearman', 'rafael_camara', 'hulkenberg', 'bortoleto',
+      'sainz', 'albon', 'alonso', 'stroll', 'perez', 'bottas'];
+    for (const driverId of grid) {
+      expect(DRIVER_PORTRAIT[PORTRAIT_ALIAS[driverId] ?? driverId], driverId).toMatch(/^[a-z0-9]+\/[a-z0-9]+$/);
+    }
+    expect(portraitWith(() => 'mercedes/georus01', 'russell', 320))
+      .toContain(`common/f1/${SITE_SEASON}/mercedes/georus01/${SITE_SEASON}mercedesgeorus01right.webp`);
+  });
+
   it('the active season has no blanks', () => {
     const blanks: string[] = [];
     if (!SPECIALS.length) blanks.push(`FEEDS_BY_SEASON[${SITE_SEASON}] is empty`);
+    const artDir = SITE_SEASON === 2026 ? '/assets/replay-circuits' : `/assets/replay-circuits/${SITE_SEASON}`;
     for (const event of schedule) {
       const flag = roundFlagCode(event.round, event.season);
-      for (const href of [`/assets/flags/${flag}-40.png`, `/assets/flags/vector/${flag}.svg`, circuitImageHref(event)]) {
+      const hrefs = [`/assets/flags/${flag}-40.png`, `/assets/flags/vector/${flag}.svg`, circuitImageHref(event),
+        ...[640, 960, 1440].map(size => `${artDir}/${event.round}-${size}.webp`)];
+      for (const href of hrefs) {
         if (!existsSync(asset(href))) blanks.push(`missing ${href}`);
       }
     }
@@ -131,6 +149,7 @@ describe('2027 season', () => {
     if (SITE_SEASON === 2027) return;
     const vectorFlags = [...new Set(SEASON_FLAGS[2027])].filter(code => !existsSync(asset(`/assets/flags/vector/${code}.svg`)));
     const circuitArt = S.filter(event => !existsSync(asset(circuitImageHref(event)))).length;
-    console.info(`2027 blanks: ${FEEDS_BY_SEASON[2027].length} feeds, vector flags [${vectorFlags.join(', ')}], ${circuitArt} of 24 circuit images`);
+    const replayArt = S.filter(event => [640, 960, 1440].some(size => !existsSync(asset(`/assets/replay-circuits/2027/${event.round}-${size}.webp`)))).length;
+    console.info(`2027 blanks: ${FEEDS_BY_SEASON[2027].length} feeds, vector flags [${vectorFlags.join(', ')}], ${circuitArt} of 24 circuit images, ${replayArt} of 24 replay images`);
   });
 });

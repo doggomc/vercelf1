@@ -43,14 +43,15 @@ export function findLiveSession(now: number = Date.now(), events: RaceEvent[] = 
 
 /** The season to look forward to while nothing is on track between two seasons, else 0.
  *  The winter break runs from the end of the active season's last session to the first
- *  session of the next: before the first session the calendar on show is the one to wait for,
- *  after the last one the next season is. */
+ *  session of the next: after the last one the next season is. Before the first session the
+ *  calendar on show is the one to wait for — unless it opens with pre-season testing, when
+ *  the season has already arrived and the hero names the test instead of the year. */
 export function winterBreakSeason(now: number = Date.now(), events: RaceEvent[] = calendar): number {
   const lastEvent = events[events.length - 1];
   const first = events[0]?.sessions[0];
   const last = lastEvent?.sessions[lastEvent.sessions.length - 1];
   if (!first || !last) return 0;
-  if (now < first.ts) return SCHEDULE_SEASON;
+  if (now < first.ts) return events[0].round === 0 ? 0 : SCHEDULE_SEASON;
   if (now >= last.ts + sessionWindowMs(last)) return SCHEDULE_SEASON + 1;
   return 0;
 }

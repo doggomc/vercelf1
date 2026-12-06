@@ -8,6 +8,7 @@ import { flagHtml } from '../src/data/flags';
 import { driverSlug, esc, ordinal, teamColor } from '../src/pages/driver-core';
 import { seasonStats, teammateBattle, teammateOf, type Season, type SeasonRow } from '../src/pages/driver-season';
 import { schedule } from '../src/data/schedule';
+import { SITE_SEASON } from '../src/config';
 
 const row = (over: Partial<SeasonRow>): SeasonRow => ({
   round: '1', raceName: 'Australian Grand Prix', circuitId: 'albert_park', date: '2026-03-08',
@@ -53,14 +54,17 @@ describe('ordinals', () => {
 
 describe('portraits', () => {
   it('resolves the driverIds that differ from the file keys', () => {
-    expect(portrait('max_verstappen', 320)).toContain('2026redbullracingmaxver01right.webp');
-    expect(portrait('arvid_lindblad', 320)).toContain('2026racingbullsarvlin01right.webp');
+    expect(portrait('max_verstappen', 320)).toContain(`${SITE_SEASON}redbullracingmaxver01right.webp`);
+    expect(portrait('arvid_lindblad', 320)).toContain(`${SITE_SEASON}racingbullsarvlin01right.webp`);
     expect(portrait('antonelli', 600)).toContain('w_600');
-    expect(portrait('rafael_camara', 320)).toContain('haas/rafcam01/2026haasrafcam01right.webp');
+    expect(portrait('rafael_camara', 320)).toContain(`haas/rafcam01/${SITE_SEASON}haasrafcam01right.webp`);
+  });
+  it('reads the folder of the season on show', () => {
+    expect(portrait('antonelli', 320)).toContain(`common/f1/${SITE_SEASON}/mercedes/andant01/${SITE_SEASON}mercedesandant01right.webp`);
   });
   it('falls back to the CDN silhouette rather than a broken image', () => {
     const url = portrait('nobody', 320);
-    expect(url).toContain('2026fallbackdriverright.webp');
+    expect(url).toContain(`${SITE_SEASON}fallbackdriverright.webp`);
     expect(url.startsWith('https://media.formula1.com/')).toBe(true);
   });
 });

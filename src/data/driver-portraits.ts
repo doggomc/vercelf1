@@ -2,34 +2,38 @@
    Everything here is either a fact the calendar already knows (the circuit a round
    is run at, the country whose flag flies over it) or a fixed sports fact (the
    country a team is licensed in, the colours it races in). No biography is invented:
-   profiles are assembled from the championship and result tables the backend serves. */
+   profiles are assembled from the championship and result tables the backend serves.
+
+   Each portrait is the driver's `<team>/<code>` on the CDN. The team folder and the code
+   are the same in every season the driver races in; the year in the path and in the file
+   name comes from the season on show (see portraits.ts), so one map serves them all. */
 
 export const DRIVER_PORTRAIT: Record<string, string> = {
-  antonelli: 'mercedes/andant01/2026mercedesandant01right.webp',
-  russell: 'mercedes/georus01/2026mercedesgeorus01right.webp',
-  leclerc: 'ferrari/chalec01/2026ferrarichalec01right.webp',
-  hamilton: 'ferrari/lewham01/2026ferrarilewham01right.webp',
-  norris: 'mclaren/lannor01/2026mclarenlannor01right.webp',
-  piastri: 'mclaren/oscpia01/2026mclarenoscpia01right.webp',
-  verstappen: 'redbullracing/maxver01/2026redbullracingmaxver01right.webp',
-  hadjar: 'redbullracing/isahad01/2026redbullracingisahad01right.webp',
-  lawson: 'racingbulls/lialaw01/2026racingbullslialaw01right.webp',
-  lindblad: 'racingbulls/arvlin01/2026racingbullsarvlin01right.webp',
-  tsunoda: 'racingbulls/yuktsu01/2026racingbullsyuktsu01right.webp',
-  gasly: 'alpine/piegas01/2026alpinepiegas01right.webp',
-  colapinto: 'alpine/fracol01/2026alpinefracol01right.webp',
-  ocon: 'haasf1team/estoco01/2026haasf1teamestoco01right.webp',
-  bearman: 'haasf1team/olibea01/2026haasf1teamolibea01right.webp',
-  rafael_camara: 'haas/rafcam01/2026haasrafcam01right.webp',
-  hirakawa: 'haasf1team/ryohir01/2026haasf1teamryohir01right.webp',
-  hulkenberg: 'audi/nichul01/2026audinichul01right.webp',
-  bortoleto: 'audi/gabbor01/2026audigabbor01right.webp',
-  sainz: 'williams/carsai01/2026williamscarsai01right.webp',
-  albon: 'williams/alealb01/2026williamsalealb01right.webp',
-  alonso: 'astonmartin/feralo01/2026astonmartinferalo01right.webp',
-  stroll: 'astonmartin/lanstr01/2026astonmartinlanstr01right.webp',
-  perez: 'cadillac/serper01/2026cadillacserper01right.webp',
-  bottas: 'cadillac/valbot01/2026cadillacvalbot01right.webp',
+  antonelli: 'mercedes/andant01',
+  russell: 'mercedes/georus01',
+  leclerc: 'ferrari/chalec01',
+  hamilton: 'ferrari/lewham01',
+  norris: 'mclaren/lannor01',
+  piastri: 'mclaren/oscpia01',
+  verstappen: 'redbullracing/maxver01',
+  hadjar: 'redbullracing/isahad01',
+  lawson: 'racingbulls/lialaw01',
+  lindblad: 'racingbulls/arvlin01',
+  tsunoda: 'racingbulls/yuktsu01',
+  gasly: 'alpine/piegas01',
+  colapinto: 'alpine/fracol01',
+  ocon: 'haasf1team/estoco01',
+  bearman: 'haasf1team/olibea01',
+  rafael_camara: 'haas/rafcam01',
+  hirakawa: 'haasf1team/ryohir01',
+  hulkenberg: 'audi/nichul01',
+  bortoleto: 'audi/gabbor01',
+  sainz: 'williams/carsai01',
+  albon: 'williams/alealb01',
+  alonso: 'astonmartin/feralo01',
+  stroll: 'astonmartin/lanstr01',
+  perez: 'cadillac/serper01',
+  bottas: 'cadillac/valbot01',
 };
 
 import { PORTRAIT_ALIAS, headshotWith, portraitWith, type PortraitLookup } from './portraits';

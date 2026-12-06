@@ -64,8 +64,8 @@ describe('pre-season testing', () => {
 
   const day = (n: number) => cal27[0].sessions[n - 1];
 
-  it('runs before the season: the break ends when the first test day starts', () => {
-    expect(winterBreakSeason(day(1).ts - 1, cal27)).toBe(SCHEDULE_SEASON);
+  it('runs before the season: the hero names the test from the start, there is no year to wait for', () => {
+    expect(winterBreakSeason(day(1).ts - 1, cal27)).toBe(0);
     expect(findNextSession(day(1).ts - 1, cal27)).toEqual({ event: cal27[0], session: day(1) });
     expect(winterBreakSeason(day(1).ts, cal27)).toBe(0);
     expect(findLiveSession(day(1).ts, cal27)).toEqual({ event: cal27[0], session: day(1) });

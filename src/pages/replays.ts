@@ -91,8 +91,9 @@ filters.addEventListener('keydown', event => {
 });
 function link(e: Event, s: Session, cls: string, label: string) { const a=node('a',cls,label); a.href=replayHref(e,s); return a; }
 /* Circuit art exists per season and round. 2026 art sits at the top level; a later season's art
-   goes in a folder of its own (a blank to fill, see SEASON-2027.md). */
-const CIRCUIT_ART_ROUNDS: Record<number, number> = { 2026: 23 };
+   goes in a folder of its own. The 2027 set shows each circuit as it last raced, until the 2027
+   weekends give it its own photo (see SEASON-2027.md). */
+const CIRCUIT_ART_ROUNDS: Record<number, number> = { 2026: 23, 2027: 24 };
 const hasCircuitArt = (season: number, round: number) => round >= 1 && round <= (CIRCUIT_ART_ROUNDS[season] ?? 0);
 function circuitImage(season: number, round: number, featured = false): HTMLImageElement {
   const img = document.createElement('img');

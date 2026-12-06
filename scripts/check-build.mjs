@@ -93,12 +93,24 @@ assert(readFileSync('dist/grand-prix.html', 'utf8').includes('<div class="sessio
 const ACTIVE_SEASON = Number(/SCHEDULE_SEASON(?:\s*:\s*number)?\s*=\s*(\d{4})/.exec(readFileSync('src/data/schedule.ts', 'utf8'))?.[1] ?? 2026);
 /* Rounds start at 1; the pre-season testing in the same file is round 0 and has no page. */
 const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').match(/\{round:[1-9]\d*,/g) ?? []).length;
-const gpDirs = (await import('node:fs')).readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
+const { readdirSync } = await import('node:fs');
+const gpDirs = readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
 assert.equal(gpDirs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
 for (const slug of gpDirs) {
   const html = readFileSync(`dist/grand-prix/${ACTIVE_SEASON}/${slug}/index.html`, 'utf8');
   assert(html.includes(`/grand-prix/${ACTIVE_SEASON}/${slug}/`), `missing Grand Prix canonical: ${slug}`);
 }
+/* Older seasons keep their pages in the build but must not be reachable: each needs a redirect in
+   vercel.json, and every kept page carries noindex. The build fails rather than publish them. */
+const redirects = JSON.parse(readFileSync('vercel.json', 'utf8')).redirects ?? [];
+for (const season of readdirSync('dist/grand-prix').filter(year => Number(year) !== ACTIVE_SEASON)) {
+  assert(redirects.some(rule => rule.source === `/grand-prix/${season}/:path*`),
+    `grand-prix pages of ${season} are kept in the build but reachable: add a redirect for /grand-prix/${season}/:path* in vercel.json`);
+  for (const slug of readdirSync(`dist/grand-prix/${season}`)) {
+    assert(readFileSync(`dist/grand-prix/${season}/${slug}/index.html`, 'utf8').includes('name="robots" content="noindex'), `kept page ${season}/${slug} must be noindex`);
+  }
+}
+assert(!redirects.some(rule => String(rule.source).startsWith(`/grand-prix/${ACTIVE_SEASON}/`)), `vercel.json must not redirect the active season's grand-prix pages`);
 const circuitDir = ACTIVE_SEASON === 2026 ? 'dist/assets/circuits' : `dist/assets/circuits/${ACTIVE_SEASON}`;
 assert(existsSync(`${circuitDir}/1.webp`) && existsSync(`${circuitDir}/${ROUNDS}.webp`), `circuit thumbnails missing in ${circuitDir}/`);
 /* Standings stopped being a thin shell when it took on the leaders, the pills and
@@ -137,13 +149,13 @@ const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 
 const grid = JSON.parse(readFileSync('benchmarks/driver-grid.json', 'utf8')).drivers;
 const slugify = (value) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-assert(grid.length > 0, 'the 2026 grid must not be empty');
+assert(grid.length > 0, 'the cached driver grid must not be empty');
 for (const driver of grid) {
   const file = `dist/drivers/${slugify(`${driver.givenName} ${driver.familyName}`)}/index.html`;
   assert(existsSync(file), `missing driver profile: ${file}`);
   const html = readFileSync(file, 'utf8');
   assert(html.includes(`${driver.familyName}`), `${file} does not name its driver`);
-  assert(/<title>[^<]*— 2026 stats and results \| FreeF1<\/title>/.test(html), `${file} has no driver-specific title`);
+  assert(new RegExp(`<title>[^<]*— ${ACTIVE_SEASON} stats and results \\| FreeF1</title>`).test(html), `${file} has no driver-specific title`);
   assert(html.includes('/drivers/') && html.includes('rel="canonical"'), `${file} has no canonical URL`);
   assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
   /* Profiles are public pages; only the not-found state marks itself noindex at
@@ -156,7 +168,7 @@ for (const slug of TEAM_SLUGS) {
   const file = `dist/teams/${slug}/index.html`;
   assert(existsSync(file), `missing constructor profile: ${file}`);
   const html = readFileSync(file, 'utf8');
-  assert(/<title>[^<]*— 2026 drivers, car and results \| FreeF1<\/title>/.test(html), `${file} has no constructor-specific title`);
+  assert(new RegExp(`<title>[^<]*— ${ACTIVE_SEASON} drivers, car and results \\| FreeF1</title>`).test(html), `${file} has no constructor-specific title`);
   assert(html.includes(`teams/${slug}/`) && html.includes('rel="canonical"'), `${file} has no canonical URL`);
   assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
   assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; constructor profiles must be indexable`);

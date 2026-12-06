@@ -5,18 +5,28 @@ The site shows one season at a time. `SITE_SEASON` in `src/config.ts` chooses it
 `schedule-<year>.ts`. It is **2026** today, so the live site is unchanged. Switch to 2027 once the
 blanks below are filled.
 
-## The switch, in three edits
+## The switch, in four edits
 
 1. `src/config.ts` — `SITE_SEASON: number = 2027`.
 2. `src/data/schedule.ts` — import `rawSchedule2027 as rawActiveSeason, rawTesting2027 as
    rawActiveTesting` from `./schedule-2027` (the same line, with the year changed).
 3. `src/data/schedule.ts` — `SCHEDULE_SEASON: number = 2027`.
+4. `vercel.json` — add to `redirects` so the 2026 grand-prix pages, which stay in the build, cannot
+   be opened:
+
+   ```json
+   { "source": "/grand-prix/2026/:path*", "destination": "/schedule", "statusCode": 302 }
+   ```
 
 Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you also:
 
 - change the first test (`is prepared but not active: the site still shows 2026`) to the new season
   and round count — it is the tripwire that catches a half-done switch;
 - fill the blanks, which the test `the active season has no blanks` lists in one go.
+
+`scripts/check-build.mjs` fails the build when a grand-prix page of an older season is in `dist`
+without that redirect, so a forgotten edit 4 cannot reach the live site. Portraits and team
+photos need no edit: they follow `SITE_SEASON` on their own.
 
 ## Already in place
 
@@ -37,6 +47,25 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
   header and the cockpit show the days as the next or live session; the schedule page shows them
   in its "Next session" box; the calendar file lists them. The round lists stay race rounds only.
   `python3 scripts/fetch-calendar.py 2027 --testing` refreshes the days alone.
+- **Between seasons on 2027:** the home hero names the test from the moment the switch is made —
+  "Pre-season Testing", the dates, Sakhir, and a card counting to Day 1 — instead of "See you in
+  2027". `winterBreakSeason()` returns 0 while the site waits for a season that opens with testing.
+  After the last 2027 session it still says "See you in 2028".
+- **2026 grand-prix pages:** kept, not reachable. The build writes the pages of every season up to
+  the one on show, so the 23 pages of 2026 stay in `dist/grand-prix/2026/`. Each carries
+  `noindex, nofollow`, has no canonical, and is left out of the sitemap; the redirect in edit 4
+  answers before the file is served; and the page script itself shows "Grand Prix not found" for
+  any year but `SITE_SEASON`, so nothing of the 2026 race is shown even if a host serves the file.
+  The 2026 replays keep working.
+- **Photos:** `assets/circuits/2027/<round>.webp` (24) and
+  `assets/replay-circuits/2027/<round>-{640,960,1440}.webp` (72) are in the tree, and
+  `CIRCUIT_ART_ROUNDS` in `src/pages/replays.ts` lists `2027: 24`. Twenty rounds reuse the photo of
+  the same circuit from 2026. The four circuits 2026 did not visit use the last race held there,
+  from formula1.com's own media: Sakhir (2025 Bahrain Grand Prix), Jeddah (2025 Saudi Arabian
+  Grand Prix), Portimão (2026 McLaren test at the circuit) and Istanbul Park (Red Bull, archive
+  shot). Replace each with a 2027 photo after its weekend. Driver portraits are keyed by team and
+  code and the year comes from `SITE_SEASON`; the CDN holds a 2027 portrait for all 22 drivers of
+  the 2027 grid. Team logos and cars are read from the season's folder the same way.
 - **Stream window for the test days:** the backend opens the stream window from the race
   calendar, which has no test days. In the admin, press **Force live on** for each test day and
   **Return to schedule** afterwards.
@@ -47,41 +76,58 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
    the FIA confirms them.
 2. **Stream feeds:** `FEEDS_BY_SEASON[2027]` in `src/data/feeds.ts` is empty. weelo publishes new ids
    every season; f1admin's `FEED_SOURCES` must carry the same ids.
-3. **Vector flags:** `assets/flags/vector/` has no `bh`, `sa`, `pt` or `tr`.
-4. **Circuit art:** `assets/circuits/2027/<round>.webp` (24 files) and
-   `assets/replay-circuits/2027/<round>-{640,960,1440}.webp`. Then set `2027: 24` in
-   `CIRCUIT_ART_ROUNDS` in `src/pages/replays.ts`.
-5. **Drivers and teams:** portraits and photos for new drivers (`src/data/driver-portraits.ts`,
-   `src/data/driver-photos.ts`), team facts (`src/data/team-facts.ts`). The Haas 2026 line-up
-   override is already limited to 2026.
-6. **Calendar file:** run `node scripts/make-ics.mjs` after the switch.
+3. **Vector flags:** `assets/flags/vector/` has no `bh`, `sa`, `pt` or `tr`. Until they are added the
+   grand-prix page header of those four rounds shows a broken flag image.
+4. **Page copy:** the HTML pages still say 2026 in their titles, descriptions and headings
+   (`schedule.html`, `drivers.html`, `teams.html`, `cockpit.html`, `index.html` — "All 23 rounds").
+   The schedule page also has a paragraph about the 2026 calendar (23 rounds, 6 sprints, Australia
+   to Abu Dhabi) that has to be rewritten for 24 rounds and 10 sprints.
+5. **Calendar file:** run `node scripts/make-ics.mjs` after the switch.
 
-## Decisions to take at the switch
+## Notes
 
-- **2026 grand-prix pages.** `scripts/grand-prix-pages.ts` publishes the pages of the active season
-  only, so `/grand-prix/2026/…` starts answering 404 after the switch. The 2026 replays keep working.
-  To keep those pages online, the generator and `src/pages/grand-prix.ts` have to load the 2026
-  calendar for a 2026 address (`loadSchedules` in `src/data/schedules.ts` already does that for the
-  archive).
+- **Driver profiles before the season starts.** The profile pages are generated from the grid the
+  last build saw (`benchmarks/driver-grid.json`), so until the 2027 standings exist they are the
+  2026 drivers under 2027 titles. The Drivers page itself fetches the season's grid and shows "The
+  2027 grid could not be loaded" until the first 2027 standings are published.
+- **`src/data/driver-photos.ts`** is not imported anywhere; `driver-portraits.ts` is the map the
+  pages use.
 - **Shell budget.** With the 2027 calendar and its four test days the schedule page measures
-  11,642 B gzip in a dry run. The budget is 11,776 B: it was raised once, by 192 B, for the test
+  11,648 B gzip in a dry run. The budget is 11,776 B: it was raised once, by 192 B, for the test
   days every page that shows the next session now carries. Trim rather than raise it again.
+
+## Tests that change with the switch
+
+A dry run of the switch leaves twelve failing tests in six files. Two are the blanks; the rest
+are written for the 2026 season and are rewritten when the switch is made:
+
+| File | Why it fails | What to do |
+| --- | --- | --- |
+| `tests/season-2027.test.ts` | the blanks: empty 2027 feeds, four vector flags | fill the blanks; the first test is the tripwire |
+| `tests/grand-prix-pages.test.ts` | reads a vector flag for every round | the same four flags |
+| `tests/schedule.test.ts` | "for all 23 rounds" | 24 |
+| `tests/drivers.test.ts` | "maps every circuit still to come" counts 23 | 24 |
+| `tests/haas-lineup.test.ts` | the 2026 Haas replacement drivers | the 2027 Haas line-up is Bearman and Câmara |
+| `tests/replays-feed.test.ts` | 2026 replay fixtures | 2027 fixtures once sessions exist |
 
 ## After switching
 
 - `npx vitest run` — the season test reports any blank left in the active season.
 - `npm run build`
 - Check the backend's season and stream window in the admin.
+- Open a 2026 grand-prix address on the live host: it must land on `/schedule`, not on the page.
 
 ## Dry run
 
-Copy the tree, make the three edits, build, and look at the result before touching the real one:
+Copy the tree, make the four edits, build, and look at the result before touching the real one:
 
     tar --exclude=./node_modules --exclude=./dist --exclude=./.git -cf - . | (mkdir -p /tmp/dry && cd /tmp/dry && tar -xf -)
     ln -s /home/user/memfix-site/node_modules /tmp/dry/node_modules
-    # the three edits, then: npx tsc --noEmit && npm run build
+    # the four edits, then: npx tsc --noEmit && npm run build
     node /home/user/sc-browser/season-local.cjs        # the 2026 build, before the switch
     DIST=/tmp/dry/dist node /home/user/sc-browser/season-2027-dryrun.cjs   # after the switch
+    DIST=/tmp/dry/dist SEASON=2027 node /home/user/sc-browser/testing-local.cjs
+    DIST=/tmp/dry/dist node /home/user/sc-browser/photos-2027-check.cjs
 
-The 2027 dry run expects the blanks: the build stops at `check-build.mjs` with
-`circuit thumbnails missing in dist/assets/circuits/2027/`.
+The dry build passes `check-build.mjs`. The vitest run in the copy still fails the twelve tests
+listed above until the blanks are filled and the 2026 fixtures are rewritten.
