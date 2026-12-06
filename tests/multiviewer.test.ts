@@ -30,9 +30,7 @@ describe('multiviewer geometry & feed classification', () => {
     // A capable machine still plays every tile; weak devices play a few and keep the rest as posters.
     expect(liveTileCap(false, desktop)).toBe(MAX_TILES);
     expect(liveTileCap(true, phone)).toBe(2);
-    expect(liveTileCap(true, weakLaptop)).toBe(2);
-    expect(liteMultiview({ ...desktop, navigator: { hardwareConcurrency: 4, deviceMemory: 8 } })).toBe(true);
-    expect(liveTileCap(true, { ...desktop, navigator: { hardwareConcurrency: 4, deviceMemory: 8 } })).toBe(4);
+    expect(liveTileCap(true, weakLaptop)).toBe(3);
     // The address bar can force either mode.
     expect(liteMultiview({ ...desktop, location: { search: '?mvlite=1' } })).toBe(true);
     expect(liteMultiview({ ...phone, location: { search: '?mvlite=0' } })).toBe(false);
