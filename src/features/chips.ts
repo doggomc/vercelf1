@@ -28,7 +28,7 @@ function isRacingLapBackup(value: unknown): value is string {
 }
 
 /* 0 = Sky's HD feed, 1 = Sky's SD feed, 2 = every other EMB channel. Matches the provider's raw
-   channel names (F1SkyF1HD, F1-SkyGBSD, skyf1, skyf1sd) and the names the chips are drawn with. */
+   channel names (F1SkyF1HD, F1-SkyGBSD, skyf1, skyf1sd) and the name the chip is drawn with. */
 function embSkyRank(source: StreamSource): number {
   const flat = String(source.label || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   if (source.quality === 'SD' || /^(?:f1)?sky[a-z0-9]*sd$/.test(flat)) return 1;
@@ -85,8 +85,8 @@ export function applySourceConfig(payload: any, host: {
     if (item.provider === 'strmfree') return [{...original, sandboxDirect: true}, {...original, id: `${item.id}-sandbox`, sandboxDirect: true, stripped: true}];
     return [original];
   }) : [];
-  /* EMB's Sky feeds lead its group: HD first, SD second, then every other channel in the order the
-     provider lists them. The provider listed the two at the end of the row, SD before HD. */
+  /* Sky's chip leads EMB's group, an SD-only row (no HD channel listed) right behind it, then every
+     other channel in the order the provider lists them. The provider lists Sky at the end. */
   const embSlots = automatic.map((source, index) => (source.autoProvider === 'embdlol' ? index : -1)).filter((index) => index >= 0);
   const embOrdered = embSlots.map((index) => automatic[index]).sort((a, b) => embSkyRank(a) - embSkyRank(b));
   embSlots.forEach((slot, position) => { automatic[slot] = embOrdered[position]; });

@@ -512,12 +512,29 @@ async function loadCatalogues(): Promise<void> {
   const { loadCatalogues: load } = await import('./features/catalogues');
   catalogues = await load({ fetchWithTimeout, backend: STREAM_API });
   cataloguesReady = true;
+  syncEmbSkySd();
   if (!autoStreamsActive) syncWeeloSourcesFromFeed();
 }
 
 async function ensureEmbOnly(): Promise<void> {
   const { ensureEmbCatalogue } = await import('./features/catalogues');
   catalogues = await ensureEmbCatalogue({ fetchWithTimeout, backend: STREAM_API });
+  syncEmbSkySd();
+}
+
+/* Sky's SD channel (F1-SkyGBSD) is the HD chip's second quality, not a chip of its own: once the
+   catalogue has named both, the chip grows the same HD / SD switch the automatic row uses. Only
+   the direct player gets it — the stripped relay plays the HD feed — and never a chip Race
+   Control has pointed at a pasted address. */
+function syncEmbSkySd(): void {
+  const sdId = catalogues.embdlol.skysd || '';
+  const paired = /^[A-Za-z0-9_-]{1,100}$/.test(sdId) && Boolean(catalogues.embdlol.sky)
+    && catalogues.embdlol.sky === catalogues.embdlol.fullhd1;
+  for (const source of sources) {
+    if (source.embdlol === 'fullhd1' && !source.managedAuto && !source.stripped && !source.custom) {
+      source.sdUrl = paired ? EMBDLOL_EMBED + sdId : undefined;
+    }
+  }
 }
 
 function cdnLivePlayer(name: string): string {
@@ -534,16 +551,18 @@ function mirrorLinks(key: string, quality: number): StreamLink[] {
 const DEFAULT_SOURCE_ID = "sky-strmfree";
 
 /* The embdlol feeds we draw a chip for; labels and languages are keyed below.
-   The order here is the row's order: Sky's HD feed first, its SD feed second, then the rest.
+   The order here is the row's order: Sky first, then the rest.
    EMB now publishes fixed channel names — F1SkyF1HD, F1-SkyGBSD, F1SkyNZ, F1-FOX506, F1-ATVP,
-   F1-DEU, F1-ITA, F1-ESP — so the first five chips are keyed to those (fullhd1 is Sky's HD slot
-   and fullhd3 its Apple TV slot, as before). The older names still resolve through the same keys
-   where they name the same feed; a feed EMB does not list is drawn dimmed, never dropped. */
-const EMB_FEEDS = 'fullhd1,skysd,skynz,fox506,fullhd3,dazn,skyit,skyeventit,skyeventit2,skyde,world,german,spanish,italian'.split(',');
+   F1-DEU, F1-ITA, F1-ESP — so the first four chips are keyed to those (fullhd1 is Sky's HD slot
+   and fullhd3 its Apple TV slot, as before). Sky's SD channel is not a chip of its own: it is the
+   HD chip's second quality, drawn as an HD / SD switch (see syncEmbSkySd). The older names still
+   resolve through the same keys where they name the same feed; a feed EMB does not list is drawn
+   dimmed, never dropped. */
+const EMB_FEEDS = 'fullhd1,skynz,fox506,fullhd3,dazn,skyit,skyeventit,skyeventit2,skyde,world,german,spanish,italian'.split(',');
 /* A feed may only fall back to another feed of its own language, never to English Sky. */
 const EMB_LANG: Record<string, string> = { dazn: 'es', spanish: 'es', skyit: 'it', skyeventit: 'it', skyeventit2: 'it', italian: 'it', skyde: 'de', german: 'de' };
 
-const EMB_LABELS: Record<string, string> = { skysd: 'Sky Sports F1 SD', skynz: 'F1 · Sky NZ', fox506: 'F1 · Fox Sports 506', skyit: 'Sky Italia', skyeventit: 'Sky Event IT', skyeventit2: 'Sky Event IT 2', skyde: 'Sky DE' };
+const EMB_LABELS: Record<string, string> = { skynz: 'F1 · Sky NZ', fox506: 'F1 · Fox Sports 506', skyit: 'Sky Italia', skyeventit: 'Sky Event IT', skyeventit2: 'Sky Event IT 2', skyde: 'Sky DE' };
 
 
 /* ═══ Tabs ═══
@@ -1042,7 +1061,7 @@ const selectedQuality = new Map<string, 'HD' | 'SD'>();
 function linkPool(index: number): string[] {
   const source = sources[index];
   if (!source || !sourceEnabled(source)) return [];
-  if (source.sdUrl && selectedQuality.get(source.id) === 'SD') return source.autoProvider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(source.sdUrl) ? [source.sdUrl, source.sdUrl.replace('https://realembeds.xyz/', 'https://embdlol.st/')] : [source.sdUrl];
+  if (source.sdUrl && selectedQuality.get(source.id) === 'SD') return /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(source.sdUrl) ? [source.sdUrl, source.sdUrl.replace('https://realembeds.xyz/', 'https://embdlol.st/')] : [source.sdUrl];
   /* A pasted link is the feed; the catalogue below must not overwrite it. */
   const custom = source.links[0]?.provider === 'custom';
   source.custom = custom;
@@ -1197,7 +1216,6 @@ const buildUrl = (i) => linkPool(i)[0] || '';
 const EMB_CLEAN_NAMES: Record<string, string> = {
   fullhd1: 'F1 HD 1',
   fullhd3: 'F1 HD 2',
-  skysd: 'Sky Sports F1 SD',
   skynz: 'F1 · Sky NZ',
   fox506: 'F1 · Fox Sports 506',
   world: 'World Feed',
@@ -1594,7 +1612,7 @@ const isWeeloSourceLive = (s: StreamSource | undefined): boolean => {
 /* Only relabel legacy slots when the catalogue identifies the actual broadcaster. */
 function displaySource(s: StreamSource) {
   let embDisplayName = '';
-  if (s.embdlol === 'fullhd1' && catalogues.embdlol.sky && catalogues.embdlol.sky === catalogues.embdlol.fullhd1) embDisplayName = 'Sky Sports F1 HD';
+  if (s.embdlol === 'fullhd1' && catalogues.embdlol.sky && catalogues.embdlol.sky === catalogues.embdlol.fullhd1) embDisplayName = 'Sky Sports F1';
   if (s.embdlol === 'fullhd3' && catalogues.embdlol.apple && catalogues.embdlol.apple === catalogues.embdlol.fullhd3) embDisplayName = 'Apple TV';
   return sourceChipDisplay({...s, embDisplayName});
 }

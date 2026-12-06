@@ -235,7 +235,7 @@ describe('stream source link pools', () => {
     expect(feedKey('Sky Sport Event 1')).toBe('');
   });
 
-  it('resolves the provider\'s current fixed channel names, with Sky HD and SD as separate feeds', () => {
+  it('resolves the provider\'s current fixed channel names, with Sky\'s SD as the HD feed\'s second quality', () => {
     /* The live catalogue: F1SkyNZ, F1-FOX506, F1-FOX4K, F1-DEU, F1-ITA, F1-ATVP, F1-ESP,
        F1-SkyGBSD and F1SkyF1HD. */
     expect(feedKey('F1SkyF1HD')).toBe('sky');
@@ -248,10 +248,13 @@ describe('stream source link pools', () => {
     expect(feedKey('F1-ITA')).toBe('italian');
     expect(feedKey('F1-ESP')).toBe('spanish');
     expect(feedKey('F1-FOX4K')).toBe('uhd');
-    /* Sky's HD feed is the first EMB chip and its SD feed the second; the rest follow. */
-    expect(embFeeds.slice(0, 2)).toEqual(['fullhd1', 'skysd']);
+    /* Sky is the first EMB chip; its SD channel is the chip's HD / SD switch, not a chip. */
+    expect(embFeeds[0]).toBe('fullhd1');
+    expect(embFeeds).not.toContain('skysd');
     for (const feed of ['skynz', 'fox506', 'fullhd3']) expect(embFeeds).toContain(feed);
-    expect(app).toContain("skysd: 'Sky Sports F1 SD'");
+    expect(app).toContain('function syncEmbSkySd()');
+    expect(app).toContain('catalogues.embdlol.skysd');
+    expect(app).toContain("embDisplayName = 'Sky Sports F1'");
   });
 
   it('fails over at link level before source level', () => {

@@ -74,19 +74,22 @@ it('shows normal StreamFree first followed by a direct sandboxed option', () => 
   expect(reloads).toBe(before);
 });
 
-it('orders EMB Sky HD first, then SD, then the rest without moving other providers', () => {
+it('puts EMB Sky first and keeps its SD channel as the chip\'s second quality', () => {
   const sources: StreamSource[] = []; let index=-1;
   const host={sources,current:()=>index,setCurrent:(i:number)=>{index=i},usable:(s:StreamSource|undefined)=>!!s,normalize:()=>{index=0},render:()=>{},reload:()=>{}};
   const emb = (n:number,label:string,extra:Record<string,unknown>={}) => ({id:`auto-embdlol-${n.toString(16).padStart(16,'0')}`,provider:'embdlol',label,url:`https://realembeds.xyz/embed/id-${n}`,tab:'en',...extra});
   const weelo = {id:'auto-weelo-0123456789abcdef',provider:'weelo',label:'International Feed',url:'https://weellz.live/beta?stream=abc',tab:'en'};
-  /* The provider's own order puts the SD feed before the HD one, at the end of the row. */
-  applySourceConfig({autoStreams:true,autoEntries:[weelo,emb(1,'F1 · Sky NZ'),emb(2,'F1-SkyGBSD'),emb(3,'F1 · Fox Sports 506'),emb(4,'F1SkyF1HD'),emb(5,'Apple TV'),emb(6,'F1 · German')]},host);
-  expect(sources.map(s=>s.label)).toEqual(['International Feed','F1SkyF1HD','F1-SkyGBSD','F1 · Sky NZ','F1 · Fox Sports 506','Apple TV','F1 · German']);
-  /* The same holds for the names the backend already renamed, and for a legacy Sky pair. */
-  applySourceConfig({autoStreams:true,autoEntries:[emb(7,'F1 · Fox Sports 506'),emb(8,'Sky Sports F1 SD',{quality:'SD'}),emb(9,'Sky Sports F1 HD')]},host);
-  expect(sources.map(s=>s.label)).toEqual(['Sky Sports F1 HD','Sky Sports F1 SD','F1 · Fox Sports 506']);
-  applySourceConfig({autoStreams:true,autoEntries:[emb(10,'F1 · Fox Sports 506'),emb(11,'skyf1sd'),emb(12,'skyf1')]},host);
-  expect(sources.map(s=>s.label)).toEqual(['skyf1','skyf1sd','F1 · Fox Sports 506']);
+  /* The provider lists Sky's HD and SD channels at the end of its row; the backend sends one
+     Sky row whose second quality is the SD channel. */
+  applySourceConfig({autoStreams:true,autoEntries:[weelo,emb(1,'F1 · Sky NZ'),emb(2,'F1 · Fox Sports 506'),emb(3,'Sky Sports F1',{sdUrl:'https://realembeds.xyz/embed/id-sd'}),emb(4,'Apple TV'),emb(5,'F1 · German')]},host);
+  expect(sources.map(s=>s.label)).toEqual(['International Feed','Sky Sports F1','F1 · Sky NZ','F1 · Fox Sports 506','Apple TV','F1 · German']);
+  expect(sources[1].sdUrl).toBe('https://realembeds.xyz/embed/id-sd');
+  /* A backend that still sends the two channels as separate rows: HD first, SD second, then the rest. */
+  applySourceConfig({autoStreams:true,autoEntries:[emb(6,'F1 · Sky NZ'),emb(7,'F1-SkyGBSD'),emb(8,'F1SkyF1HD'),emb(9,'Apple TV')]},host);
+  expect(sources.map(s=>s.label)).toEqual(['F1SkyF1HD','F1-SkyGBSD','F1 · Sky NZ','Apple TV']);
+  /* Only the SD channel is listed: it is the Sky chip, and it still leads. */
+  applySourceConfig({autoStreams:true,autoEntries:[emb(10,'F1 · Sky NZ'),emb(11,'F1-SkyGBSD',{quality:'SD'})]},host);
+  expect(sources.map(s=>s.label)).toEqual(['F1-SkyGBSD','F1 · Sky NZ']);
 });
 
 it('keeps BinTV event session metadata for the cockpit session guard', () => {

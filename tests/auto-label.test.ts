@@ -24,13 +24,12 @@ describe('cockpit source chip presentation', () => {
     expect(sourceChipDisplay({id:'emb-fullhd3',label:'FULLHD3 (EMB)',embdlol:'fullhd3',embDisplayName:'Apple TV',links:[]}).title).toBe('Apple TV');
     expect(auto('embdlol', 'F1 Apple TV', 'EMB').title).toBe('Apple TV');
     expect(auto('embdlol', 'Sky F1 UHD', 'EMB').is4k).toBe(true);
-    /* The provider's current Sky names, raw and already renamed: one title, a quality tag each. */
+    /* The provider's raw Sky names, for a backend that has not renamed them yet. */
     expect(auto('embdlol', 'F1SkyF1HD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
-    expect(auto('embdlol', 'F1-SkyGBSD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
-    expect(auto('embdlol', 'Sky Sports F1 HD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
-    expect(auto('embdlol', 'Sky Sports F1 SD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
-    expect(sourceChipDisplay({id:'emb-fullhd1',label:'FULLHD1 (EMB)',embdlol:'fullhd1',embDisplayName:'Sky Sports F1 HD',links:[]})).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'HD',is4k:false});
-    expect(sourceChipDisplay({id:'emb-skysd',label:'Sky Sports F1 SD (EMB)',embdlol:'skysd',links:[]})).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'SD',is4k:false});
+    expect(auto('embdlol', 'F1-SkyGBSD', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1 SD',quality:'',is4k:false});
+    /* The chip the backend sends: one title, with the HD / SD switch beside it. */
+    expect(auto('embdlol', 'Sky Sports F1', 'EMB')).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'',is4k:false});
+    expect(sourceChipDisplay({id:'emb-fullhd1',label:'FULLHD1 (EMB)',embdlol:'fullhd1',embDisplayName:'Sky Sports F1',links:[]})).toEqual({provider:'EMB', title:'Sky Sports F1',quality:'',is4k:false});
     expect(sourceChipDisplay({id:'emb-skynz',label:'F1 · Sky NZ (EMB)',embdlol:'skynz',links:[]}).title).toBe('F1 · Sky NZ');
     expect(sourceChipDisplay({id:'emb-fox506',label:'F1 · Fox Sports 506 (EMB)',embdlol:'fox506',links:[]}).title).toBe('F1 · Fox Sports 506');
     expect(auto('bintv', 'Sky Sports F1 · 4K HEVC', 'BinTV').is4k).toBe(true);

@@ -35,7 +35,7 @@ export function sourceChipDisplay(source: ChipSource): {provider: string; title:
   }
   if (!source.managedAuto && providerId === 'embdlol') {
     const name = source.embdlol || '';
-    const clean: Record<string, string> = {fullhd1:'F1 HD 1', fullhd3:'F1 HD 2', skysd:'Sky Sports F1 SD', skynz:'F1 · Sky NZ', fox506:'F1 · Fox Sports 506', world:'World Feed', dazn:'DAZN', skyit:'Sky Italia', skyde:'Sky DE'};
+    const clean: Record<string, string> = {fullhd1:'F1 HD 1', fullhd3:'F1 HD 2', skynz:'F1 · Sky NZ', fox506:'F1 · Fox Sports 506', world:'World Feed', dazn:'DAZN', skyit:'Sky Italia', skyde:'Sky DE'};
     if (source.embDisplayName) title = source.embDisplayName;
     else if (clean[name]) title = clean[name];
   }
@@ -48,9 +48,7 @@ export function sourceChipDisplay(source: ChipSource): {provider: string; title:
     const q = source.links?.find(link => Number(link.quality) > 0)?.quality || 0;
     quality = q >= 2160 ? '4K' : q >= 1080 ? 'FHD' : q >= 720 ? 'HD' : '';
   }
-  /* A trailing HD or SD in the name is the feed's quality, not part of its name: "Sky Sports F1 HD"
-     and "Sky Sports F1 SD" are drawn as one title with a quality tag each. */
-  const titleQuality = title.match(/(?:^|\s)(FHD|HD|SD)\s*$/i);
+  const titleQuality = title.match(/(?:^|\s)(FHD|HD)\s*$/i);
   if (titleQuality) { if (!quality) quality = titleQuality[1].toUpperCase(); title = title.slice(0, titleQuality.index).trim(); }
   const is4k = Boolean(source.gated || /\b(?:4K|UHD)\b/i.test(title) || /^(?:4K|UHD)$/.test(quality));
   if (is4k) quality = '';
