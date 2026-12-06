@@ -211,8 +211,10 @@ function render(): void {
   paintHeroNext(now);
   if (!list) return;
 
-  const live = findLiveSession(now);
-  const next = findNextSession(now);
+  /* The round list and its featured card follow the race rounds alone, so the next Grand Prix stays
+     featured while the season's test days run; the box above (paintHeroNext) shows those too. */
+  const live = findLiveSession(now, schedule);
+  const next = findNextSession(now, schedule);
   const nextRound = next?.event.round ?? null;
   const liveRound = live?.event.round ?? null;
   const nextTs = next?.session.ts ?? null;
