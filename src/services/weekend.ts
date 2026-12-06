@@ -1,7 +1,7 @@
 /* Weekend maths shared by the home and schedule pages. Deliberately free of
    DOM code so it can be unit tested and so both pages agree on what "next"
    means at the same instant. */
-import { schedule } from '../data/schedule';
+import { schedule, SCHEDULE_SEASON } from '../data/schedule';
 
 export type RaceEvent = (typeof schedule)[number];
 export type Session = RaceEvent['sessions'][number];
@@ -32,6 +32,20 @@ export function findLiveSession(now: number = Date.now()): SessionInfo | null {
     }
   }
   return null;
+}
+
+/** The season to look forward to while nothing is on track between two seasons, else 0.
+ *  The winter break runs from the end of the active season's last session to the first
+ *  session of the next: before the first session the calendar on show is the one to wait for,
+ *  after the last one the next season is. */
+export function winterBreakSeason(now: number = Date.now()): number {
+  const lastEvent = schedule[schedule.length - 1];
+  const first = schedule[0]?.sessions[0];
+  const last = lastEvent?.sessions[lastEvent.sessions.length - 1];
+  if (!first || !last) return 0;
+  if (now < first.ts) return SCHEDULE_SEASON;
+  if (now >= last.ts + sessionWindowMs(last)) return SCHEDULE_SEASON + 1;
+  return 0;
 }
 
 export function findLastSession(now: number = Date.now()): SessionInfo | null {

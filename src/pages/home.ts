@@ -1,9 +1,10 @@
 import { initShell } from '../ui/shell';
+import { schedule } from '../data/schedule';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
 import {
   countdownParts, findFocusEvent, findLiveSession, findNextSession,
-  formatFull, formatTime, sessionPhase, type SessionInfo,
+  formatFull, formatTime, sessionPhase, winterBreakSeason, type SessionInfo,
 } from '../services/weekend';
 
 initShell();
@@ -17,9 +18,11 @@ const text = (id: string, value: string) => {
 
 /* ── Hero: which Grand Prix is in focus right now ───────────────────────── */
 
-const focus = findFocusEvent();
+const hero = document.querySelector<HTMLElement>('.hero');
 const live = findLiveSession();
 const next = findNextSession();
+/** The season the hero looks forward to, or 0 while the season is on. */
+let breakSeason = 0;
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] as string));
@@ -69,7 +72,8 @@ function fitMobileHeroTitle(): void {
   const placeSingleW = placeEl ? placeEl.getBoundingClientRect().width : 0;
   const maxWordW = words.reduce((m, w) => Math.max(m, w.getBoundingClientRect().width), 0);
 
-  const singleLinePlace = words.length <= 1 || placeSingleW <= Math.max(emW * 1.12, 1);
+  // "See you in" always keeps to one line, with the season on the line under it.
+  const singleLinePlace = title.classList.contains('is-break') || words.length <= 1 || placeSingleW <= Math.max(emW * 1.12, 1);
   const targetW = Math.max(emW, singleLinePlace ? placeSingleW : maxWordW, 1);
   const fitted = Math.max(32, Math.min(92, Math.floor((avail / targetW) * REF)));
 
@@ -78,23 +82,39 @@ function fitMobileHeroTitle(): void {
   title.style.fontSize = `${fitted}px`;
 }
 
-if (focus) {
+/* Between two seasons the hero is the message alone: "See you in" in white and the next
+   season outlined in red where "Grand Prix" usually sits. The round, the venue, the
+   next-session card and the weekend strip are hidden for as long as the break lasts. */
+function paintHero(now: number): void {
   const title = $('heroTitle');
+  breakSeason = winterBreakSeason(now);
+  hero?.classList.toggle('is-break', breakSeason > 0);
+  title?.classList.toggle('is-break', breakSeason > 0);
+  if (breakSeason) {
+    if (title) title.innerHTML = `<span class="gp-place">${wrapWords('See you in')}</span> <em class="is-red">${breakSeason}</em>`;
+    document.title = `See you in ${breakSeason} — FreeF1`;
+    fitMobileHeroTitle();
+    return;
+  }
+  const focus = findFocusEvent(now);
+  if (!focus) return;
   if (title) title.innerHTML = heroName(focus.name);
-  text('heroRound', `Round ${focus.round} of 23`);
+  text('heroRound', `Round ${focus.round} of ${schedule.length}`);
   text('heroVenue', `${focus.circuit} · ${focus.locality}, ${focus.country}`);
   document.title = `${focus.name} — FreeF1`;
   fitMobileHeroTitle();
-  void document.fonts?.ready?.then(() => fitMobileHeroTitle());
-  let fitRaf = 0;
-  window.addEventListener('resize', () => {
-    if (fitRaf) cancelAnimationFrame(fitRaf);
-    fitRaf = requestAnimationFrame(() => {
-      fitRaf = 0;
-      fitMobileHeroTitle();
-    });
-  }, { passive: true });
 }
+
+paintHero(Date.now());
+void document.fonts?.ready?.then(() => fitMobileHeroTitle());
+let fitRaf = 0;
+window.addEventListener('resize', () => {
+  if (fitRaf) cancelAnimationFrame(fitRaf);
+  fitRaf = requestAnimationFrame(() => {
+    fitRaf = 0;
+    fitMobileHeroTitle();
+  });
+}, { passive: true });
 
 /* ── Countdown card ─────────────────────────────────────────────────────── */
 
@@ -176,7 +196,7 @@ function paintCountdown(): void {
   set('s', countdownTarget === null ? null : parts.seconds);
 }
 
-paintNextCard(next, live);
+if (!breakSeason) paintNextCard(next, live);
 const tick = setInterval(paintCountdown, 1000);
 /* Stop ticking in a background tab; catch up the moment it is visible again. */
 document.addEventListener('visibilitychange', () => {
@@ -215,13 +235,17 @@ function paintSessionStrip(): void {
   }).join('');
 }
 
-paintSessionStrip();
+if (!breakSeason) paintSessionStrip();
 
-/* Minute-level refresh: the strip changes on its own when a session ends. */
+/* Minute-level refresh: the strip changes on its own when a session ends, and the hero
+   switches to or from the winter break at the edge of the season. */
 setInterval(() => {
   if (document.hidden) return;
+  const now = Date.now();
+  if (winterBreakSeason(now) !== breakSeason) paintHero(now);
+  if (breakSeason) return;
   paintSessionStrip();
-  paintNextCard(findNextSession(), findLiveSession());
+  paintNextCard(findNextSession(now), findLiveSession(now));
 }, 60_000);
 
 /* ── Live pill ──────────────────────────────────────────────────────────── */

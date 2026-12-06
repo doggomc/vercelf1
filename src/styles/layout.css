@@ -398,6 +398,13 @@ main { flex: 1 0 auto; }
   -webkit-text-stroke: 2px var(--team);
 }
 
+/* Winter break: "See you in" stays white, the season is stroked in red, and the rest of the
+   hero (round, venue, next-session card, weekend strip) is not shown. */
+.hero h1 em.is-red { -webkit-text-stroke-color: #E10600; }
+.hero.is-break .tag,
+.hero.is-break .hero-place,
+.hero.is-break .hero-rail { display: none; }
+
 /* On a narrow screen the two halves are their own lines: nothing outruns the
    gutter, and no word ever splits mid-word while filling the available width. */
 .hero h1 .gp-word { display: inline-block; white-space: nowrap; }
