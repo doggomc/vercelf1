@@ -6,6 +6,8 @@
 /info/ /index.html 200
 /discord /index.html 200
 /discord/ /index.html 200
+/drivers/:slug/:season /drivers/:slug/:season/index.html 200
+/drivers/:slug/:season/ /drivers/:slug/:season/index.html 200
 /drivers/:slug /drivers/:slug/index.html 200
 /drivers/:slug/ /drivers/:slug/index.html 200
 /teams/:slug /teams/:slug/index.html 200

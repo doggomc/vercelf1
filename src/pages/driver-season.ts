@@ -56,11 +56,12 @@ function toRow(race: RawRace, result: RawResult): SeasonRow {
   };
 }
 
-export function loadSeason(driverId: string): Promise<Season> {
-  const hit = seasonCache.get(driverId);
+export function loadSeason(driverId: string, season: number = SITE_SEASON): Promise<Season> {
+  const key = `${season}:${driverId}`;
+  const hit = seasonCache.get(key);
   if (hit) return hit;
-  const results = fetchJson<RawRaces>(`${JOLPI}/${SITE_SEASON}/drivers/${driverId}/results.json`).catch(() => null);
-  const sprints = fetchJson<RawRaces>(`${JOLPI}/${SITE_SEASON}/drivers/${driverId}/sprint.json`).catch(() => null);
+  const results = fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/results.json`).catch(() => null);
+  const sprints = fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/sprint.json`).catch(() => null);
   const promise = Promise.all([results, sprints]).then(([raceData, sprintData]) => {
     const read = (data: RawRaces | null, kind: 'Results' | 'SprintResults') =>
       (data?.MRData?.RaceTable?.Races ?? []).flatMap((race) =>
@@ -69,8 +70,8 @@ export function loadSeason(driverId: string): Promise<Season> {
     const sprintRows = read(sprintData, 'SprintResults').sort((a, b) => Number(a.round) - Number(b.round));
     const lastRound = Math.max(0, ...rows.map((row) => Number(row.round)), ...sprintRows.map((row) => Number(row.round)));
     return { rows, sprints: sprintRows, round: String(lastRound) };
-  }).catch((error) => { seasonCache.delete(driverId); throw error; });
-  seasonCache.set(driverId, promise);
+  }).catch((error) => { seasonCache.delete(key); throw error; });
+  seasonCache.set(key, promise);
   return promise;
 }
 
@@ -104,11 +105,11 @@ export function seasonStats(season: Season): SeasonStats {
  * The teammate is the other driver in the same constructor this season. Their
  * head-to-head is read from the two results sets, so it needs no extra request.
  */
-export function teammateOf(rows: StandingRow[], driver: DriverRef): StandingRow | null {
+export function teammateOf(rows: StandingRow[], driver: DriverRef, season: number = SITE_SEASON): StandingRow | null {
   const mine = rows.find((row) => row.Driver.driverId === driver.driverId);
   const team = mine?.Constructors?.[0]?.name;
   if (!team) return null;
-  if (SITE_SEASON === 2026 && mine?.Constructors?.[0]?.constructorId === 'haas') {
+  if (season === SITE_SEASON && SITE_SEASON === 2026 && mine?.Constructors?.[0]?.constructorId === 'haas') {
     const role = haasSeasonRole(driver.driverId);
     const target = role === 'brazil-entry' && driver.driverId === 'bearman' ? 'rafael_camara'
       : role === 'brazil-entry' || role === 'former' || role === 'mexico-stand-in' ? 'bearman' : null;

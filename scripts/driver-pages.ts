@@ -5,7 +5,11 @@
    slugify("Andrea Kimi Antonelli"). This plugin proves that rule still covers the
    live grid, then copies the built template to dist/drivers/<slug>/index.html.
    If the grid changes and the check cannot run, the build fails loudly rather
-   than shipping a driver with no page. */
+   than shipping a driver with no page.
+
+   Every driver of every season before the one on show has a page of his own at
+   /drivers/<slug>/<season>/, written from src/data/past-driver-seasons.json — the same list
+   the site links from, so a card of a past grid never points at a page that was not written. */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -22,6 +26,7 @@ const slugify = (value: string) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 type Driver = { driverId: string; givenName: string; familyName: string; permanentNumber?: string };
+type PastDriver = { slug: string; name: string; seasons: number[] };
 
 async function gridFromLive(): Promise<Driver[]> {
   const response = await fetch(`https://api.jolpi.ca/ergast/f1/${SCHEDULE_SEASON}/driverstandings/?limit=40`, {
@@ -52,15 +57,25 @@ const SITE_ORIGIN = (
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://freef1-live.vercel.app')
 ).replace(/\/+$/, '');
 
-function driverPage(template: string, driver: Driver): string {
-  const full = `${driver.givenName} ${driver.familyName}`.replace(/\s+/g, ' ').trim();
+function driverPage(template: string, full: string, season: number, path: string): string {
+  const title = `${full} — ${season} stats and results | FreeF1`;
+  const url = `${SITE_ORIGIN}/drivers/${path}/`;
+  const description = `content="FreeF1 driver profile: ${SCHEDULE_SEASON} championship position, points, wins, podiums, qualifying record and every round of the season."`;
+  const stats = `aria-label="${SCHEDULE_SEASON} season stats"`;
+  const results = `<span id="dpResultsTitle">${SCHEDULE_SEASON} results</span>`;
+  /* The template's season labels are written for the season it was authored in; a page of
+     another season says so before JavaScript runs, and a template that lost a label fails here. */
+  for (const label of [description, stats, results]) {
+    if (!template.includes(label)) throw new Error(`driver profile template no longer carries ${label}`);
+  }
   return template
-    .replace('<title>Driver — FreeF1</title>', `<title>${escapeHtml(full)} — ${SCHEDULE_SEASON} stats and results | FreeF1</title>`)
-    .replace('content="FreeF1 driver profile: 2026 championship position, points, wins, podiums, qualifying record and every round of the season."',
-      `content="${escapeHtml(`${full}, ${SCHEDULE_SEASON} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
-    .replace('</head>', `  <link rel="canonical" href="${SITE_ORIGIN}/drivers/${slugify(full)}/">\n`
-      + `  <meta property="og:title" content="${escapeHtml(`${full} — ${SCHEDULE_SEASON} stats and results | FreeF1`)}">\n`
-      + `  <meta property="og:url" content="${SITE_ORIGIN}/drivers/${slugify(full)}/">\n</head>`);
+    .replace('<title>Driver — FreeF1</title>', `<title>${escapeHtml(title)}</title>`)
+    .replace(description, `content="${escapeHtml(`${full}, ${season} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
+    .replace(stats, `aria-label="${season} season stats"`)
+    .replace(results, `<span id="dpResultsTitle">${season} results</span>`)
+    .replace('</head>', `  <link rel="canonical" href="${url}">\n`
+      + `  <meta property="og:title" content="${escapeHtml(title)}">\n`
+      + `  <meta property="og:url" content="${url}">\n</head>`);
 }
 
 /* Every remaining "2026" in the template is a season label (or the footer year fallback). */
@@ -83,7 +98,8 @@ export function driverPages(): Plugin {
       if (!built) throw new Error('driver profile template was not built; expected dist/driver.html (driver.html entry)');
       /* The template's season labels are written for the season it was authored in. The pages are
          rewritten from the raw template below; the fallback page itself gets the active season. */
-      writeFileSync(TEMPLATE, seasonize(built));
+      const template = seasonize(built);
+      writeFileSync(TEMPLATE, template);
 
       let grid: Driver[] | null = null;
       let source = 'live';
@@ -102,11 +118,39 @@ export function driverPages(): Plugin {
       const blank = slugs.filter((slug) => !slug);
       if (blank.length) throw new Error('a driver produced an empty slug');
 
+      const entries: string[] = [];
       for (const slug of slugs) {
         const dir = join(DIST, 'drivers', slug);
         mkdirSync(dir, { recursive: true });
         const driver = grid[slugs.indexOf(slug)];
-        writeFileSync(join(dir, 'index.html'), seasonize(driverPage(built, driver)));
+        const full = `${driver.givenName} ${driver.familyName}`.replace(/\s+/g, ' ').trim();
+        writeFileSync(join(dir, 'index.html'), driverPage(template, full, SCHEDULE_SEASON, slug));
+        entries.push(`  <url><loc>${SITE_ORIGIN}/drivers/${slug}/</loc></url>`);
+      }
+
+      /* One page per driver and season for the seasons before the one on show. */
+      const past = (JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-driver-seasons.json'), 'utf8')) as { drivers: PastDriver[] }).drivers;
+      let pastPages = 0;
+      for (const driver of past) {
+        for (const season of driver.seasons) {
+          if (!Number.isInteger(season) || season >= SCHEDULE_SEASON) throw new Error(`unexpected season ${season} for ${driver.slug}`);
+          const dir = join(DIST, 'drivers', driver.slug, String(season));
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, 'index.html'), driverPage(template, driver.name, season, `${driver.slug}/${season}`));
+          entries.push(`  <url><loc>${SITE_ORIGIN}/drivers/${driver.slug}/${season}/</loc></url>`);
+          pastPages += 1;
+        }
+      }
+      console.log(`driver pages: ${pastPages} written for the seasons before ${SCHEDULE_SEASON}`);
+
+      /* The sitemap is the built one; it lists every profile once, however often the build runs. */
+      const sitemapPath = join(DIST, 'sitemap.xml');
+      if (existsSync(sitemapPath)) {
+        const sitemap = readFileSync(sitemapPath, 'utf8');
+        const first = past[0];
+        if (first && !sitemap.includes(`/drivers/${first.slug}/${first.seasons[0]}/`)) {
+          writeFileSync(sitemapPath, sitemap.replace('</urlset>', `${entries.join('\n')}\n</urlset>`));
+        }
       }
 
       writeFileSync(resolve(ROOT, 'benchmarks/driver-grid.json'), JSON.stringify({

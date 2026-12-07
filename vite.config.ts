@@ -183,7 +183,7 @@ function serveStaticFolders(): Plugin {
            written by scripts/driver-pages.ts). In dev there is no build to write them,
            so route the pattern at the profile template instead — a slug that does not
            belong to the grid is rejected by the page itself. */
-        if (/^\/drivers\/[^/]+\/?$/.test(pathname)) {
+        if (/^\/drivers\/[^/]+\/(?:\d{4}\/)?$/.test(pathname)) {
           req.url = '/driver.html' + (req.url || '').slice(pathname.length);
           return next();
         }

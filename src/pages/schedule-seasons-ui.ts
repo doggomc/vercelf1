@@ -104,7 +104,7 @@ export function initSeasons(show: (on: boolean) => void): void {
         /* The round the season on show had put above the list is not part of a past season. */
         const featured = $('featuredRound');
         if (featured) { featured.replaceChildren(); featured.hidden = true; }
-        (await import('./schedule-past')).renderPast(view);
+        await (await import('./schedule-past')).renderPast(view);
       }
       label(view);
       paintBox();

@@ -55,9 +55,14 @@
       <div class="dp-intro">
         <nav class="crumbs" aria-label="Breadcrumb">
           <a href="/">Home</a><span class="sep" aria-hidden="true">›</span>
-          <a href="/drivers">Drivers</a><span class="sep" aria-hidden="true">›</span>
+          <a href="/drivers" id="dpCrumbDrivers">Drivers</a><span class="sep" aria-hidden="true">›</span>
           <span aria-current="page" id="dpCrumb">Driver</span>
         </nav>
+        <!-- The seasons this driver has a page for, filled in by the page script. -->
+        <div class="sc-season dp-season" id="dpSeasonWrap" hidden>
+          <label for="dpSeason">Season</label>
+          <select id="dpSeason"></select>
+        </div>
         <p class="dp-tags" id="dpTags"></p>
         <h1 class="dp-name" id="dpName"><span class="dp-first">Loading</span><span class="dp-last">…</span></h1>
         <p class="dp-number num" id="dpNumber" aria-hidden="true"></p>

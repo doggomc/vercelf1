@@ -11,7 +11,7 @@ import { CIRCUIT_ART } from '../data/circuit-art';
 import { flagHtml } from '../data/flags';
 import { PAST_WINNERS, type PastWinner } from '../data/past-winners';
 import { constructorColor } from '../data/past-teams';
-import { driverProfileHref, teamProfileHref } from '../data/profiles';
+import { teamProfileHref } from '../data/profiles';
 import type { RaceEvent } from '../data/schedule';
 import { formatDay, formatTime } from '../services/weekend';
 import {
@@ -28,14 +28,14 @@ type Winner = {
   teamHref: string | null;
 };
 
-const toWinner = ([familyName, fullName, team]: PastWinner): Winner => {
+const toWinner = ([familyName, fullName, team]: PastWinner, driverHref: (name: string) => string | null): Winner => {
   const label = winnerTeamName(team);
   return {
     familyName,
     fullName,
     team: label,
     color: constructorColor(team),
-    driverHref: driverProfileHref(fullName),
+    driverHref: driverHref(fullName),
     teamHref: teamProfileHref(label),
   };
 };
@@ -120,7 +120,7 @@ type RawWinners = {
 
 /** One request per season, kept for the visit; a failed one is kept out so it can be retried. */
 const fetched = new Map<number, Promise<Winner[]>>();
-function fetchWinners(season: number): Promise<Winner[]> {
+function fetchWinners(season: number, driverHref: (name: string) => string | null): Promise<Winner[]> {
   const pending = fetched.get(season);
   if (pending) return pending;
   const request = fetch(`${JOLPI}/${season}/results/1.json?limit=30`, { headers: { accept: 'application/json' } })
@@ -132,7 +132,7 @@ function fetchWinners(season: number): Promise<Winner[]> {
         const driver = top?.Driver;
         const round = Number(race.round);
         if (!driver?.familyName || !Number.isInteger(round) || round < 1) continue;
-        winners[round - 1] = toWinner([driver.familyName, `${driver.givenName ?? ''} ${driver.familyName}`.trim(), top?.Constructor?.name ?? '']);
+        winners[round - 1] = toWinner([driver.familyName, `${driver.givenName ?? ''} ${driver.familyName}`.trim(), top?.Constructor?.name ?? ''], driverHref);
       }
       return winners;
     })
@@ -165,17 +165,20 @@ function toggle(event: Event): void {
 }
 
 /** The season's rounds in the page's card layout. */
-export function renderPast(view: SeasonView): void {
+export async function renderPast(view: SeasonView): Promise<void> {
   const list = document.getElementById('roundList');
   if (!list) return;
   if (!wired) { list.addEventListener('click', toggle); wired = true; }
+  /* The winner of a past round has a page for that season. */
+  const { pastDriverHref } = await import('../data/past-driver-seasons').catch(() => ({ pastDriverHref: () => null }));
+  const driverHref = (name: string) => pastDriverHref(name, view.season);
   const recorded = PAST_WINNERS[view.season];
   list.innerHTML = view.events
-    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1]) : null))
+    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1], driverHref) : null))
     .join('');
   shown = view;
   if (!recorded) {
-    void fetchWinners(view.season)
+    void fetchWinners(view.season, driverHref)
       .then(winners => { if (shown === view) paintWinners(view, winners); })
       .catch(() => { /* the cards stay as they are: a season with no winner on its chips */ });
   }

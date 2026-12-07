@@ -262,10 +262,10 @@ describe('the season switcher on the Drivers page', () => {
     expect(seasonOptions().at(-1)).toBe(FIRST_SEASON);
     expect(seasonOptions()).toEqual(seasonOptions(SITE_SEASON));
   });
-  it('draws a past season on demand and links only the profiles that exist', () => {
+  it('draws a past season on demand and links every driver to his page for that season', () => {
     const source = readFileSync(resolve(ROOT, 'src/pages/drivers-seasons.ts'), 'utf8');
     expect(source).toContain('loadStandings(season)');
-    expect(source).toContain('driverProfileHref(');
+    expect(source).toContain('pastDriverHref(');
     expect(source).toContain('constructorColor(');
     expect(source).toContain('nationalityFlag(');
     /* The page itself carries the list of seasons and nothing else: the code that draws another

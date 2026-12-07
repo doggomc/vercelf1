@@ -176,6 +176,11 @@ for (const feature of optional) {
 }
 const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'help.html', 'credits.html', 'maintenance.html', '404.html', 'beertjie.html'];
 
+/* The origin the profiles are written with: the same rule scripts/driver-pages.ts follows. */
+const SITE_ORIGIN = (
+  process.env.SITE_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://freef1-live.vercel.app')
+).replace(/\/+$/, '');
 /* Driver profiles are real pages under dist/drivers/<slug>/. The build knows the
    grid from benchmarks/driver-grid.json, so every one of them must exist, carry
    its own title and canonical, and load only built assets. */
@@ -194,7 +199,38 @@ for (const driver of grid) {
   /* Profiles are public pages; only the not-found state marks itself noindex at
      runtime. A noindex baked into every profile would hide the whole section. */
   assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; driver profiles must be indexable`);
-  assert(html.includes(`drivers/${slugify(`${driver.givenName} ${driver.familyName}`)}/`), `${file} has the wrong canonical`);
+  assert(html.includes(`href="${SITE_ORIGIN}/drivers/${slugify(`${driver.givenName} ${driver.familyName}`)}/"`), `${file} has the wrong canonical`);
+}
+
+/* Every driver of every season before the one on show has a page of his own under
+   dist/drivers/<slug>/<season>/, written from the same list the site links from. Each must
+   carry its own title and canonical, and no page of a past season may claim the address of
+   the season on show. */
+const pastDrivers = JSON.parse(readFileSync('src/data/past-driver-seasons.json', 'utf8')).drivers;
+assert(pastDrivers.length > 0 && pastDrivers.every((driver) => /^[a-z0-9-]+$/.test(driver.slug) && driver.seasons.length > 0), 'the past driver index is empty or malformed');
+const pastSeasons = pastDrivers.flatMap((driver) => driver.seasons);
+assert.equal(Math.min(...pastSeasons), FIRST_SEASON, `the past driver index starts at ${Math.min(...pastSeasons)}, not ${FIRST_SEASON}`);
+assert.equal(Math.max(...pastSeasons), ACTIVE_SEASON - 1, `the past driver index stops at ${Math.max(...pastSeasons)}: the season the site has just left (${ACTIVE_SEASON - 1}) needs its driver pages — run python3 scripts/past-driver-seasons.py`);
+let pastPages = 0;
+for (const driver of pastDrivers) {
+  for (const season of driver.seasons) {
+    const file = `dist/drivers/${driver.slug}/${season}/index.html`;
+    assert(existsSync(file), `missing past driver page: ${file}`);
+    const html = readFileSync(file, 'utf8');
+    assert(html.includes(`<title>${driver.name} — ${season} stats and results | FreeF1</title>`), `${file} has no season-specific title`);
+    assert(html.includes(`href="${SITE_ORIGIN}/drivers/${driver.slug}/${season}/"`), `${file} has the wrong canonical`);
+    assert(html.includes(`<span id="dpResultsTitle">${season} results</span>`), `${file} does not name its season`);
+    assert(!html.includes(`<span id="dpResultsTitle">${ACTIVE_SEASON} results</span>`), `${file} still says ${ACTIVE_SEASON}`);
+    assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
+    assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; past driver pages must be indexable`);
+    pastPages += 1;
+  }
+}
+console.log(`past driver pages: ${pastPages} for the seasons before ${ACTIVE_SEASON}`);
+for (const driver of pastDrivers) {
+  for (const season of driver.seasons) {
+    assert(sitemap.includes(`<loc>${SITE_ORIGIN}/drivers/${driver.slug}/${season}/</loc>`), `sitemap has no entry for /drivers/${driver.slug}/${season}/`);
+  }
 }
 const TEAM_SLUGS = ['mercedes', 'ferrari', 'red-bull-racing', 'mclaren', 'racing-bulls', 'alpine', 'haas', 'audi', 'williams', 'aston-martin', 'cadillac'];
 for (const slug of TEAM_SLUGS) {

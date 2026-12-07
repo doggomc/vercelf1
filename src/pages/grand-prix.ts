@@ -126,16 +126,20 @@ function forecastWeather(event: RaceEvent): void {
 }
 
 /** A driver's cell: the team ribbon, the portrait when the site has one, the name and the team.
- *  A driver of an older season without a profile is plain text rather than a link to a 404. */
+ *  A driver the build wrote no page for in that season is plain text rather than a link to a 404. */
 function driverCell(label: string, driverId: string | null, team: string | undefined, className: 'gp-result-driver' | 'gp-champ-driver', href: string | null): string {
   const photo = hasPortrait(driverId) ? `<img src="${esc(headshot(driverId, 64))}" alt="" width="32" height="32" loading="lazy" decoding="async">` : '';
   const inner = `<span class="${className === 'gp-result-driver' ? 'gp-result-ribbon' : 'team-bar'}" style="--team:${esc(constructorColor(team))}"${className === 'gp-result-driver' ? ' aria-hidden="true"' : ''}></span>${photo}<span><b>${esc(label)}</b><small>${esc(winnerTeamName(team ?? ''))}</small></span>`;
   return href ? `<a class="${className}" href="${esc(href)}">${inner}</a>` : `<span class="${className}">${inner}</span>`;
 }
 
-function paint({ event, events, flagCode, api }: Weekend): void {
+async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
   const year = event.season;
   const past = year !== SITE_SEASON;
+  /* A past weekend's drivers have a page for that season, so the names in its tables link there;
+     the season on show links the profiles the build wrote. */
+  const pastLinks = past ? await import('../data/past-driver-seasons').catch(() => null) : null;
+  const driverHref = (full: string): string | null => (past ? pastLinks?.pastDriverHref(full, year) ?? null : driverProfileHref(full));
   const name = displayRoundName(event);
   /* A season read from Jolpica has sessions with a date and no time: its days are the circuit's own. */
   const zone = api ? 'UTC' : undefined;
@@ -168,7 +172,7 @@ function paint({ event, events, flagCode, api }: Weekend): void {
     target.innerHTML = `<div class="table-wrap"><table class="gp-champ-table"><thead><tr><th>Pos</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${rows.slice(0,8).map(row => {
       const team = row.Constructors?.[0]?.name ?? '';
       const full = `${row.Driver.givenName} ${row.Driver.familyName}`;
-      return `<tr><td>${esc(row.position)}</td><td>${driverCell(row.Driver.familyName, row.Driver.driverId, team, 'gp-champ-driver', driverProfileHref(full))}</td><td>${esc(row.points)}</td></tr>`;
+      return `<tr><td>${esc(row.position)}</td><td>${driverCell(row.Driver.familyName, row.Driver.driverId, team, 'gp-champ-driver', driverHref(full))}</td><td>${esc(row.points)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }).catch(() => { set('gpChampionship', 'Standings are unavailable right now.'); });
   const sessionList = $('gpSessions');
@@ -196,7 +200,7 @@ function paint({ event, events, flagCode, api }: Weekend): void {
         const first = rows.find(row => row.position === '1');
         if (first?.Driver?.givenName && first.Driver.familyName) {
           const full = `${first.Driver.givenName} ${first.Driver.familyName}`; const winner = $('gpWinner') as HTMLAnchorElement | null;
-          const href = driverProfileHref(full); const id = first.Driver.driverId ?? null;
+          const href = driverHref(full); const id = first.Driver.driverId ?? null;
           /* A past winner's photograph lives with the other past-season pictures, so it is fetched
              with them; the CDN portrait is what a winner the site has no photograph of keeps. */
           const past = year === SITE_SEASON ? null : await import('../data/past-photos').then(module => module.pastDriverPhoto(id)).catch(() => null);
@@ -211,7 +215,7 @@ function paint({ event, events, flagCode, api }: Weekend): void {
       const headers = quali ? ['Pos','Driver','Q1','Q2','Q3'] : ['Pos','Driver','Grid','Time / status','Pts'];
       const html = rows.map(row => {
         const driver = row.Driver; const full = `${driver?.givenName ?? ''} ${driver?.familyName ?? ''}`.trim();
-        const driverHtml = full ? driverCell(full, driver?.driverId ?? null, row.Constructor?.name, 'gp-result-driver', driverProfileHref(full)) : '—';
+        const driverHtml = full ? driverCell(full, driver?.driverId ?? null, row.Constructor?.name, 'gp-result-driver', driverHref(full)) : '—';
         const position = row.positionText && !/^\d+$/.test(row.positionText) ? row.positionText : row.position ?? '—';
         const values = quali ? [row.Q1 || '—', row.Q2 || '—', row.Q3 || '—'] : [row.grid === '0' ? 'PL' : row.grid || '—', row.Time?.time || row.status || '—', row.points ?? '—'];
         return `<tr><td>${esc(position)}</td><td>${driverHtml}</td>${values.map(value => `<td class="gp-result-number">${esc(value)}</td>`).join('')}</tr>`;
@@ -228,9 +232,9 @@ function paint({ event, events, flagCode, api }: Weekend): void {
    season is fetched first. */
 if (gpYear === String(SITE_SEASON)) {
   const weekend = fromCalendar(schedule);
-  if (weekend) paint(weekend); else notFound('Choose a race from the schedule.');
+  if (weekend) void paint(weekend); else notFound('Choose a race from the schedule.');
 } else {
   void resolveWeekend()
-    .then(weekend => { if (weekend) paint(weekend); else notFound('Choose a race from the schedule.'); })
+    .then(weekend => { if (weekend) void paint(weekend); else notFound('Choose a race from the schedule.'); })
     .catch(() => notFound('This season could not be loaded — please try again.'));
 }

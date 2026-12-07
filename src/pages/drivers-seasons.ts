@@ -10,7 +10,6 @@
 import { SITE_SEASON } from '../config';
 import { constructorColor } from '../data/past-teams';
 import { nationalityFlag } from '../data/past-driver-flags';
-import { driverProfileHref } from '../data/profiles';
 import { esc, loadStandings, type StandingRow } from './driver-core';
 import type { CardRenderer } from './drivers-card';
 import type { PastCar } from '../data/past-photos';
@@ -102,9 +101,12 @@ export async function showSeason(season: number, showCurrent: () => void, card: 
       showCurrent();
       paintCars(season, [], () => null);
     } else {
-      const [{ rows, round }, { pastCar, pastDriverPhoto }] = await Promise.all([loadStandings(season), import('../data/past-photos')]);
+      const [{ rows, round }, { pastCar, pastDriverPhoto }, { pastDriverHref }] = await Promise.all([
+        loadStandings(season), import('../data/past-photos'), import('../data/past-driver-seasons'),
+      ]);
+      /* Every driver of a past season has a page of his own for that season, so every card is a link. */
       grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
-        driverProfileHref(`${row.Driver.givenName} ${row.Driver.familyName}`), nationalityFlag(row.Driver.nationality))).join('');
+        pastDriverHref(`${row.Driver.givenName} ${row.Driver.familyName}`, season), nationalityFlag(row.Driver.nationality))).join('');
       paintPhotos(grid, rows, pastDriverPhoto);
       paintCars(season, rows, pastCar);
       grid.removeAttribute('aria-busy');

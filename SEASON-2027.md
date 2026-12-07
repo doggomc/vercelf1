@@ -143,7 +143,7 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
 
 ## Tests that change with the switch
 
-A dry run of the switch leaves twelve failing tests in six files. One is a blank; the rest are
+A dry run of the switch leaves fifteen failing tests in eight files. One is a blank; the rest are
 written for the 2026 season and are rewritten when the switch is made:
 
 | File | Why it fails | What to do |
@@ -154,9 +154,16 @@ written for the 2026 season and are rewritten when the switch is made:
 | `tests/haas-lineup.test.ts` | the 2026 Haas replacement drivers | the 2027 Haas line-up is Bearman and Câmara |
 | `tests/replays-feed.test.ts` | 2026 replay fixtures | 2027 fixtures once sessions exist |
 | `tests/season-html.test.ts` | "leaves the pages exactly as written" holds only for 2026 | expected: the pages are rewritten for 2027 |
+| `tests/driver-seasons.test.ts` | the past driver index stops at 2025, so it does not reach the season before the one on show | regenerate it (see "After switching") |
+| `tests/past-photos.test.ts` | the past-season photographs stop at 2025 | add 2026's with `scripts/past-photos.py`, or rewrite the test to allow a season without photographs |
 
 ## After switching
 
+- **2026's driver pages:** `python3 scripts/past-driver-seasons.py --jolpica <dir>` with
+  `<dir>/2026/driverstandings.json`, the answer of
+  `https://api.jolpi.ca/ergast/f1/2026/driverstandings.json?limit=40`; the earlier seasons are kept
+  as the committed index records them. Until it runs the build fails: the season the site has just
+  left must have a page for each of its drivers (`/drivers/<slug>/2026/`).
 - `npx vitest run` — the season test reports any blank left in the active season.
 - `npm run build`
 - Check the backend's season and stream window in the admin.
@@ -182,6 +189,7 @@ The last one serves the 2027 standings locally, because none are published yet: 
 rather than the silhouette the CDN returns at the same address for a file that does not exist.
 
 The dry build passes `check-build.mjs` (startup 9,030 B, schedule 11,749 B of 11,776 B gzip). The
-vitest run in the copy still fails the twelve tests listed above until the blank is filled and the
-2026 fixtures are rewritten. `grand-prix-2027-dry.cjs` answers Jolpica from `/tmp/jolpi-<year>.json`
-and `/tmp/jolpi-fixtures`, as `season-switch-local.cjs` does, so it needs no network.
+vitest run in the copy still fails the fifteen tests listed above until the blank is filled, the
+2026 fixtures are rewritten and the driver index is regenerated. `grand-prix-2027-dry.cjs` answers
+Jolpica from `/tmp/jolpi-<year>.json` and `/tmp/jolpi-fixtures`, as `season-switch-local.cjs`
+does, so it needs no network.
