@@ -4,7 +4,7 @@
 import { SITE_SEASON } from '../config';
 
 /** The oldest season the switchers offer. */
-export const FIRST_SEASON = 2006;
+export const FIRST_SEASON = 2015;
 
 /** Every season a switcher offers, newest first: the season on show, then the past ones. */
 export const seasonOptions = (current: number = SITE_SEASON): number[] =>

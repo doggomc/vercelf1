@@ -919,7 +919,6 @@ main { flex: 1 0 auto; }
    fade where the browser supports them; the .is-leaving class is the fallback
    for everyone else, and both collapse under reduced-motion. */
 
-@view-transition { navigation: auto; }
 
 body:not(.theater) > .nav { view-transition-name: site-nav; }
 ::view-transition-group(site-nav) {
@@ -960,7 +959,6 @@ body.is-leaving main { animation: pageOut .12s cubic-bezier(.4, 0, .2, 1) both; 
 @keyframes riseIn { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after,
   ::view-transition-group(*),
@@ -1210,8 +1208,21 @@ a.who:hover b { text-decoration: underline; text-underline-offset: 2px; }
   position: absolute; inset-inline: 0; bottom: 0; height: 120px; pointer-events: none;
   background: linear-gradient(to top, var(--page), transparent);
 }
-/* A past season's page carries a photograph in the well instead of the cut-out. */
-.dp-portrait img.is-photo { height: 100%; object-fit: cover; object-position: 50% 12%; }
+/* A past season the official library has no cut-out for: the site's own photograph, as a round
+   portrait on the team's colour, in the well the cut-out stands in. */
+.dp-portrait.is-photo img {
+  inset: 0; margin: auto;
+  width: min(84%, 340px); height: auto; aspect-ratio: 1;
+  border-radius: 50%; object-fit: cover; object-position: 50% 18%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--team) 80%, transparent), 0 24px 48px rgba(0, 0, 0, .5);
+}
+.dp-portrait.is-photo .dp-portrait-fade { display: none; }
+/* The season's results did not load: the way to ask again. */
+.dp-retry {
+  margin-left: 8px; padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 999px;
+  background: transparent; color: var(--white); font: inherit; cursor: pointer;
+}
+.dp-retry:hover { border-color: var(--team); }
 /* The season switcher sits under the breadcrumb. */
 .dp-season { margin-top: 14px; }
 

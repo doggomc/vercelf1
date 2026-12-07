@@ -2,7 +2,7 @@
    the link to the weekend's own page and the winner on the chip. It loads only when a visitor
    picks a past season, so the season on show carries none of it.
 
-   The winners of 2006-2025 are recorded in src/data/past-winners.ts, so a past season still
+   The winners of 2015-2025 are recorded in src/data/past-winners.ts, so a past season still
    costs one request (its calendar). A season that is not recorded there — the one the site has
    just left, until that file is regenerated — asks Jolpica for its winners, as the season on
    show does, and the chips are filled in when the answer arrives. */

@@ -19,14 +19,15 @@ describe('past-season photographs', () => {
   });
 
   it('finds a car under every id its team raced under', () => {
-    expect(pastCar(2006, 'midland')).toEqual({ chassis: 'Midland M16', src: '/assets/past-cars/2006/midland.webp' });
-    expect(pastCar(2006, 'mf1')).toEqual(pastCar(2006, 'spyker_mf1'));
-    expect(pastCar(2021, 'alfa')).toEqual(pastCar(2021, 'alfa_romeo'));
+    expect(pastCar(2015, 'manor')).toEqual(pastCar(2015, 'marussia'));
     expect(pastCar(2015, 'manor')?.src).toBe('/assets/past-cars/2015/marussia.webp');
-    expect(pastCar(2006, 'ferrari')?.chassis).toBe('Ferrari 248 F1');
-    expect(pastCar(2006, 'nobody')).toBeNull();
+    expect(pastCar(2021, 'alfa')).toEqual(pastCar(2021, 'alfa_romeo'));
+    expect(pastCar(2015, 'ferrari')?.chassis).toBe('Ferrari SF15-T');
+    expect(pastCar(2015, 'nobody')).toBeNull();
     expect(pastCar(1999, 'ferrari')).toBeNull();
-    expect(pastCar(2006, null)).toBeNull();
+    /* The site offers no season before 2015, so there is no car for one. */
+    expect(pastCar(2014, 'ferrari')).toBeNull();
+    expect(pastCar(2015, null)).toBeNull();
   });
 
   it('publishes every photograph it names', () => {

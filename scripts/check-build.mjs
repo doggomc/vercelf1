@@ -221,6 +221,8 @@ for (const driver of pastDrivers) {
     assert(html.includes(`href="${SITE_ORIGIN}/drivers/${driver.slug}/${season}/"`), `${file} has the wrong canonical`);
     assert(html.includes(`<span id="dpResultsTitle">${season} results</span>`), `${file} does not name its season`);
     assert(!html.includes(`<span id="dpResultsTitle">${ACTIVE_SEASON} results</span>`), `${file} still says ${ACTIVE_SEASON}`);
+    assert(html.includes(`<p class="dp-stat-note">${season} season</p>`), `${file} does not name its season under the championship`);
+    assert(!html.includes(`<p class="dp-stat-note">${ACTIVE_SEASON} season</p>`), `${file} still says ${ACTIVE_SEASON} under the championship`);
     assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
     assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; past driver pages must be indexable`);
     pastPages += 1;
@@ -251,7 +253,15 @@ const carPhotos = [];
 for (const [, year, block] of photoMaps.matchAll(/^ {2}(\d{4}): \{\n([\s\S]*?)^ {2}\},$/gm)) {
   for (const match of block.matchAll(/^ {4}[a-z0-9_]+: \["[^"]*", "([a-z0-9_]+)"\],$/gm)) carPhotos.push(`dist/assets/past-cars/${year}/${match[1]}.webp`);
 }
-assert(driverPhotos.length >= 100 && carPhotos.length >= 200, `the past-season photo maps look empty: ${driverPhotos.length} drivers, ${carPhotos.length} cars`);
+/* The maps must name exactly the drivers the past driver index lists and hold a car for every
+   season before the one on show, so a generator that wrote nothing, or wrote the seasons the
+   site no longer offers, fails here. */
+const carSeasons = [...photoMaps.matchAll(/^ {2}(\d{4}): \{\n/gm)].map(match => Number(match[1]));
+assert.deepEqual(carSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index),
+  `the past-season car photos hold ${carSeasons.join(', ')}; they must hold exactly the seasons from ${FIRST_SEASON} to ${ACTIVE_SEASON - 1}`);
+assert.equal(driverPhotos.length, pastDrivers.length,
+  `the past-season driver photos name ${driverPhotos.length} drivers; the past driver index has ${pastDrivers.length}`);
+assert(carPhotos.length >= 10 * carSeasons.length, `the past-season car photos look empty: ${carPhotos.length} cars in ${carSeasons.length} seasons`);
 for (const file of [...driverPhotos, ...carPhotos]) assert(existsSync(file), `missing past-season photograph: ${file}`);
 assert(manifest['src/data/past-photos.ts'] && manifest['src/data/past-photo-credits.ts'], 'the past-season photo maps must be chunks of their own');
 for (const [key] of Object.entries(manifest)) {

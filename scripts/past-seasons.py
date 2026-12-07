@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the data the site keeps for the seasons before its own calendars.
 
-/schedule offers every season from 2006; a season the site has no calendar file for is read
-from Jolpica when a visitor picks it. Three small files are generated here so that a past
-season needs nothing but that one request:
+/schedule offers every season from the first one the switchers offer (FIRST_SEASON in
+src/data/seasons.ts); a season the site has no calendar file for is read from Jolpica when a
+visitor picks it. Three small files are generated here so that a past season needs nothing but
+that one request:
 
   src/data/past-seasons.ts   every round (number, slug, name, circuit) — the build writes one
                              Grand Prix page per round from it, so each has a real address
@@ -20,7 +21,7 @@ Jolpica's own answers can be passed to check the result against: --jolpica DIR r
 (a season calendar, <year>.json?limit=100) and DIR/winners-<year>.json (<year>/results/1.json?limit=30)
 and fails when a race name, circuit or winner differs. --check writes nothing.
 
-The twelve circuits neither 2026 nor 2027 visits keep a thumbnail named after the circuit in
+The circuits neither 2026 nor 2027 visits keep a thumbnail named after the circuit in
 assets/circuits. --photos DIR rebuilds them from the source photographs in DIR (see PHOTOS).
 """
 import argparse
@@ -139,13 +140,7 @@ CALENDAR_ALIASES = {'Losail International Circuit': 'losail'}
 # The source photograph of each circuit that has its own thumbnail in assets/circuits.
 PHOTOS = {
     'imola': 'autodromo-enzo-e-dino-ferrari-imola-aeri-2.jpg',
-    'indianapolis': 'indianapolis-motor-speedway-aerial-photo-3.jpg',
-    'magny_cours': 'circuit-de-nevers-magny-cours-aerial-vie-4.jpg',
     'hockenheimring': 'hockenheimring-formula-1-circuit-photo-w-2.jpg',
-    'valencia': 'valencia-street-circuit-harbour-formula--5.jpg',
-    'fuji': 'fuji-speedway-formula-1-circuit-aerial-p-1.jpg',
-    'yeongam': 'korea-international-circuit-yeongam-aeri-5.jpg',
-    'buddh': 'buddh-international-circuit-india-aerial-5.jpg',
     'nurburgring': 'n-rburgring-gp-strecke-aerial-photo-form-4.jpg',
     'sochi': 'sochi-autodrom-formula-1-circuit-aerial--1.jpg',
     'mugello': 'mugello-circuit-formula-1-aerial-view-tr-4.jpg',
@@ -186,7 +181,7 @@ def family_name(driver):
 
 def collect(f1db):
     """{season: [{round, slug, name, circuitId, winner}]} for the seasons the switcher offers."""
-    first = number_after('src/pages/schedule-seasons.ts', r'FIRST_SEASON\s*=\s*(\d{4})')
+    first = number_after('src/data/seasons.ts', r'FIRST_SEASON\s*=\s*(\d{4})')
     current = number_after('src/config.ts', r'SITE_SEASON:\s*number\s*=\s*(\d{4})')
     seasons = {year: [] for year in range(first, current)}
     grands_prix = {gp['id']: gp for gp in f1db['grandsPrix']}
@@ -248,7 +243,7 @@ def verify(seasons, directory):
 
 
 def thumbnails(photos):
-    """(Re)build the twelve circuit thumbnails from their source photographs."""
+    """(Re)build the circuit thumbnails from their source photographs."""
     from PIL import Image
     for circuit_id, filename in PHOTOS.items():
         image = Image.open(os.path.join(photos, filename)).convert('RGB')
@@ -359,7 +354,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--f1db', required=True, help="F1DB's f1db.json (the JSON single file release asset)")
     parser.add_argument('--jolpica', help='directory of saved Jolpica calendars (<year>.json) and winners (winners-<year>.json) to check against')
-    parser.add_argument('--photos', help='directory of the source photographs in PHOTOS, to rebuild the twelve thumbnails')
+    parser.add_argument('--photos', help='directory of the source photographs in PHOTOS, to rebuild the thumbnails')
     parser.add_argument('--check', action='store_true', help='write nothing; report what differs')
     args = parser.parse_args()
 

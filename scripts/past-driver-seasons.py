@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'src' / 'data' / 'past-driver-seasons.json'
-FIRST_SEASON = 2006
+FIRST_SEASON = 2015
 
 
 def slugify(value: str) -> str:

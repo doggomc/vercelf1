@@ -4906,7 +4906,6 @@ nav.nav .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: transla
 }
 
 /* ═══════════════ CROSS-DOCUMENT VIEW TRANSITIONS ═══════════════ */
-@view-transition { navigation: auto; }
 
 body:not(.theater) > nav.nav { view-transition-name: site-nav; }
 ::view-transition-group(site-nav) {
@@ -4938,7 +4937,6 @@ body:not(.theater) > nav.nav { view-transition-name: site-nav; }
 @keyframes pageIn { from { opacity: 0; transform: translate3d(0, 7px, 0); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   nav.nav .nav-links.open { animation: none; }
   ::view-transition-group(*),
   ::view-transition-old(*),

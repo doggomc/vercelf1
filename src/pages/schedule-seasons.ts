@@ -1,4 +1,4 @@
-/* Past seasons for /schedule. The page opens on the season the site shows; any season from 2006
+/* Past seasons for /schedule. The page opens on the season the site shows; any season from 2015
    is fetched from Jolpica the first time it is chosen — one request per season — and kept for the
    rest of the visit, so the page never ships a calendar it is not showing.
    This file is the data: the UI that puts a season on the page is schedule-seasons-ui.ts. */
@@ -43,12 +43,12 @@ const SESSION_NAMES: Record<(typeof SESSION_KEYS)[number], [slug: string, name: 
   Sprint: ['sprint', 'Sprint'],
 };
 
-/* Host flags of the countries that have held a Grand Prix since 2006; every code is in
+/* Host flags of the countries that have held a Grand Prix since 2015; every code is in
    assets/flags. A country that is not listed simply has no flag. */
 const COUNTRY_FLAGS: Record<string, string> = {
   Australia: 'au', Austria: 'at', Azerbaijan: 'az', Bahrain: 'bh', Belgium: 'be', Brazil: 'br',
-  Canada: 'ca', China: 'cn', France: 'fr', Germany: 'de', Hungary: 'hu', India: 'in', Italy: 'it',
-  Japan: 'jp', Korea: 'kr', Malaysia: 'my', Mexico: 'mx', Monaco: 'mc', Netherlands: 'nl',
+  Canada: 'ca', China: 'cn', France: 'fr', Germany: 'de', Hungary: 'hu', Italy: 'it',
+  Japan: 'jp', Malaysia: 'my', Mexico: 'mx', Monaco: 'mc', Netherlands: 'nl',
   Portugal: 'pt', Qatar: 'qa', Russia: 'ru', 'Saudi Arabia': 'sa', Singapore: 'sg', Spain: 'es',
   Turkey: 'tr', UAE: 'ae', UK: 'gb', USA: 'us',
 };

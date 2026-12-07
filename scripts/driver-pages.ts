@@ -63,9 +63,10 @@ function driverPage(template: string, full: string, season: number, path: string
   const description = `content="FreeF1 driver profile: ${SCHEDULE_SEASON} championship position, points, wins, podiums, qualifying record and every round of the season."`;
   const stats = `aria-label="${SCHEDULE_SEASON} season stats"`;
   const results = `<span id="dpResultsTitle">${SCHEDULE_SEASON} results</span>`;
+  const note = `<p class="dp-stat-note">${SCHEDULE_SEASON} season</p>`;
   /* The template's season labels are written for the season it was authored in; a page of
      another season says so before JavaScript runs, and a template that lost a label fails here. */
-  for (const label of [description, stats, results]) {
+  for (const label of [description, stats, results, note]) {
     if (!template.includes(label)) throw new Error(`driver profile template no longer carries ${label}`);
   }
   return template
@@ -73,6 +74,7 @@ function driverPage(template: string, full: string, season: number, path: string
     .replace(description, `content="${escapeHtml(`${full}, ${season} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
     .replace(stats, `aria-label="${season} season stats"`)
     .replace(results, `<span id="dpResultsTitle">${season} results</span>`)
+    .replace(note, `<p class="dp-stat-note">${season} season</p>`)
     .replace('</head>', `  <link rel="canonical" href="${url}">\n`
       + `  <meta property="og:title" content="${escapeHtml(title)}">\n`
       + `  <meta property="og:url" content="${url}">\n</head>`);

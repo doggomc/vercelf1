@@ -21,7 +21,7 @@ Then `npm run check`. `tests/season-2027.test.ts` fails on purpose until you als
 - fill the blanks, which the test `the active season has no blanks` lists in one go.
 
 `scripts/check-build.mjs` fails the build when `dist/grand-prix` does not hold exactly the seasons
-from 2006 to the one on show, when a grand-prix page has no canonical or is noindex, when
+from 2015 to the one on show, when a grand-prix page has no canonical or is noindex, when
 `vercel.json` redirects any of them away or `_redirects` rewrites one to the template; and when
 `SEASON_ROUNDS` is not the calendar's round count (edit 2). None of that can be forgotten on the way to the live site. Portraits, team photos and the
 page copy need no edit: they follow `SITE_SEASON` on their own.
@@ -60,16 +60,16 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
   "See you in 2028"; add `rawTesting2028` to `src/data/schedule-2028.ts` and list that file in
   `src/data/schedules.ts` to show them.
 - **Season switcher on /schedule:** the page opens on `SITE_SEASON`; the select in the toolbar
-  offers every season from 2006 up to it (21 while 2026 is on show, 22 after the switch). A past
+  offers every season from 2015 up to it (12 while 2026 is on show, 13 after the switch). A past
   season is fetched from Jolpica in one request the first time it is chosen and kept for the rest
   of the visit (`src/pages/schedule-seasons.ts`); `src/pages/schedule-seasons-ui.ts` wires the
   switcher and loads after the first paint, and `src/pages/schedule-past.ts` draws a past season's
-  cards the first time one is chosen, so the page stays inside its gzip budget. `?season=2010`
+  cards the first time one is chosen, so the page stays inside its gzip budget. `?season=2019`
   links to one.
 - **A past season's cards:** the same card as the season on show — the circuit's thumbnail, the
   link to the weekend's own page and the winner on the chip. Nothing about it needs a second
   request: the thumbnails are looked up by circuit in `src/data/circuit-art.ts`, the winners of
-  2006-2025 are recorded in `src/data/past-winners.ts`, and the teams they drove for are coloured
+  2015-2025 are recorded in `src/data/past-winners.ts`, and the teams they drove for are coloured
   in `src/data/past-teams.ts`. A season that is not recorded there asks Jolpica for its winners,
   as the season on show does.
 - **The three generated files:** `python3 scripts/past-seasons.py --f1db <f1db.json>` rewrites
@@ -79,7 +79,7 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
   result against saved Jolpica answers (`--jolpica DIR`). Run it after the switch to record 2026's
   winners; until then the 2026 cards ask Jolpica for them.
 - **Grand Prix pages of every season:** the build writes one page per round for every season from
-  2006 to the one on show (`dist/grand-prix/<year>/<slug>/index.html`), each with its own title,
+  2015 to the one on show (`dist/grand-prix/<year>/<slug>/index.html`), each with its own title,
   description, canonical and sitemap entry, and none is redirected away. The page script reads the
   year in the address: the season on show from the calendar the page already carries, another
   season the site has a file for through `loadSchedules`, and any older one from Jolpica. An older
@@ -179,7 +179,7 @@ Copy the tree, make the four edits, build, and look at the result before touchin
     # the four edits, then: npx tsc --noEmit && npm run build
     node /home/user/sc-browser/season-local.cjs        # the 2026 build, before the switch
     DIST=/tmp/dry/dist node /home/user/sc-browser/season-2027-dryrun.cjs   # after the switch
-    DIST=/tmp/dry/dist node /home/user/sc-browser/grand-prix-2027-dry.cjs  # pages of 2006, 2021, 2025, 2026 and 2027
+    DIST=/tmp/dry/dist node /home/user/sc-browser/grand-prix-2027-dry.cjs  # pages of 2015, 2021, 2025, 2026 and 2027
     DIST=/tmp/dry/dist SEASON=2027 node /home/user/sc-browser/testing-local.cjs
     DIST=/tmp/dry/dist node /home/user/sc-browser/photos-2027-check.cjs
     DIST=/tmp/dry/dist node /home/user/sc-browser/portraits-2027-check.cjs

@@ -35,6 +35,14 @@ export function headshotWith(lookup: PortraitLookup, driverId: string, size: 64 
   return file ? `${base}/${FALLBACK}/v1740000001/${filePath(file)}` : `${base}/v1740000001/${FALLBACK_FILE}`;
 }
 
+/** A cut-out from a named season's folder, for a `<team>/<code>` that season's map records.
+ *  The same file rule as the season on show, with that season's own fallback silhouette. */
+export function portraitOfSeason(file: string, season: number, width: 320 | 440 | 600): string {
+  const [team, code] = file.split('/');
+  const fallback = `d_common:f1:${season}:fallback:driver:${season}fallbackdriverright.webp`;
+  return `${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/${fallback}/v1740000001/common/f1/${season}/${file}/${season}${team}${code}right.webp`;
+}
+
 /** A cut-out portrait at a render width. */
 export function portraitWith(lookup: PortraitLookup, driverId: string, width: 320 | 440 | 600): string {
   const file = lookup(driverId);

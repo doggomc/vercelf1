@@ -5,9 +5,8 @@
 import { NATIONALITY_FLAG } from './driver-flags';
 
 export const PAST_NATIONALITY_FLAG: Record<string, string> = {
-  American: 'us', Austrian: 'at', Belgian: 'be', Chinese: 'cn', Colombian: 'co', Danish: 'dk',
-  Indian: 'in', Indonesian: 'id', Polish: 'pl', Portuguese: 'pt', Russian: 'ru', Swedish: 'se',
-  Swiss: 'ch', Venezuelan: 've',
+  American: 'us', Belgian: 'be', Chinese: 'cn', Danish: 'dk', Indonesian: 'id',
+  Polish: 'pl', Russian: 'ru', Swedish: 'se', Venezuelan: 've',
 };
 
 /** The flag code for a nationality in any season the site shows, or '' when it has none. */

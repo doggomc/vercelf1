@@ -32,7 +32,7 @@ export const CIRCUIT_COUNTRY: Record<string, string> = {
   interlagos: 'br', las_vegas: 'us', losail: 'qa', yas_marina: 'ae', jeddah: 'sa',
   bahrain: 'bh', imola: 'it', portimao: 'pt', mugello: 'it', sochi: 'ru',
   istanbul: 'tr', nurburgring: 'de', hockenheim: 'de', ricard: 'fr',
-  paul_ricard: 'fr', valencia: 'es', yeongam: 'kr', buddh: 'in',
+  paul_ricard: 'fr', hockenheimring: 'de', vegas: 'us',
 };
 
 /**

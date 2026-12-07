@@ -96,16 +96,15 @@ describe('flags and circuits', () => {
       expect(NATIONALITY_FLAG[nationality], nationality).toBeTruthy();
     }
   });
-  it('has a self-hosted flag for every nationality in a championship table back to 2006', () => {
-    /* Every nationality in the driver standings of 2006-2025, as Jolpica spells it. */
-    const nationalities = ['American', 'Argentine', 'Australian', 'Austrian', 'Belgian', 'Brazilian', 'British',
-      'Canadian', 'Chinese', 'Colombian', 'Danish', 'Dutch', 'Finnish', 'French', 'German', 'Indian', 'Indonesian',
-      'Italian', 'Japanese', 'Mexican', 'Monegasque', 'New Zealander', 'Polish', 'Portuguese', 'Russian', 'Spanish',
-      'Swedish', 'Swiss', 'Thai', 'Venezuelan'];
-    expect(nationalities).toHaveLength(30);
+  it('has a self-hosted flag for every nationality in a championship table back to 2015', () => {
+    /* Every nationality in the driver standings of 2015-2025, as Jolpica spells it. */
+    const nationalities = ['American', 'Argentine', 'Australian', 'Belgian', 'Brazilian', 'British', 'Canadian',
+      'Chinese', 'Danish', 'Dutch', 'Finnish', 'French', 'German', 'Indonesian', 'Italian', 'Japanese', 'Mexican',
+      'Monegasque', 'New Zealander', 'Polish', 'Russian', 'Spanish', 'Swedish', 'Thai', 'Venezuelan'];
+    expect(nationalities).toHaveLength(25);
     /* Today's grid and the past seasons are separate maps, so a page that shows neither pays for neither. */
     expect(Object.keys(NATIONALITY_FLAG)).toHaveLength(16);
-    expect(Object.keys(PAST_NATIONALITY_FLAG)).toHaveLength(14);
+    expect(Object.keys(PAST_NATIONALITY_FLAG)).toHaveLength(9);
     expect(nationalityFlag('Atlantean')).toBe('');
     expect(nationalityFlag(undefined)).toBe('');
     for (const nationality of nationalities) {

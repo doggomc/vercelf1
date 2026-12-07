@@ -1093,7 +1093,6 @@ h1,
   }
 }
 
-@view-transition { navigation: auto; }
 
 body > .nav { view-transition-name: site-nav; }
 ::view-transition-group(site-nav) {
@@ -1125,7 +1124,6 @@ body > .nav { view-transition-name: site-nav; }
 @keyframes pageIn { from { opacity: 0; transform: translate3d(0, 7px, 0); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   .chat-messages {
     scroll-behavior: auto;
   }

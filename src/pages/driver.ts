@@ -9,9 +9,11 @@ import { flagHtml } from '../data/flags';
 import { portrait } from '../data/driver-portraits';
 import { TEAM_ALIAS, TEAM_CAR, TEAM_HEX, teams } from '../data/teams';
 import { SEASON_ROUNDS, SITE_SEASON } from '../config';
+import { FIRST_SEASON } from '../data/seasons';
 import { driverSlug, esc, loadStandings, ordinal, teamSlug, type StandingRow } from './driver-core';
 import { slugify } from '../data/slugs';
-import { loadSeason, seasonStats, teammateBattle, teammateOf, type SeasonRow } from './driver-season';
+import { withRetry } from '../services/retry';
+import { loadSeason, seasonStats, teammateBattle, teammateOf, type Season, type SeasonRow } from './driver-season';
 
 initShell();
 
@@ -20,7 +22,7 @@ const setText = (id: string, value: string) => { const node = $(id); if (node) n
 const show = (id: string, value: string) => { const node = $(id); if (node) node.innerHTML = value; };
 
 /* The URL is the only input: /drivers/andrea-kimi-antonelli/ is that driver in the season on
-   show, /drivers/fernando-alonso/2006/ is that driver in 2006. `named` says whether the address
+   show, /drivers/fernando-alonso/2015/ is that driver in 2015. `named` says whether the address
    carried a season at all. */
 function routeFromLocation(): { slug: string; year: number; named: boolean } {
   const parts = location.pathname.split('/').filter(Boolean);
@@ -35,18 +37,35 @@ function unavailable(): void {
   setText('dpCrumb', 'Driver unavailable');
 }
 
+/** The season's results could not be read. The table says so and offers another try; the three
+ *  cards that are counted from the results show the same word under their dash. */
+function resultsUnavailable(retry: () => void): void {
+  setText('dpResultsNote', 'Results are unavailable right now.');
+  const body = $('dpResultsBody');
+  if (!body) return;
+  body.removeAttribute('aria-busy');
+  body.innerHTML = '<tr><td colspan="6" class="dp-empty">The season\'s results did not load. <button type="button" class="dp-retry" id="dpRetry">Try again</button></td></tr>';
+  $('dpRetry')?.addEventListener('click', () => { void retry(); }, { once: true });
+  for (const id of ['statPodiums', 'statPoles', 'statBest']) setText(id, '—');
+  for (const id of ['statPodiumsNote', 'statPolesNote', 'statBestNote']) setText(id, 'unavailable');
+}
+
 /** No entry of that season matches the address: say so plainly rather than render an empty shell. */
 function notFound(slug: string, year: number): void {
   setText('dpCrumb', 'Driver not found');
   setText('dpAboutName', 'this driver');
   const name = $('dpName');
   if (name) name.innerHTML = '<span class="dp-first">Driver</span><span class="dp-last">not found</span>';
-  setText('dpResultsNote', `No ${year} entry matches “${slug}”.`);
+  /* An address of a season the site no longer offers (an old link) is answered the same way,
+     with the oldest grid it has in place of a season nobody can open. */
+  const gone = year < FIRST_SEASON;
+  const gridYear = gone ? FIRST_SEASON : year;
+  setText('dpResultsNote', gone ? `The site has no ${year} driver pages: it starts at ${FIRST_SEASON}.` : `No ${year} entry matches “${slug}”.`);
   const body = $('dpResultsBody');
   if (body) {
     body.removeAttribute('aria-busy');
-    const grid = year === SITE_SEASON ? '/drivers' : `/drivers?season=${year}`;
-    body.innerHTML = `<tr><td colspan="6" class="dp-empty">Pick a driver from the <a href="${grid}">${year} grid</a>.</td></tr>`;
+    const grid = gridYear === SITE_SEASON ? '/drivers' : `/drivers?season=${gridYear}`;
+    body.innerHTML = `<tr><td colspan="6" class="dp-empty">Pick a driver from the <a href="${grid}">${gridYear} grid</a>.</td></tr>`;
   }
   /* The page itself is a real 404 in spirit even though the host serves the file,
      so nothing should index it and the title must say what happened. */
@@ -66,23 +85,18 @@ function notFound(slug: string, year: number): void {
  * from. The season on show is listed only for a driver the build wrote a current profile for,
  * and a driver with a single page gets no switcher at all.
  */
-function paintSeasons(slug: string, year: number, onGrid = false): void {
+function paintSeasons(past: number[], slug: string, year: number, onGrid: boolean): void {
   const wrap = $('dpSeasonWrap');
   const select = $('dpSeason') as HTMLSelectElement | null;
-  if (!wrap || !select) return;
-  void import('../data/past-driver-seasons')
-    .then(({ pastDriverSeasons }) => {
-      const seasons = [...pastDriverSeasons(slug), ...(onGrid ? [SITE_SEASON] : [])];
-      if (seasons.length < 2) return;
-      for (const season of [...new Set(seasons)].sort((a, b) => b - a)) select.add(new Option(String(season), String(season)));
-      select.value = String(year);
-      select.addEventListener('change', () => {
-        const next = Number(select.value);
-        location.href = next === SITE_SEASON ? `/drivers/${slug}/` : `/drivers/${slug}/${next}/`;
-      });
-      wrap.hidden = false;
-    })
-    .catch(() => { /* no switcher rather than a broken one */ });
+  const seasons = [...new Set([...past, ...(onGrid ? [SITE_SEASON] : [])])].sort((a, b) => b - a);
+  if (!wrap || !select || seasons.length < 2) return;
+  for (const season of seasons) select.add(new Option(String(season), String(season)));
+  select.value = String(year);
+  select.addEventListener('change', () => {
+    const next = Number(select.value);
+    location.href = next === SITE_SEASON ? `/drivers/${slug}/` : `/drivers/${slug}/${next}/`;
+  });
+  wrap.hidden = false;
 }
 
 function finishLabel(row: SeasonRow): string {
@@ -125,26 +139,25 @@ async function paint(): Promise<void> {
   const { slug, year } = route;
   const past = year !== SITE_SEASON;
 
-  /* The build writes a page only for the seasons in the index, so the index decides whether this
-     address exists at all — before a request for a season this driver has no page for. */
-  let index: typeof import('../data/past-driver-seasons') | null = null;
-  if (past) {
-    try {
-      index = await import('../data/past-driver-seasons');
-    } catch {
-      unavailable();
-      return;
-    }
-    if (!index.pastDriverSeasons(slug).includes(year)) { notFound(slug, year); return; }
-  }
+  /* Two small lists come first, both from this site: the seasons this driver has a page for and
+     the profiles the build wrote. The first decides whether this address exists at all — before
+     a request for a season he has no page for — and the second says whether the season on show
+     is one of his seasons. Together they fill the season switcher while the standings are still
+     on their way, so it never waits for the feed. */
+  const [index, profiles] = await Promise.all([
+    import('../data/past-driver-seasons').catch(() => null),
+    import('../data/profiles').catch(() => null),
+  ]);
+  if (!index) { unavailable(); return; }
+  const seasons = index.pastDriverSeasons(slug);
+  if (past && !seasons.includes(year)) { notFound(slug, year); return; }
+  /* On the grid of the season on show: that season belongs in the switcher. The build's list of
+     profiles says so; without it a page of the season on show is taken at its word. */
+  paintSeasons(seasons, slug, year, profiles ? profiles.driverProfileHref(slug) !== null : !past);
 
-  let standings: { rows: StandingRow[]; round: string };
-  try {
-    standings = await loadStandings(year);
-  } catch {
-    unavailable();
-    return;
-  }
+  /* Without the standings there is no page, so a request that fails is tried again. */
+  const standings = await withRetry(() => loadStandings(year)).catch(() => null);
+  if (!standings) { unavailable(); return; }
 
   const standingsRow = standings.rows.find((row) => driverSlug(row.Driver) === slug);
   if (!standingsRow) { notFound(slug, year); return; }
@@ -158,15 +171,15 @@ async function paint(): Promise<void> {
 
   /* A past season's links, colours and photographs are fetched with the season; the season on
      show asks for none of them and links every driver and team of its own grid, as it always
-     has. The season switcher is added below, when the page is complete. */
-  const [photos, eraColors, profiles, flags] = await Promise.all([
+     has. */
+  const [photos, eraColors, pastPortraits, flags] = await Promise.all([
     past ? import('../data/past-photos').catch(() => null) : null,
     past ? import('../data/past-teams').catch(() => null) : null,
-    past ? import('../data/profiles').catch(() => null) : null,
+    past ? import('../data/past-portraits').catch(() => null) : null,
     past ? import('../data/past-driver-flags').catch(() => null) : null,
   ]);
   const flag = past ? flags?.nationalityFlag(driver.nationality) ?? '' : NATIONALITY_FLAG[driver.nationality ?? ''] ?? '';
-  const driverHref = (full: string): string | null => (past ? index?.pastDriverHref(full, year) ?? null : `/drivers/${slugify(full)}/`);
+  const driverHref = (full: string): string | null => (past ? index.pastDriverHref(full, year) : `/drivers/${slugify(full)}/`);
   const teamHref = past ? profiles?.teamProfileHref(team) ?? null : `/teams/${teamSlug(team)}/`;
   const colorOf = (name: string): string => (past
     ? eraColors?.constructorColor(name) ?? '#7e8188'
@@ -207,7 +220,9 @@ async function paint(): Promise<void> {
     const rowTeam = row.Constructors?.[0]?.name ?? '';
     const rowColor = colorOf(rowTeam);
     const rowHref = driverHref(displayName(row.Driver.givenName, row.Driver.familyName));
-    const rowPhoto = past ? photos?.pastDriverPhoto(row.Driver.driverId) ?? '' : portrait(row.Driver.driverId, 320);
+    const rowPhoto = past
+      ? pastPortraits?.pastPortrait(row.Driver.driverId, year, 320) || photos?.pastDriverPhoto(row.Driver.driverId) || ''
+      : portrait(row.Driver.driverId, 320);
     const inner = `<span class="dp-standing-bar" style="background:${esc(rowColor)}"></span>${rowPhoto ? `<img class="dp-standing-photo" src="${esc(rowPhoto)}" alt="" width="32" height="32" loading="lazy" decoding="async">` : ''}
       <span class="dp-standing-name"><b>${esc(row.Driver.familyName)}</b><small>${esc(teamLabel(rowTeam))}</small></span>`;
     const cell = rowHref
@@ -235,9 +250,17 @@ async function paint(): Promise<void> {
 
   const photo = $('dpPhoto') as HTMLImageElement | null;
   if (photo) {
-    const own = photos?.pastDriverPhoto(driver.driverId);
-    if (own) { photo.src = own; photo.width = 400; photo.height = 500; photo.classList.add('is-photo'); }
-    else photo.src = portrait(driver.driverId, 600);
+    /* The official cut-out where the library has one for that season, as the season on show
+       does; the site's own photograph as a round portrait where it has none. */
+    const official = past ? pastPortraits?.pastPortrait(driver.driverId, year, 600) ?? '' : portrait(driver.driverId, 600);
+    const own = past ? photos?.pastDriverPhoto(driver.driverId) ?? '' : '';
+    if (own && !official) {
+      photo.src = own; photo.width = 400; photo.height = 500; photo.classList.add('is-photo');
+      $('dpPortrait')?.classList.add('is-photo');
+    } else {
+      photo.src = official || portrait(driver.driverId, 600);
+      photo.width = 600; photo.height = past ? 1875 : 1725;
+    }
     photo.alt = `${fullName}, ${team} Formula 1 driver`;
   }
   setText('dpAboutName', fullName);
@@ -245,6 +268,8 @@ async function paint(): Promise<void> {
   setText('statChamp', ordinal(Number(standingsRow.position)));
   setText('statPoints', standingsRow.points);
   setText('statPointsNote', past ? `final standings after round ${standings.round}` : `after ${standings.round} of ${SEASON_ROUNDS} rounds`);
+  /* The standings already carry the wins; the other three cards are counted from the results. */
+  setText('statWins', standingsRow.wins ?? '—');
 
   const titles = driverWorldTitles(driver.driverId);
   setText('factTitles', titles === null ? '—' : String(titles));
@@ -255,58 +280,69 @@ async function paint(): Promise<void> {
   setText('factBorn', born ? `${born.label}${born.age !== null ? ` (${born.age})` : ''}` : '—');
   setText('factDebut', '—');
 
-  const season = await loadSeason(driver.driverId, year).catch(() => null);
-  if (!season) {
-    setText('dpResultsNote', 'Results are unavailable right now. Refresh to try again.');
-    const body = $('dpResultsBody'); if (body) body.removeAttribute('aria-busy');
-    return;
-  }
+  /* The results fill the table, three of the cards and the prose. A request that fails is tried
+     again by loadSeason; if it still fails the table says so and offers one more try, rather than
+     leaving the cards blank until the page is reloaded. */
+  const loadResults = async (): Promise<Season | null> => {
+    $('dpResultsBody')?.setAttribute('aria-busy', 'true');
+    let season: Season;
+    try {
+      season = await loadSeason(driver.driverId, year);
+    } catch {
+      resultsUnavailable(loadResults);
+      return null;
+    }
+    const stats = seasonStats(season);
+    if (stats.starts > 0) {
+      setText('statWins', String(stats.wins));
+      setText('statWinsNote', stats.sprintWins > 0 ? `+${stats.sprintWins} sprint${stats.sprintWins === 1 ? '' : 's'}` : '');
+      setText('statPodiums', String(stats.podiums));
+      setText('statPodiumsNote', '');
+      setText('statPoles', String(stats.poles));
+      setText('statPolesNote', 'from grid position');
+      setText('statBest', stats.bestFinishText);
+      setText('statBestNote', `${stats.starts} ${stats.starts === 1 ? 'start' : 'starts'}`);
+    }
 
-  const stats = seasonStats(season);
-  if (stats.starts > 0) {
-    setText('statWins', String(stats.wins));
-    setText('statWinsNote', stats.sprintWins > 0 ? `+${stats.sprintWins} sprint${stats.sprintWins === 1 ? '' : 's'}` : '');
-    setText('statPodiums', String(stats.podiums));
-    setText('statPoles', String(stats.poles));
-    setText('statPolesNote', 'from grid position');
-    setText('statBest', stats.bestFinishText);
-    setText('statBestNote', `${stats.starts} ${stats.starts === 1 ? 'start' : 'starts'}`);
-  }
+    const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+    const sprintByRound = new Map<string, SeasonRow>(season.sprints.map((row) => [row.round, row]));
+    show('dpResultsBody', resultsRows(season.rows, sprintByRound));
+    $('dpResultsBody')?.removeAttribute('aria-busy');
+    const hasSprint = season.sprints.length > 0;
+    document.querySelectorAll<HTMLElement>('.dp-sprint-col').forEach((cell) => { cell.hidden = !hasSprint; });
+    setText('dpResultsNote', season.rows.length
+      ? [plural(season.rows.length, 'round', 'rounds'),
+         plural(stats.pointsFinishes, 'points finish', 'points finishes'),
+         ...(hasSprint ? [plural(season.sprints.length, 'sprint', 'sprints')] : [])].join(' · ')
+      : 'No rounds completed yet this season.');
 
-  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-  const sprintByRound = new Map<string, SeasonRow>(season.sprints.map((row) => [row.round, row]));
-  show('dpResultsBody', resultsRows(season.rows, sprintByRound));
-  $('dpResultsBody')?.removeAttribute('aria-busy');
-  const hasSprint = season.sprints.length > 0;
-  document.querySelectorAll<HTMLElement>('.dp-sprint-col').forEach((cell) => { cell.hidden = !hasSprint; });
-  setText('dpResultsNote', season.rows.length
-    ? [plural(season.rows.length, 'round', 'rounds'),
-       plural(stats.pointsFinishes, 'points finish', 'points finishes'),
-       ...(hasSprint ? [plural(season.sprints.length, 'sprint', 'sprints')] : [])].join(' · ')
-    : 'No rounds completed yet this season.');
+    /* Arrives separately so a slow or throttled call never blocks the page. */
+    void debutYear(driver.driverId).then((year) => { if (year) setText('factDebut', year); });
 
-  /* Arrives separately so a slow or throttled call never blocks the page. */
-  void debutYear(driver.driverId).then((year) => { if (year) setText('factDebut', year); });
+    /* About: a compact read of the numbers above. Every sentence is derived from
+       the tables on this page, so it can never drift from what is printed. */
+    /* A stand-in with one start must not read "1 starts". */
+    const scored = season.rows.filter((row) => Number(row.points) > 0).length;
+    const points = Number(standingsRow.points);
+    const prose = [
+      haasRole === 'former' ? `${fullName} raced for Haas earlier in the ${SITE_SEASON} Formula 1 season and will not return to the team this season; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
+        : haasRole === 'mexico-stand-in' ? `${fullName} stood in for Haas at the 2026 Mexico City Grand Prix; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
+        : haasRole === 'brazil-entry' && driver.driverId === 'rafael_camara' ? `${fullName} was named to race for Haas at the 2026 São Paulo Grand Prix; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
+        : past ? `${fullName} drove for ${team} in the ${year} Formula 1 season, ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
+        : `${fullName} drives for ${team} in the ${SITE_SEASON} Formula 1 season, ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`,
+      stats.starts > 0
+        ? `In ${plural(stats.starts, 'start', 'starts')} ${last} has ${plural(stats.wins, 'win', 'wins')}, ${plural(stats.podiums, 'podium', 'podiums')} and ${plural(stats.poles, 'pole', 'poles')}, with a best finish of ${stats.bestFinishText}.`
+        : `Results for this season have not been published yet.`,
+      stats.starts > 0
+        ? `${scored} of ${plural(stats.starts, 'round', 'rounds')} ${scored === 1 ? 'has' : 'have'} scored points${hasSprint ? `, and ${plural(season.sprints.length, 'sprint round has', 'sprint rounds have')} added to the total` : ''}.`
+        : '',
+    ].filter(Boolean);
+    show('dpProse', prose.map((line) => `<p>${esc(line)}</p>`).join(''));
+    return season;
+  };
 
-  /* About: a compact read of the numbers above. Every sentence is derived from
-     the tables on this page, so it can never drift from what is printed. */
-  /* A stand-in with one start must not read "1 starts". */
-  const scored = season.rows.filter((row) => Number(row.points) > 0).length;
-  const points = Number(standingsRow.points);
-  const prose = [
-    haasRole === 'former' ? `${fullName} raced for Haas earlier in the ${SITE_SEASON} Formula 1 season and will not return to the team this season; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
-      : haasRole === 'mexico-stand-in' ? `${fullName} stood in for Haas at the 2026 Mexico City Grand Prix; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
-      : haasRole === 'brazil-entry' && driver.driverId === 'rafael_camara' ? `${fullName} was named to race for Haas at the 2026 São Paulo Grand Prix; ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
-      : past ? `${fullName} drove for ${team} in the ${year} Formula 1 season, ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`
-      : `${fullName} drives for ${team} in the ${SITE_SEASON} Formula 1 season, ${ordinal(Number(standingsRow.position))} in the championship on ${points} ${points === 1 ? 'point' : 'points'}.`,
-    stats.starts > 0
-      ? `In ${plural(stats.starts, 'start', 'starts')} ${last} has ${plural(stats.wins, 'win', 'wins')}, ${plural(stats.podiums, 'podium', 'podiums')} and ${plural(stats.poles, 'pole', 'poles')}, with a best finish of ${stats.bestFinishText}.`
-      : `Results for this season have not been published yet.`,
-    stats.starts > 0
-      ? `${scored} of ${plural(stats.starts, 'round', 'rounds')} ${scored === 1 ? 'has' : 'have'} scored points${hasSprint ? `, and ${plural(season.sprints.length, 'sprint round has', 'sprint rounds have')} added to the total` : ''}.`
-      : '',
-  ].filter(Boolean);
-  show('dpProse', prose.map((line) => `<p>${esc(line)}</p>`).join(''));
+  const season = await loadResults();
+  if (!season) return;
 
   /* Teammate battle: read from the other driver's own results. */
   const mate = teammateOf(standings.rows, driver, year);
@@ -314,7 +350,8 @@ async function paint(): Promise<void> {
     const mateName = displayName(mate.Driver.givenName, mate.Driver.familyName);
     const mateHref = driverHref(mateName);
     setText('dpBattleTitle', `${haasRole === 'former' || haasRole === 'mexico-stand-in' ? 'Former teammate' : haasRole === 'brazil-entry' ? 'São Paulo teammates' : 'Teammate battle'}: ${last} vs ${mate.Driver.familyName}`);
-    const mateSeason = await loadSeason(mate.Driver.driverId, year).catch(() => null);
+    /* The head-to-head counts race finishes, so the other driver's sprints are not asked for. */
+    const mateSeason = await loadSeason(mate.Driver.driverId, year, false).catch(() => null);
     const battle = mateSeason ? teammateBattle(season, mateSeason) : { shared: 0, ahead: 0, behind: 0 };
     show('dpTeammate', `
       <div class="dp-battle">
@@ -335,8 +372,6 @@ async function paint(): Promise<void> {
   } else {
     show('dpTeammate', '<p class="dp-muted">Teammate data is unavailable.</p>');
   }
-
-  paintSeasons(slug, year, past ? profiles?.driverProfileHref(fullName) !== null : true);
 }
 
 /**

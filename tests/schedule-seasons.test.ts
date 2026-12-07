@@ -3,13 +3,13 @@ import { JOLPI, SITE_SEASON } from '../src/config';
 import { PAST_SESSION_TIMES } from '../src/data/past-session-times';
 import { FIRST_SEASON, loadSeason, seasonOptions, seasonView, type ApiSeason, type SeasonView } from '../src/pages/schedule-seasons';
 
-/* Three weekends exactly as Jolpica returns them: 2006, when practice and qualifying carry a date
+/* Three weekends exactly as Jolpica returns them: 2015, when practice and qualifying carry a date
    and no start time; 2021, a sprint weekend also without times; 2025, a sprint weekend with them. */
-const BAHRAIN_2006 = {
-  season: '2006', round: '1', raceName: 'Bahrain Grand Prix', date: '2006-03-12', time: '14:30:00Z',
+const BAHRAIN_2015 = {
+  season: '2015', round: '3', raceName: 'Bahrain Grand Prix', date: '2015-04-19', time: '15:00:00Z',
   Circuit: { circuitId: 'bahrain', circuitName: 'Bahrain International Circuit', Location: { locality: 'Sakhir', country: 'Bahrain' } },
-  FirstPractice: { date: '2006-03-10' }, SecondPractice: { date: '2006-03-10' },
-  ThirdPractice: { date: '2006-03-11' }, Qualifying: { date: '2006-03-11' },
+  FirstPractice: { date: '2015-04-17' }, SecondPractice: { date: '2015-04-17' },
+  ThirdPractice: { date: '2015-04-18' }, Qualifying: { date: '2015-04-18' },
 };
 const BRITAIN_2021 = {
   season: '2021', round: '10', raceName: 'British Grand Prix', date: '2021-07-18', time: '14:00:00Z',
@@ -37,31 +37,31 @@ const shape = (view: SeasonView): Row[] =>
     event.sessions.map(session => [session.slug, session.name, session.start, session.ts])]);
 
 describe('seasons offered by the switcher', () => {
-  it('runs from the season on show back to 2006, newest first', () => {
+  it('runs from the season on show back to 2015, newest first', () => {
     const options = seasonOptions();
     expect(options[0]).toBe(SITE_SEASON);
     expect(options[options.length - 1]).toBe(FIRST_SEASON);
-    expect(options).toEqual(Array.from({ length: SITE_SEASON - 2006 + 1 }, (_, index) => SITE_SEASON - index));
-    // 2026 on show: 21 seasons. After the switch to 2027 the same floor gives 22.
-    expect(options).toHaveLength(SITE_SEASON === 2026 ? 21 : SITE_SEASON - 2005);
-    expect(seasonOptions(2027)).toHaveLength(22);
-    expect(seasonOptions(2027).at(-1)).toBe(2006);
-    expect(seasonOptions(2006)).toEqual([2006]);
+    expect(options).toEqual(Array.from({ length: SITE_SEASON - FIRST_SEASON + 1 }, (_, index) => SITE_SEASON - index));
+    // 2026 on show: 12 seasons. After the switch to 2027 the same floor gives 13.
+    expect(options).toHaveLength(SITE_SEASON === 2026 ? 12 : SITE_SEASON - FIRST_SEASON + 1);
+    expect(seasonOptions(2027)).toHaveLength(13);
+    expect(seasonOptions(2027).at(-1)).toBe(FIRST_SEASON);
+    expect(seasonOptions(2015)).toEqual([2015]);
   });
 });
 
 describe('a past season from Jolpica', () => {
   it('keeps a session that has a date but no time on that date, and the race on its start time', () => {
-    const view = seasonView(2006, season([BAHRAIN_2006]));
-    expect(shape(view)).toEqual([[1, 'Bahrain Grand Prix', 'Bahrain International Circuit', 'Sakhir', 'Bahrain', false, [
-      ['fp1', 'Practice 1', '2006-03-10', at('2006-03-10T00:00:00Z')],
-      ['fp2', 'Practice 2', '2006-03-10', at('2006-03-10T00:00:00Z')],
-      ['fp3', 'Practice 3', '2006-03-11', at('2006-03-11T00:00:00Z')],
-      ['qualifying', 'Qualifying', '2006-03-11', at('2006-03-11T00:00:00Z')],
-      ['race', 'Race', '2006-03-12T14:30:00Z', at('2006-03-12T14:30:00Z')],
+    const view = seasonView(2015, season([BAHRAIN_2015]));
+    expect(shape(view)).toEqual([[3, 'Bahrain Grand Prix', 'Bahrain International Circuit', 'Sakhir', 'Bahrain', false, [
+      ['fp1', 'Practice 1', '2015-04-17', at('2015-04-17T00:00:00Z')],
+      ['fp2', 'Practice 2', '2015-04-17', at('2015-04-17T00:00:00Z')],
+      ['fp3', 'Practice 3', '2015-04-18', at('2015-04-18T00:00:00Z')],
+      ['qualifying', 'Qualifying', '2015-04-18', at('2015-04-18T00:00:00Z')],
+      ['race', 'Race', '2015-04-19T15:00:00Z', at('2015-04-19T15:00:00Z')],
     ]]]);
-    expect(view.season).toBe(2006);
-    expect(view.events[0].season).toBe(2006);
+    expect(view.season).toBe(2015);
+    expect(view.events[0].season).toBe(2015);
     expect(view.flags).toEqual(['bh']);
   });
 
@@ -84,19 +84,19 @@ describe('a past season from Jolpica', () => {
   });
 
   it('puts the rounds in order, and gives no flag to a country it does not know', () => {
-    const view = seasonView(2010, season([
-      { ...BAHRAIN_2006, round: '3', Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } },
-      { ...BAHRAIN_2006, round: '1' },
-      { ...BAHRAIN_2006, round: '2', raceName: 'Australian Grand Prix' },
+    const view = seasonView(2015, season([
+      { ...BAHRAIN_2015, round: '3', Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } },
+      { ...BAHRAIN_2015, round: '1' },
+      { ...BAHRAIN_2015, round: '2', raceName: 'Australian Grand Prix' },
     ]));
     expect(view.events.map(event => event.round)).toEqual([1, 2, 3]);
     expect(view.flags).toEqual(['bh', 'bh', '']);
   });
 
   it('keeps the circuit key and coordinates of a round, for its thumbnail and its weather', () => {
-    const located = seasonView(2006, season([{ ...BAHRAIN_2006, Circuit: { circuitId: 'bahrain', circuitName: 'Bahrain International Circuit', Location: { lat: '26.0325', long: '50.5106', locality: 'Sakhir', country: 'Bahrain' } } }])).events[0];
+    const located = seasonView(2015, season([{ ...BAHRAIN_2015, Circuit: { circuitId: 'bahrain', circuitName: 'Bahrain International Circuit', Location: { lat: '26.0325', long: '50.5106', locality: 'Sakhir', country: 'Bahrain' } } }])).events[0];
     expect([located.circuitId, located.lat, located.long]).toEqual(['bahrain', 26.0325, 50.5106]);
-    const bare = seasonView(2006, season([{ ...BAHRAIN_2006, Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } }])).events[0];
+    const bare = seasonView(2015, season([{ ...BAHRAIN_2015, Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } }])).events[0];
     expect(bare.circuitId).toBe('');
     expect(Number.isFinite(bare.lat) && Number.isFinite(bare.long)).toBe(false);
   });
@@ -129,8 +129,8 @@ describe('a past season from Jolpica', () => {
     expect(view.events.map(event => event.sessions.at(-1)?.start)).toEqual([eifel, portugal]);
 
     /* Every other season keeps what Jolpica says. */
-    const untouched = seasonView(2006, season([BAHRAIN_2006]), PAST_SESSION_TIMES[2006]);
-    expect(untouched.events[0].sessions[0].start).toBe('2006-03-10');
+    const untouched = seasonView(2015, season([BAHRAIN_2015]), PAST_SESSION_TIMES[2015]);
+    expect(untouched.events[0].sessions[0].start).toBe('2015-04-17');
   });
 
   it('covers every round of 2018-2021 with a start for practice, qualifying and the race', () => {
@@ -154,18 +154,18 @@ describe('a past season from Jolpica', () => {
 
   it('costs one request per season, and a failed request can be tried again', async () => {
     const urls: string[] = [];
-    const fetchJson = async (url: string) => { urls.push(url); return season([BAHRAIN_2006]); };
-    await loadSeason(2010, fetchJson);
-    await loadSeason(2010, fetchJson);
-    await loadSeason(2011, fetchJson);
-    expect(urls).toEqual([`${JOLPI}/2010.json?limit=100`, `${JOLPI}/2011.json?limit=100`]);
+    const fetchJson = async (url: string) => { urls.push(url); return season([BAHRAIN_2015]); };
+    await loadSeason(2015, fetchJson);
+    await loadSeason(2015, fetchJson);
+    await loadSeason(2016, fetchJson);
+    expect(urls).toEqual([`${JOLPI}/2015.json?limit=100`, `${JOLPI}/2016.json?limit=100`]);
 
     let attempts = 0;
     const failing = async () => { attempts++; throw new Error('HTTP 403'); };
-    await expect(loadSeason(2012, failing)).rejects.toThrow('HTTP 403');
-    await expect(loadSeason(2012, failing)).rejects.toThrow('HTTP 403');
+    await expect(loadSeason(2017, failing)).rejects.toThrow('HTTP 403');
+    await expect(loadSeason(2017, failing)).rejects.toThrow('HTTP 403');
     expect(attempts).toBe(2);
-    await expect(loadSeason(2013, async () => season([]))).rejects.toThrow('No calendar for 2013');
-    await expect(loadSeason(2014, async () => ({}))).rejects.toThrow('No calendar for 2014');
+    await expect(loadSeason(2022, async () => season([]))).rejects.toThrow('No calendar for 2022');
+    await expect(loadSeason(2023, async () => ({}))).rejects.toThrow('No calendar for 2023');
   });
 });

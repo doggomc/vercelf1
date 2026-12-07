@@ -185,7 +185,7 @@ export const PAST_DRIVER_PHOTO: Record<string, 1> = {{
 export type PastCar = {{ chassis: string; src: string }};
 
 /** Season → Jolpica constructorId → [chassis, file]. A team that raced under more than one id
- *  in a season (Midland, MF1 and Spyker MF1 in 2006) has an entry under each. */
+ *  in a season (Manor and Marussia in 2015) has an entry under each. */
 export const PAST_CAR: Record<number, Record<string, [string, string]>> = {{
 {chr(10).join(years)}
 }};

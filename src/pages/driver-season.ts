@@ -5,6 +5,7 @@
 import { JOLPI, SITE_SEASON } from '../config';
 import { haasSeasonRole } from '../data/driver-lineup';
 import { fetchJson } from '../services/api';
+import { withRetry } from '../services/retry';
 import { ordinal, type DriverRef, type StandingRow } from './driver-core';
 
 export type SeasonRow = {
@@ -41,14 +42,18 @@ type RawRaces = { MRData?: { RaceTable?: { Races?: RawRace[] } } };
 /** One driver, the whole season: finishes and sprints, keyed by round. */
 const seasonCache = new Map<string, Promise<Season>>();
 
+/** The first season the feed records a sprint for; an earlier season is asked for results only. */
+const FIRST_SPRINT_SEASON = 2021;
+
 function toRow(race: RawRace, result: RawResult): SeasonRow {
   return {
     round: race.round,
     raceName: race.raceName,
     circuitId: race.Circuit?.circuitId ?? '',
     date: race.date,
-    position: result.position,
-    positionText: result.positionText,
+    /* Every feed names the place twice; the text is the one that is always there. */
+    position: result.position ?? result.positionText ?? '',
+    positionText: result.positionText ?? result.position ?? '',
     grid: result.grid,
     points: result.points,
     status: result.status,
@@ -56,12 +61,17 @@ function toRow(race: RawRace, result: RawResult): SeasonRow {
   };
 }
 
-export function loadSeason(driverId: string, season: number = SITE_SEASON): Promise<Season> {
-  const key = `${season}:${driverId}`;
+export function loadSeason(driverId: string, season: number = SITE_SEASON, withSprints = true): Promise<Season> {
+  const key = `${season}:${driverId}:${withSprints ? 1 : 0}`;
   const hit = seasonCache.get(key);
   if (hit) return hit;
-  const results = fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/results.json`).catch(() => null);
-  const sprints = fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/sprint.json`).catch(() => null);
+  /* The results are the page's table and three of its stat cards, so a request that fails is
+     tried again and then thrown: a season with no rounds yet is an answer, a failed request is not. */
+  const results = withRetry(() => fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/results.json`));
+  /* A sprint that fails to load costs its column, not the page. */
+  const sprints = withSprints && season >= FIRST_SPRINT_SEASON
+    ? fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/sprint.json`).catch(() => null)
+    : Promise.resolve(null);
   const promise = Promise.all([results, sprints]).then(([raceData, sprintData]) => {
     const read = (data: RawRaces | null, kind: 'Results' | 'SprintResults') =>
       (data?.MRData?.RaceTable?.Races ?? []).flatMap((race) =>
