@@ -50,3 +50,7 @@ export const portrait = (driverId: string | null, width: 320 | 440 | 600) =>
 
 export const headshot = (driverId: string | null, size: 64 | 96 = 64) =>
   headshotWith(driverId ? lookup : () => null, driverId ?? '', size);
+
+/** Whether the map holds a portrait for a driver. A table of an older season leaves the image out
+ *  for anyone it does not know, rather than repeat the CDN's silhouette on every row. */
+export const hasPortrait = (driverId: string | null) => Boolean(driverId && lookup(driverId));

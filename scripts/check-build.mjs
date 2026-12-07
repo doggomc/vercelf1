@@ -96,23 +96,32 @@ const ROUNDS = (readFileSync(`src/data/schedule-${ACTIVE_SEASON}.ts`, 'utf8').ma
 const SEASON_ROUNDS = Number(/SEASON_ROUNDS(?:\s*:\s*number)?\s*=\s*(\d+)/.exec(readFileSync('src/config.ts', 'utf8'))?.[1]);
 assert.equal(SEASON_ROUNDS, ROUNDS, `SEASON_ROUNDS in src/config.ts (${SEASON_ROUNDS}) is not the ${ACTIVE_SEASON} calendar's ${ROUNDS} rounds`);
 const { readdirSync } = await import('node:fs');
-const gpDirs = readdirSync(`dist/grand-prix/${ACTIVE_SEASON}`);
-assert.equal(gpDirs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
-for (const slug of gpDirs) {
-  const html = readFileSync(`dist/grand-prix/${ACTIVE_SEASON}/${slug}/index.html`, 'utf8');
-  assert(html.includes(`/grand-prix/${ACTIVE_SEASON}/${slug}/`), `missing Grand Prix canonical: ${slug}`);
-}
-/* Older seasons keep their pages in the build but must not be reachable: each needs a redirect in
-   vercel.json, and every kept page carries noindex. The build fails rather than publish them. */
+/* Every season the switcher offers has its pages, and every one of them opens: each carries its
+   own canonical, none is noindex, and none is redirected away at the edge. The build fails
+   rather than publish a card that links to a weekend that cannot be opened. */
+const FIRST_SEASON = Number(/FIRST_SEASON\s*=\s*(\d{4})/.exec(readFileSync('src/pages/schedule-seasons.ts', 'utf8'))?.[1]);
+const gpSeasons = readdirSync('dist/grand-prix').map(Number).sort((a, b) => a - b);
+assert.deepEqual(gpSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON + 1 }, (_, index) => FIRST_SEASON + index),
+  `dist/grand-prix must hold every season from ${FIRST_SEASON} to ${ACTIVE_SEASON}, and no other`);
+const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 const redirects = JSON.parse(readFileSync('vercel.json', 'utf8')).redirects ?? [];
-for (const season of readdirSync('dist/grand-prix').filter(year => Number(year) !== ACTIVE_SEASON)) {
-  assert(redirects.some(rule => rule.source === `/grand-prix/${season}/:path*`),
-    `grand-prix pages of ${season} are kept in the build but reachable: add a redirect for /grand-prix/${season}/:path* in vercel.json`);
-  for (const slug of readdirSync(`dist/grand-prix/${season}`)) {
-    assert(readFileSync(`dist/grand-prix/${season}/${slug}/index.html`, 'utf8').includes('name="robots" content="noindex'), `kept page ${season}/${slug} must be noindex`);
+let gpPages = 0;
+for (const season of gpSeasons) {
+  const slugs = readdirSync(`dist/grand-prix/${season}`);
+  if (season === ACTIVE_SEASON) assert.equal(slugs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
+  assert.equal(sitemap.split(`/grand-prix/${season}/`).length - 1, slugs.length, `the sitemap lists a different number of ${season} Grand Prix pages than the build wrote`);
+  for (const slug of slugs) {
+    const html = readFileSync(`dist/grand-prix/${season}/${slug}/index.html`, 'utf8');
+    assert(html.includes(`/grand-prix/${season}/${slug}/`), `missing Grand Prix canonical: ${season}/${slug}`);
+    assert(!html.includes('name="robots" content="noindex'), `Grand Prix page ${season}/${slug} is noindex`);
   }
+  gpPages += slugs.length;
 }
-assert(!redirects.some(rule => String(rule.source).startsWith(`/grand-prix/${ACTIVE_SEASON}/`)), `vercel.json must not redirect the active season's grand-prix pages`);
+assert(!redirects.some(rule => String(rule.source).startsWith('/grand-prix/')), 'vercel.json must not redirect any grand-prix page away');
+// Every season has its own written pages, so no host rule may send a grand-prix address to the template either.
+const hostRules = existsSync('dist/_redirects') ? readFileSync('dist/_redirects', 'utf8').split('\n') : [];
+assert(!hostRules.some(line => line.trim().startsWith('/grand-prix/')), '_redirects must not rewrite any grand-prix page to the template');
+console.log(`grand prix pages: ${gpPages} in ${gpSeasons.length} seasons, ${FIRST_SEASON}-${ACTIVE_SEASON}`);
 const circuitDir = ACTIVE_SEASON === 2026 ? 'dist/assets/circuits' : `dist/assets/circuits/${ACTIVE_SEASON}`;
 assert(existsSync(`${circuitDir}/1.webp`) && existsSync(`${circuitDir}/${ROUNDS}.webp`), `circuit thumbnails missing in ${circuitDir}/`);
 /* The static pages name the season in their titles, headings and counts; scripts/season-html.ts

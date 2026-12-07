@@ -19,7 +19,7 @@ type ApiRace = {
   raceName?: string;
   date?: string;
   time?: string;
-  Circuit?: { circuitName?: string; Location?: { locality?: string; country?: string } };
+  Circuit?: { circuitId?: string; circuitName?: string; Location?: { lat?: string; long?: string; locality?: string; country?: string } };
   FirstPractice?: ApiSession;
   SecondPractice?: ApiSession;
   ThirdPractice?: ApiSession;
@@ -77,6 +77,11 @@ function toEvent(race: ApiRace): RawEvent {
     /* Jolpica gives no circuit time zone. /schedule shows every session in the viewer's own, so a
        past season needs none; the field stays empty rather than guess one. */
     tz: '',
+    /* The circuit's key, for its thumbnail (src/data/circuit-art.ts), and its coordinates, for
+       the weather the weekend actually had on its Grand Prix page. */
+    circuitId: race.Circuit?.circuitId ?? '',
+    lat: Number(race.Circuit?.Location?.lat),
+    long: Number(race.Circuit?.Location?.long),
     sessions,
   };
 }

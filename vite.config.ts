@@ -192,6 +192,14 @@ function serveStaticFolders(): Plugin {
           return next();
         }
 
+        /* Grand Prix pages are real directories in the build (dist/grand-prix/<year>/<slug>/index.html,
+           written by scripts/grand-prix-pages.ts). In dev there is no build to write them, so any
+           season's address is routed at the template; the page script reads the year itself. */
+        if (/^\/grand-prix\/\d{4}\/[^/]+\/?$/.test(pathname)) {
+          req.url = '/grand-prix.html' + (req.url || '').slice(pathname.length);
+          return next();
+        }
+
         /* Netlify never serves its own config files. */
         if (pathname === '/_headers' || pathname === '/_redirects') {
           res.statusCode = 404;

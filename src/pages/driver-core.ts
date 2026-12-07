@@ -67,8 +67,8 @@ export const teamSlug = (apiOrDisplayName: string) => slugify(teamName(apiOrDisp
 
 type RawStanding = { MRData?: { StandingsTable?: { StandingsLists?: Array<{ round?: string; DriverStandings?: StandingRow[] }> } } };
 
-/** The championship, ordered. Seasonal, so it is cached for the life of the page. */
-let standingsPromise: Promise<{ rows: StandingRow[]; round: string }> | null = null;
+/** The championship, ordered. Seasonal, so each season's table is cached for the life of the page. */
+const standingsPromises = new Map<number, Promise<{ rows: StandingRow[]; round: string }>>();
 
 /** A plain fetch, deduped for the page's lifetime. The championship is one small
     request that every route on these two pages needs, so it deliberately does not
@@ -79,16 +79,22 @@ async function fetchJson<T>(url: string): Promise<T> {
   return await response.json() as T;
 }
 
-export function loadStandings(): Promise<{ rows: StandingRow[]; round: string }> {
-  standingsPromise ??= fetchJson<RawStanding>(`${JOLPI}/${SITE_SEASON}/driverstandings/?limit=40`)
-    .then((data) => {
-      const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
-      const rows = list?.DriverStandings;
-      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Empty standings');
-      return { rows, round: String(list?.round ?? '') };
-    })
-    .catch((error) => { standingsPromise = null; throw error; });
-  return standingsPromise;
+/** The standings of a season: the one on show by default, a past season's final table when its
+ *  Grand Prix page asks for it. A failed request is not kept, so it can be tried again. */
+export function loadStandings(season: number = SITE_SEASON): Promise<{ rows: StandingRow[]; round: string }> {
+  let pending = standingsPromises.get(season);
+  if (!pending) {
+    pending = fetchJson<RawStanding>(`${JOLPI}/${season}/driverstandings/?limit=40`)
+      .then((data) => {
+        const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
+        const rows = list?.DriverStandings;
+        if (!Array.isArray(rows) || rows.length === 0) throw new Error('Empty standings');
+        return { rows, round: String(list?.round ?? '') };
+      })
+      .catch((error) => { standingsPromises.delete(season); throw error; });
+    standingsPromises.set(season, pending);
+  }
+  return pending;
 }
 
 export function ordinal(value: number): string {

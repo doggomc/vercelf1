@@ -14,6 +14,9 @@ export type RawSession = { slug: string; name: string; start: string; windowMs?:
 export type RawEvent = {
   round: number; slug: string; name: string; circuit: string; locality: string; country: string;
   sprint: boolean; tz: string; sessions: RawSession[];
+  /* Jolpica's circuit key and the circuit's coordinates. Only a season fetched from the API
+     carries them: the site's own calendars name their circuits but do not key them. */
+  circuitId?: string; lat?: number; long?: number;
 };
 export type RaceEvent = Omit<RawEvent, 'sessions'> & { season: number; sessions: Array<RawSession & { ts: number }> };
 export type Session = RaceEvent['sessions'][number];

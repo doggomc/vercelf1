@@ -86,6 +86,14 @@ describe('a past season from Jolpica', () => {
     expect(view.flags).toEqual(['bh', 'bh', '']);
   });
 
+  it('keeps the circuit key and coordinates of a round, for its thumbnail and its weather', () => {
+    const located = seasonView(2006, season([{ ...BAHRAIN_2006, Circuit: { circuitId: 'bahrain', circuitName: 'Bahrain International Circuit', Location: { lat: '26.0325', long: '50.5106', locality: 'Sakhir', country: 'Bahrain' } } }])).events[0];
+    expect([located.circuitId, located.lat, located.long]).toEqual(['bahrain', 26.0325, 50.5106]);
+    const bare = seasonView(2006, season([{ ...BAHRAIN_2006, Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } }])).events[0];
+    expect(bare.circuitId).toBe('');
+    expect(Number.isFinite(bare.lat) && Number.isFinite(bare.long)).toBe(false);
+  });
+
   it('costs one request per season, and a failed request can be tried again', async () => {
     const urls: string[] = [];
     const fetchJson = async (url: string) => { urls.push(url); return season([BAHRAIN_2006]); };
