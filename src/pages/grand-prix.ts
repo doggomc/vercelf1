@@ -201,13 +201,16 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
         if (first?.Driver?.givenName && first.Driver.familyName) {
           const full = `${first.Driver.givenName} ${first.Driver.familyName}`; const winner = $('gpWinner') as HTMLAnchorElement | null;
           const href = driverHref(full); const id = first.Driver.driverId ?? null;
-          /* A past winner's photograph lives with the other past-season pictures, so it is fetched
-             with them; the CDN portrait is what a winner the site has no photograph of keeps. */
-          const past = year === SITE_SEASON ? null : await import('../data/past-photos').then(module => module.pastDriverPhoto(id)).catch(() => null);
-          const src = past ?? (hasPortrait(id) ? portrait(id, 320) : null);
+          /* A past winner's picture lives with the other past-season pictures, so it is fetched
+             with them: the official cut-out of that season, the head of it when the season's
+             picture is a studio portrait, then the site's own photograph, and the CDN portrait
+             of the season on show for a winner none of those has. */
+          const shot = year === SITE_SEASON ? null : await import('../data/past-portraits').then(module => module.pastPortraitOf(id, year, 320)).catch(() => null);
+          const past = shot || year === SITE_SEASON ? null : await import('../data/past-photos').then(module => module.pastDriverPhoto(id)).catch(() => null);
+          const src = shot ? (shot.kind === 'studio' ? shot.head : shot.src) : past ?? (hasPortrait(id) ? portrait(id, 320) : null);
           if (winner) { if (href) winner.href = href; else winner.removeAttribute('href'); winner.style.setProperty('--team', constructorColor(first.Constructor?.name)); winner.classList.toggle('is-text', !src); winner.hidden = false; }
           const portraitNode = $('gpWinnerImage') as HTMLImageElement | null;
-          if (portraitNode) { portraitNode.hidden = !src; portraitNode.classList.toggle('is-photo', Boolean(past)); if (src) { portraitNode.src = src; portraitNode.alt = ''; } }
+          if (portraitNode) { portraitNode.hidden = !src; portraitNode.classList.toggle('is-photo', Boolean(past)); portraitNode.classList.toggle('is-square', Boolean(shot?.square)); if (src) { portraitNode.src = src; portraitNode.alt = ''; } }
           set('gpWinnerName', full); set('gpWinnerTeam', winnerTeamName(first.Constructor?.name ?? '')); set('gpWinnerTime', first.Time?.time ?? '');
         }
       }

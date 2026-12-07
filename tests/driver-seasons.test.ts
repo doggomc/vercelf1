@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JOLPI, SITE_SEASON } from '../src/config';
 import { pastDriverHref, pastDriverSeasons } from '../src/data/past-driver-seasons';
-import { pastPortrait } from '../src/data/past-portraits';
+import { pastPortrait, pastPortraitOf } from '../src/data/past-portraits';
 import { PAST_WINNERS } from '../src/data/past-winners';
 import { FIRST_SEASON, seasonOptions } from '../src/data/seasons';
 import { slugify } from '../src/data/slugs';
@@ -78,12 +78,26 @@ describe('the past driver index', () => {
     expect(orphans).toEqual([]);
   });
 
-  it('has the official cut-out for the seasons the library illustrates, and none before them', () => {
+  it('has an official cut-out for every season the site offers, and none for the two it has not', () => {
     expect(pastPortrait('max_verstappen', 2024, 600)).toBe(`${'https://media.formula1.com/image/upload'}/c_lfill,w_600/q_auto/d_common:f1:2024:fallback:driver:2024fallbackdriverright.webp/v1740000001/common/f1/2024/redbullracing/maxver01/2024redbullracingmaxver01right.webp`);
     expect(pastPortrait('hamilton', 2025, 320)).toContain('/common/f1/2025/ferrari/lewham01/2025ferrarilewham01right.webp');
-    /* The library has no folder for an older season: those pages show the site's own photograph. */
-    expect(pastPortrait('alonso', 2015, 600)).toBe('');
-    expect(pastPortrait('max_verstappen', 2023, 600)).toBe('');
+    expect(pastPortraitOf('max_verstappen', 2024)).toMatchObject({ kind: 'season', square: false, head: '' });
+    /* 2017-2023 come from the library's 2018-redesign folder: square close-ups, and the CDN
+       finds the face in them for a small cell. */
+    expect(pastPortraitOf('max_verstappen', 2023, 600)).toMatchObject({
+      kind: 'redesign', square: true,
+      src: expect.stringContaining('/2018-redesign-assets/drivers/2023/MaxVer01.png'),
+    });
+    expect(pastPortraitOf('max_verstappen', 2023)?.head).toContain('g_face');
+    /* 2015-2017 are the studio portraits of the old official site, cut out and published here. */
+    expect(pastPortraitOf('alonso', 2015, 600)).toEqual({
+      src: '/assets/past-portraits/2015/alonso.webp', kind: 'studio', square: true,
+      head: '/assets/past-portraits/2015/alonso-head.webp',
+    });
+    /* Di Resta in 2017 and Doohan in 2024 have no official picture: those pages show the site's
+       own photograph. */
+    expect(pastPortrait('resta', 2017, 600)).toBe('');
+    expect(pastPortrait('doohan', 2024, 600)).toBe('');
     expect(pastPortrait(null, 2024, 600)).toBe('');
   });
 

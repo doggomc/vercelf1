@@ -272,6 +272,25 @@ for (const [key] of Object.entries(manifest)) {
   assert(!seen.has('src/data/past-photos.ts') && !seen.has('src/data/past-photo-credits.ts'), `${key} loads past-season photos before they are asked for`);
 }
 console.log(`past-season photographs: ${driverPhotos.length} drivers, ${carPhotos.length} cars, none in a page's first load`);
+/* The studio portraits of 2015-2017, which this site cuts out and publishes: every file the
+   portraits module names is in the build, the cut-out and the head alike, and the module is
+   fetched only when a past season is on the page. */
+const portraitModule = readFileSync('src/data/past-portraits.ts', 'utf8');
+const studioBlock = portraitModule.match(/const STUDIO_PORTRAIT[^{]*\{([\s\S]*?)\n\};/)?.[1] ?? '';
+const studioFiles = [...studioBlock.matchAll(/^ {2}"(\d{4})": \{\n([\s\S]*?)^ {2}\},?$/gm)]
+  .flatMap(([, year, drivers]) => [...drivers.matchAll(/^ {4}"([a-z0-9_]+)": "([a-z0-9_]+)",?$/gm)]
+    .flatMap(([, id, file]) => [`dist/assets/past-portraits/${year}/${file}.webp`, `dist/assets/past-portraits/${year}/${file}-head.webp`]));
+assert(studioFiles.length >= 2 * 3 * 10, `the studio portraits look empty: ${studioFiles.length} files named`);
+for (const file of studioFiles) assert(existsSync(file), `missing studio portrait: ${file}`);
+assert(manifest['src/data/past-portraits.ts'], 'the past-season portraits must be a chunk of their own');
+for (const [key] of Object.entries(manifest)) {
+  if (!key.endsWith('.html')) continue;
+  const seen = new Set();
+  const walk = (name) => { if (seen.has(name)) return; seen.add(name); for (const next of manifest[name]?.imports ?? []) walk(next); };
+  walk(key);
+  assert(!seen.has('src/data/past-portraits.ts'), `${key} loads past-season portraits before they are asked for`);
+}
+console.log(`studio portraits: ${studioFiles.length / 2} cut-outs with their heads, none in a page's first load`);
 /* The racing number falls back to Archivo without a word if this file is absent. */
 assert(existsSync('dist/assets/fonts/ZenDots-latin.woff2'), 'the Zen Dots face for racing numbers is missing from dist');
 assert(readFileSync('dist/fonts.css', 'utf8').includes("font-family: 'Zen Dots'"), 'fonts.css no longer declares Zen Dots');

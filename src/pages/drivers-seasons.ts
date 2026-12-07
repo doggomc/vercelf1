@@ -4,9 +4,8 @@
 
    A past season's standings come from Jolpica — one request per season, kept for the rest of the
    visit — and are drawn with the same cards the page paints first, in that era's team colours.
-   The photographs are the site's own: each driver's and each constructor's car for that season,
-   served from this origin, with the maps that name them fetched only once a past season is
-   actually on the page. */
+   The pictures are that season's own: each driver's official cut-out and each constructor's car,
+   with the maps that name them fetched only once a past season is actually on the page. */
 import { SITE_SEASON } from '../config';
 import { constructorColor } from '../data/past-teams';
 import { nationalityFlag } from '../data/past-driver-flags';
@@ -67,24 +66,9 @@ function paintCars(season: number, rows: StandingRow[], car: (season: number, id
   host.innerHTML = cards
     ? `<h2 class="car-title">Cars of the ${season} season</h2>
       <div class="car-grid">${cards}</div>
-      <p class="photo-note">Driver and car photographs are by <a href="/credits">Wikimedia Commons contributors</a>, used under the licences on that page.</p>`
+      <p class="photo-note">Car photographs are by <a href="/credits">Wikimedia Commons contributors</a>, used under the licences on that page.</p>`
     : '';
   host.hidden = !cards;
-}
-
-/** Put each driver's photograph in the card the page drew. The page's own renderer knows one
- *  kind of portrait, so the picture is swapped in afterwards rather than taught to every
- *  caller; a driver the site has no photograph of keeps the portrait he already had. */
-function paintPhotos(grid: HTMLElement, rows: StandingRow[], photo: (id: string | null | undefined) => string | null): void {
-  grid.querySelectorAll<HTMLImageElement>('.driver-portrait img').forEach((img, index) => {
-    const src = photo(rows[index]?.Driver.driverId);
-    if (!src) return;
-    img.src = src;
-    img.width = 400;
-    img.height = 500;
-    img.loading = 'lazy';
-    img.parentElement?.classList.add('is-photo');
-  });
 }
 
 /** Put one season on the page. The page itself has already marked the switcher busy and keeps
@@ -101,13 +85,13 @@ export async function showSeason(season: number, showCurrent: () => void, card: 
       showCurrent();
       paintCars(season, [], () => null);
     } else {
-      const [{ rows, round }, { pastCar, pastDriverPhoto }, { pastDriverHref }] = await Promise.all([
-        loadStandings(season), import('../data/past-photos'), import('../data/past-driver-seasons'),
+      const [{ rows, round }, { pastCar, pastDriverPhoto, pastDriverHref, paintPortraits }] = await Promise.all([
+        loadStandings(season), import('./drivers-past'),
       ]);
       /* Every driver of a past season has a page of his own for that season, so every card is a link. */
       grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
         pastDriverHref(`${row.Driver.givenName} ${row.Driver.familyName}`, season), nationalityFlag(row.Driver.nationality))).join('');
-      paintPhotos(grid, rows, pastDriverPhoto);
+      paintPortraits(grid, rows, season, pastDriverPhoto);
       paintCars(season, rows, pastCar);
       grid.removeAttribute('aria-busy');
       put('driversStatus', `${rows.length} drivers · final standings after round ${round} · ordered by championship position`);

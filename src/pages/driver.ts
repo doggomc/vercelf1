@@ -220,8 +220,9 @@ async function paint(): Promise<void> {
     const rowTeam = row.Constructors?.[0]?.name ?? '';
     const rowColor = colorOf(rowTeam);
     const rowHref = driverHref(displayName(row.Driver.givenName, row.Driver.familyName));
+    const rowShot = past ? pastPortraits?.pastPortraitOf(row.Driver.driverId, year, 320) ?? null : null;
     const rowPhoto = past
-      ? pastPortraits?.pastPortrait(row.Driver.driverId, year, 320) || photos?.pastDriverPhoto(row.Driver.driverId) || ''
+      ? rowShot?.head || rowShot?.src || photos?.pastDriverPhoto(row.Driver.driverId) || ''
       : portrait(row.Driver.driverId, 320);
     const inner = `<span class="dp-standing-bar" style="background:${esc(rowColor)}"></span>${rowPhoto ? `<img class="dp-standing-photo" src="${esc(rowPhoto)}" alt="" width="32" height="32" loading="lazy" decoding="async">` : ''}
       <span class="dp-standing-name"><b>${esc(row.Driver.familyName)}</b><small>${esc(teamLabel(rowTeam))}</small></span>`;
@@ -249,16 +250,24 @@ async function paint(): Promise<void> {
   setText('dpNumber', driver.permanentNumber ?? driver.code ?? '');
 
   const photo = $('dpPhoto') as HTMLImageElement | null;
+  const well = $('dpPortrait');
   if (photo) {
     /* The official cut-out where the library has one for that season, as the season on show
-       does; the site's own photograph as a round portrait where it has none. */
-    const official = past ? pastPortraits?.pastPortrait(driver.driverId, year, 600) ?? '' : portrait(driver.driverId, 600);
+       does; the site's own photograph as a round portrait where it has none. A square official
+       picture — a close-up of 2017-2023, a studio portrait of 2015-2017 — is shown whole in the
+       well, with its lower third faded out. */
+    const official = past ? pastPortraits?.pastPortraitOf(driver.driverId, year, 600) ?? null : null;
     const own = past ? photos?.pastDriverPhoto(driver.driverId) ?? '' : '';
-    if (own && !official) {
+    well?.classList.remove('is-photo', 'is-square');
+    if (official) {
+      photo.src = official.src;
+      photo.width = 600; photo.height = official.square ? 600 : past ? 1875 : 1725;
+      if (official.square) well?.classList.add('is-square');
+    } else if (own) {
       photo.src = own; photo.width = 400; photo.height = 500; photo.classList.add('is-photo');
-      $('dpPortrait')?.classList.add('is-photo');
+      well?.classList.add('is-photo');
     } else {
-      photo.src = official || portrait(driver.driverId, 600);
+      photo.src = portrait(driver.driverId, 600);
       photo.width = 600; photo.height = past ? 1875 : 1725;
     }
     photo.alt = `${fullName}, ${team} Formula 1 driver`;
