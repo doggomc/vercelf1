@@ -1055,29 +1055,29 @@ body.is-leaving main { animation: pageOut .12s cubic-bezier(.4, 0, .2, 1) both; 
 }
 
 /* ═══════════════ TILE SWAP ═══════════════
-   Changing season turns the tiles on screen away in a wave and turns the new ones in behind them.
-   tile-swap.ts gives each tile its place in the wave as --swap-delay, and holds a tile that is
-   still waiting for its pictures, hidden, at the start of its turn. --swap-speed on the root
-   slows the whole hand-over down. */
+   Changing season dissolves the tiles on screen and brings the new ones up in their place: a tile
+   softens out of focus as it leaves, and a new one comes into focus as it rises. tile-swap.ts
+   gives every tile its place in the cascade as --swap-out-delay and --swap-delay, and holds a
+   tile that is still waiting for its pictures, hidden, at the start of its turn. --swap-speed on
+   the root slows the whole hand-over down. */
 .is-swapping-out > * {
-  animation: tileOut calc(240ms * var(--swap-speed, 1)) cubic-bezier(.55, 0, .85, .35) calc(var(--swap-delay, 0ms) * var(--swap-speed, 1)) both;
+  animation: tileOut calc(220ms * var(--swap-speed, 1)) cubic-bezier(.55, 0, .9, .4) var(--swap-out-delay, 0ms) both;
 }
 .is-swapping-in > * {
-  animation: tileIn calc(420ms * var(--swap-speed, 1)) cubic-bezier(.2, .8, .25, 1) calc(var(--swap-delay, 0ms) * var(--swap-speed, 1)) both paused;
+  animation: tileIn calc(560ms * var(--swap-speed, 1)) cubic-bezier(.16, 1, .3, 1) var(--swap-delay, 0ms) both paused;
 }
 .is-swapping-in.is-swapping-ready > * { animation-play-state: running; }
-/* Each turn starts and ends on the tile's own transform, so a tile that has finished turning is
-   exactly the tile it was drawn as. */
+/* Each turn starts and ends on the tile as it was drawn, so a tile that has finished is exactly
+   the tile it was. */
 @keyframes tileOut {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: perspective(900px) rotateX(-86deg) scale(.94); }
+  from { opacity: 1; filter: none; transform: none; }
+  to { opacity: 0; filter: blur(10px); transform: translateY(-8px) scale(.97); }
 }
 @keyframes tileIn {
-  from { opacity: 0; transform: perspective(900px) rotateX(86deg) scale(.94); }
-  62% { opacity: 1; transform: perspective(900px) rotateX(-4deg) scale(1.01); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; filter: blur(14px); transform: translateY(22px) scale(.97); }
+  to { opacity: 1; filter: none; transform: none; }
 }
-/* Cards that are turning away are not dimmed as well. */
+/* Cards that are dissolving are not dimmed as well. */
 .sc-list.is-loading.is-swapping-out { opacity: 1; }
 
 /* ═══════════════ DRIVER GRID ═══════════════
