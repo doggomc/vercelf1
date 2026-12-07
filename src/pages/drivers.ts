@@ -20,8 +20,8 @@ let shown = SITE_SEASON;
 
 /** The season on show: its own colours, its own words, and a profile for every driver. The season
  *  switcher calls this again when the visitor comes back to it. */
-function showCurrent(): void {
-  loadStandings().then(({ rows, round }) => {
+function showCurrent(): Promise<void> {
+  return loadStandings().then(({ rows, round }) => {
     if (wanted !== SITE_SEASON) return;
     if (grid) {
       grid.innerHTML = rows.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');

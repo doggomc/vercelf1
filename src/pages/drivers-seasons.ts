@@ -12,6 +12,7 @@ import { nationalityFlag } from '../data/past-driver-flags';
 import { esc, loadStandings, type StandingRow } from './driver-core';
 import type { CardRenderer } from './drivers-card';
 import type { PastCar } from '../data/past-photos';
+import { tilesIn, tilesOut } from '../ui/tile-swap';
 
 const $ = (id: string) => document.getElementById(id);
 /** Write text only when it changes. */
@@ -75,19 +76,24 @@ function paintCars(season: number, rows: StandingRow[], car: (season: number, id
  *  the season to fall back to, so this only has to paint — and to say so when it cannot. It draws
  *  with the page's own `card`, handed over rather than imported: a chunk that imports the page's
  *  entry chunk would make the browser fetch the page's stylesheet with it, and the page has it. */
-export async function showSeason(season: number, showCurrent: () => void, card: CardRenderer): Promise<void> {
+export async function showSeason(season: number, showCurrent: () => void | Promise<void>, card: CardRenderer): Promise<void> {
   const grid = $('driverGrid');
   if (!grid) return;
+  const cars = () => $('drPast')?.querySelector<HTMLElement>('.car-grid') ?? null;
   put('drSeasonNote', `Loading ${season}…`);
   grid.setAttribute('aria-busy', 'true');
+  /* The tiles on screen turn away while the season is fetched. */
+  const gone = Promise.all([tilesOut(grid), tilesOut(cars())]);
   try {
     if (season === SITE_SEASON) {
-      showCurrent();
+      await gone;
+      await showCurrent();
       paintCars(season, [], () => null);
     } else {
       const [{ rows, round }, { pastCar, pastDriverPhoto, pastDriverHref, paintPortraits }] = await Promise.all([
         loadStandings(season), import('./drivers-past'),
       ]);
+      await gone;
       /* Every driver of a past season has a page of his own for that season, so every card is a link. */
       grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
         pastDriverHref(`${row.Driver.givenName} ${row.Driver.familyName}`, season), nationalityFlag(row.Driver.nationality))).join('');
@@ -96,6 +102,9 @@ export async function showSeason(season: number, showCurrent: () => void, card: 
       grid.removeAttribute('aria-busy');
       put('driversStatus', `${rows.length} drivers · final standings after round ${round} · ordered by championship position`);
     }
+    /* The new tiles turn in behind the ones that have gone. */
+    void tilesIn(grid);
+    void tilesIn(cars());
     label(season);
     put('drSeasonNote', '');
     const url = new URL(location.href);
@@ -103,6 +112,9 @@ export async function showSeason(season: number, showCurrent: () => void, card: 
     history.replaceState(null, '', url);
   } catch (error) {
     grid.removeAttribute('aria-busy');
+    /* The season could not be shown: the tiles that were turning away turn back. */
+    void tilesIn(grid);
+    void tilesIn(cars());
     throw error;
   }
 }

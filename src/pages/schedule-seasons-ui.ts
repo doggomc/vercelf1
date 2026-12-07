@@ -12,6 +12,7 @@ import {
 import { displayRoundName, formatScheduleClock, formatSessionLong, formatWeekendRange } from './schedule-format';
 import { FIRST_SEASON, loadSeason, seasonOptions, type SeasonView } from './schedule-seasons';
 import '../ui/season-select';
+import { tilesIn, tilesOut } from '../ui/tile-swap';
 
 const $ = (id: string) => document.getElementById(id);
 /** Write text only when it changes: the box is repainted every second. */
@@ -102,15 +103,22 @@ export function initSeasons(show: (on: boolean) => void): void {
     select!.disabled = true;
     put('scSeasonNote', `Loading ${season}…`);
     list!.classList.add('is-loading');
+    const featured = $('featuredRound');
+    /* The cards on screen turn away while the season is fetched. */
+    const gone = Promise.all([tilesOut(list), tilesOut(featured)]);
     try {
       view = season === SITE_SEASON ? null : await loadSeason(season);
+      await gone;
       show(view !== null);
       if (view) {
         /* The round the season on show had put above the list is not part of a past season. */
-        const featured = $('featuredRound');
         if (featured) { featured.replaceChildren(); featured.hidden = true; }
         await (await import('./schedule-past')).renderPast(view);
       }
+      /* The new cards turn in behind the ones that have gone. */
+      list!.classList.remove('is-loading');
+      void tilesIn(list);
+      void tilesIn(featured);
       label(view);
       paintBox();
       put('scSeasonNote', '');
@@ -119,6 +127,10 @@ export function initSeasons(show: (on: boolean) => void): void {
       url.hash = '';
       history.replaceState(null, '', url);
     } catch {
+      /* The season could not be shown: the cards that were turning away turn back. */
+      list!.classList.remove('is-loading');
+      void tilesIn(list);
+      void tilesIn(featured);
       put('scSeasonNote', `The ${season} calendar could not be loaded — try again.`);
       select!.value = String(previous);
     } finally {

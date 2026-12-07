@@ -1054,6 +1054,32 @@ body.is-leaving main { animation: pageOut .12s cubic-bezier(.4, 0, .2, 1) both; 
   .rise { opacity: 1; }
 }
 
+/* ═══════════════ TILE SWAP ═══════════════
+   Changing season turns the tiles on screen away in a wave and turns the new ones in behind them.
+   tile-swap.ts gives each tile its place in the wave as --swap-delay, and holds a tile that is
+   still waiting for its pictures, hidden, at the start of its turn. --swap-speed on the root
+   slows the whole hand-over down. */
+.is-swapping-out > * {
+  animation: tileOut calc(240ms * var(--swap-speed, 1)) cubic-bezier(.55, 0, .85, .35) calc(var(--swap-delay, 0ms) * var(--swap-speed, 1)) both;
+}
+.is-swapping-in > * {
+  animation: tileIn calc(420ms * var(--swap-speed, 1)) cubic-bezier(.2, .8, .25, 1) calc(var(--swap-delay, 0ms) * var(--swap-speed, 1)) both paused;
+}
+.is-swapping-in.is-swapping-ready > * { animation-play-state: running; }
+/* Each turn starts and ends on the tile's own transform, so a tile that has finished turning is
+   exactly the tile it was drawn as. */
+@keyframes tileOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: perspective(900px) rotateX(-86deg) scale(.94); }
+}
+@keyframes tileIn {
+  from { opacity: 0; transform: perspective(900px) rotateX(86deg) scale(.94); }
+  62% { opacity: 1; transform: perspective(900px) rotateX(-4deg) scale(1.01); }
+  to { opacity: 1; transform: none; }
+}
+/* Cards that are turning away are not dimmed as well. */
+.sc-list.is-loading.is-swapping-out { opacity: 1; }
+
 /* ═══════════════ DRIVER GRID ═══════════════
    2 / 3 / 4 / 5 columns is the reference's rhythm. Each card is a portrait well
    washed in the team's colour with the driver's number faint in the corner, and
