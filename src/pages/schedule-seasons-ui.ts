@@ -62,15 +62,19 @@ export function initSeasons(show: (on: boolean) => void): void {
   /** The box above the list, whenever the page is not painting it: a past season's span, or the
    *  season on show waiting for the next season's test days. */
   function paintBox(): void {
+    const card = $('scNextCard');
     if (view) {
+      /* A season that is over: how much of it was run, in place of the label and the clock. */
       const lastEvent = view.events[view.events.length - 1];
       const last = lastEvent.sessions[lastEvent.sessions.length - 1];
-      put('scNextLabel', `${view.season} season`);
-      put('scNextTitle', `${view.events.length} rounds`);
-      put('scNextClock', '—');
+      card?.classList.add('is-summary');
+      put('scNextLabel', '');
+      put('scNextClock', '');
+      put('scNextTitle', `${view.events.length}/${view.events.length} Season complete`);
       put('scNextWhen', `${formatWeekendRange(view.events[0].sessions[0].ts, last.ts, 'UTC')} ${view.season}`);
       return;
     }
+    card?.classList.remove('is-summary');
     if (!testing) return;
     const now = Date.now();
     const events = [...calendar, ...testing];

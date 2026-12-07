@@ -125,11 +125,11 @@ function forecastWeather(event: RaceEvent): void {
   }).catch(() => { weatherNode.textContent = 'Weather is unavailable right now.'; });
 }
 
-/** A driver's cell: the team ribbon, the portrait when the site has one, the name and the team.
+/** A driver's cell: the team ribbon, the portrait when there is one, the name and the team.
  *  A driver the build wrote no page for in that season is plain text rather than a link to a 404. */
-function driverCell(label: string, driverId: string | null, team: string | undefined, className: 'gp-result-driver' | 'gp-champ-driver', href: string | null): string {
-  const photo = hasPortrait(driverId) ? `<img src="${esc(headshot(driverId, 64))}" alt="" width="32" height="32" loading="lazy" decoding="async">` : '';
-  const inner = `<span class="${className === 'gp-result-driver' ? 'gp-result-ribbon' : 'team-bar'}" style="--team:${esc(constructorColor(team))}"${className === 'gp-result-driver' ? ' aria-hidden="true"' : ''}></span>${photo}<span><b>${esc(label)}</b><small>${esc(winnerTeamName(team ?? ''))}</small></span>`;
+function driverCell(label: string, driverId: string | null, team: string | undefined, className: 'gp-result-driver' | 'gp-champ-driver', href: string | null, photo: string): string {
+  const picture = photo ? `<img src="${esc(photo)}" alt="" width="32" height="32" loading="lazy" decoding="async">` : '';
+  const inner = `<span class="${className === 'gp-result-driver' ? 'gp-result-ribbon' : 'team-bar'}" style="--team:${esc(constructorColor(team))}"${className === 'gp-result-driver' ? ' aria-hidden="true"' : ''}></span>${picture}<span><b>${esc(label)}</b><small>${esc(winnerTeamName(team ?? ''))}</small></span>`;
   return href ? `<a class="${className}" href="${esc(href)}">${inner}</a>` : `<span class="${className}">${inner}</span>`;
 }
 
@@ -140,6 +140,23 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
      the season on show links the profiles the build wrote. */
   const pastLinks = past ? await import('../data/past-driver-seasons').catch(() => null) : null;
   const driverHref = (full: string): string | null => (past ? pastLinks?.pastDriverHref(full, year) ?? null : driverProfileHref(full));
+  /* A past season's tables carry that season's own pictures: the official shot of the year (the
+     head of it when the season's shot is a studio portrait), then the site's own photograph.
+     They live with the other past-season pictures, so they are fetched with them. The season on
+     show keeps the head shot it has always used. */
+  const pastPortraits = past ? import('../data/past-portraits').then(module => module.pastPortraitOf).catch(() => null) : null;
+  const pastPhotos = past ? import('../data/past-photos').then(module => module.pastDriverPhoto).catch(() => null) : null;
+  const shots = new Map<string, string>();
+  const cellPhoto = async (driverId: string | null): Promise<string> => {
+    if (!driverId) return '';
+    if (!past) return hasPortrait(driverId) ? headshot(driverId, 64) : '';
+    if (!shots.has(driverId)) {
+      const [portraitOf, photoOf] = await Promise.all([pastPortraits, pastPhotos]);
+      const shot = portraitOf?.(driverId, year, 320) ?? null;
+      shots.set(driverId, shot?.head || shot?.src || photoOf?.(driverId) || '');
+    }
+    return shots.get(driverId)!;
+  };
   const name = displayRoundName(event);
   /* A season read from Jolpica has sessions with a date and no time: its days are the circuit's own. */
   const zone = api ? 'UTC' : undefined;
@@ -167,12 +184,14 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
   const note = document.querySelector('.gp-standings-note');
   if (note && past) note.textContent = `${year} standings`;
   if (past) document.querySelector('.gp-all-standings')?.setAttribute('hidden', '');
-  void loadStandings(year).then(({ rows }) => {
+  void loadStandings(year).then(async ({ rows }) => {
     const target = $('gpChampionship'); if (!target) return;
-    target.innerHTML = `<div class="table-wrap"><table class="gp-champ-table"><thead><tr><th>Pos</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${rows.slice(0,8).map(row => {
+    const top = rows.slice(0, 8);
+    const photos = await Promise.all(top.map(row => cellPhoto(row.Driver.driverId)));
+    target.innerHTML = `<div class="table-wrap"><table class="gp-champ-table"><thead><tr><th>Pos</th><th>Driver</th><th>Pts</th></tr></thead><tbody>${top.map((row, index) => {
       const team = row.Constructors?.[0]?.name ?? '';
       const full = `${row.Driver.givenName} ${row.Driver.familyName}`;
-      return `<tr><td>${esc(row.position)}</td><td>${driverCell(row.Driver.familyName, row.Driver.driverId, team, 'gp-champ-driver', driverHref(full))}</td><td>${esc(row.points)}</td></tr>`;
+      return `<tr><td>${esc(row.position)}</td><td>${driverCell(row.Driver.familyName, row.Driver.driverId, team, 'gp-champ-driver', driverHref(full), photos[index])}</td><td>${esc(row.points)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   }).catch(() => { set('gpChampionship', 'Standings are unavailable right now.'); });
   const sessionList = $('gpSessions');
@@ -216,9 +235,10 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
       }
       const quali = kind === 'qualifying';
       const headers = quali ? ['Pos','Driver','Q1','Q2','Q3'] : ['Pos','Driver','Grid','Time / status','Pts'];
-      const html = rows.map(row => {
+      const photos = await Promise.all(rows.map(row => cellPhoto(row.Driver?.driverId ?? null)));
+      const html = rows.map((row, index) => {
         const driver = row.Driver; const full = `${driver?.givenName ?? ''} ${driver?.familyName ?? ''}`.trim();
-        const driverHtml = full ? driverCell(full, driver?.driverId ?? null, row.Constructor?.name, 'gp-result-driver', driverHref(full)) : '—';
+        const driverHtml = full ? driverCell(full, driver?.driverId ?? null, row.Constructor?.name, 'gp-result-driver', driverHref(full), photos[index]) : '—';
         const position = row.positionText && !/^\d+$/.test(row.positionText) ? row.positionText : row.position ?? '—';
         const values = quali ? [row.Q1 || '—', row.Q2 || '—', row.Q3 || '—'] : [row.grid === '0' ? 'PL' : row.grid || '—', row.Time?.time || row.status || '—', row.points ?? '—'];
         return `<tr><td>${esc(position)}</td><td>${driverHtml}</td>${values.map(value => `<td class="gp-result-number">${esc(value)}</td>`).join('')}</tr>`;

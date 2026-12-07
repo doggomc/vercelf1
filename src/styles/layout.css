@@ -615,6 +615,8 @@ main { flex: 1 0 auto; }
   color: var(--white); letter-spacing: -.01em;
 }
 .sc-next-when { margin: 8px 0 0; font-size: 12px; color: var(--fg-3); }
+/* A season that is over: the count and the words stand alone, without the label and the clock. */
+.sc-next-card.is-summary .sc-next-label:empty, .sc-next-card.is-summary .sc-next-clock:empty { display: none; }
 
 .sc-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
