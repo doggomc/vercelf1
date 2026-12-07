@@ -18,8 +18,13 @@ const PAST_TEAM_COLORS: Record<string, string> = {
   Lotus: '#0B6B3A',
   'Lotus F1': '#C9A227',
   Manor: '#E65525',
+  /* The team carried both names in 2015 and 2016. */
+  'Manor Marussia': '#D4001A',
   Marussia: '#D4001A',
   Midland: '#B3B3B3',
+  /* Midland's 2006 car, under its two names that year. */
+  MF1: '#B3B3B3',
+  'Spyker MF1': '#B3B3B3',
   'Racing Point': '#F596C8',
   RB: '#6692FF',
   Renault: '#FFD500',

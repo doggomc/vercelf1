@@ -57,14 +57,24 @@
 <main id="main">
   <div class="wrap page-head rise">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Drivers</span></nav>
-    <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>2026 season</span>
-    <h1 class="page-title">F1 drivers 2026</h1>
-    <p class="page-lede">Drivers in the 2026 championship, including substitutes and former drivers, ordered by the current standings.</p>
+    <span class="eyebrow"><span class="swatch" aria-hidden="true"></span><span id="drSeasonLabel">2026 season</span></span>
+    <h1 class="page-title" id="drTitle">F1 drivers 2026</h1>
+    <p class="page-lede" id="drLede">Drivers in the 2026 championship, including substitutes and former drivers, ordered by the current standings.</p>
   </div>
 
-  <section class="wrap section" aria-label="Drivers">
+  <section class="wrap section" id="driversSection" aria-label="Drivers">
+    <div class="sc-toolbar">
+      <!-- The season switcher is filled in by src/pages/drivers-seasons.ts, after the first paint. -->
+      <div class="sc-season" id="drSeasonWrap" hidden>
+        <span class="sc-season-note" id="drSeasonNote" role="status"></span>
+        <label for="drSeason">Season</label>
+        <select id="drSeason"></select>
+      </div>
+    </div>
     <div class="driver-grid" id="driverGrid" aria-busy="true"></div>
     <p class="driver-note" id="driversStatus">Loading the 2026 grid…</p>
+    <!-- A past season adds its cars and the credit line for the photographs here. -->
+    <div id="drPast" hidden></div>
   </section>
 </main>
 

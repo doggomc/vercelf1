@@ -196,10 +196,14 @@ function paint({ event, events, flagCode, api }: Weekend): void {
         const first = rows.find(row => row.position === '1');
         if (first?.Driver?.givenName && first.Driver.familyName) {
           const full = `${first.Driver.givenName} ${first.Driver.familyName}`; const winner = $('gpWinner') as HTMLAnchorElement | null;
-          const href = driverProfileHref(full); const photo = hasPortrait(first.Driver.driverId ?? null);
-          if (winner) { if (href) winner.href = href; else winner.removeAttribute('href'); winner.style.setProperty('--team', constructorColor(first.Constructor?.name)); winner.classList.toggle('is-text', !photo); winner.hidden = false; }
+          const href = driverProfileHref(full); const id = first.Driver.driverId ?? null;
+          /* A past winner's photograph lives with the other past-season pictures, so it is fetched
+             with them; the CDN portrait is what a winner the site has no photograph of keeps. */
+          const past = year === SITE_SEASON ? null : await import('../data/past-photos').then(module => module.pastDriverPhoto(id)).catch(() => null);
+          const src = past ?? (hasPortrait(id) ? portrait(id, 320) : null);
+          if (winner) { if (href) winner.href = href; else winner.removeAttribute('href'); winner.style.setProperty('--team', constructorColor(first.Constructor?.name)); winner.classList.toggle('is-text', !src); winner.hidden = false; }
           const portraitNode = $('gpWinnerImage') as HTMLImageElement | null;
-          if (portraitNode) { portraitNode.hidden = !photo; if (photo) { portraitNode.src = portrait(first.Driver.driverId ?? null, 320); portraitNode.alt = ''; } }
+          if (portraitNode) { portraitNode.hidden = !src; portraitNode.classList.toggle('is-photo', Boolean(past)); if (src) { portraitNode.src = src; portraitNode.alt = ''; } }
           set('gpWinnerName', full); set('gpWinnerTeam', winnerTeamName(first.Constructor?.name ?? '')); set('gpWinnerTime', first.Time?.time ?? '');
         }
       }

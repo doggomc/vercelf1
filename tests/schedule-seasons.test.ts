@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { JOLPI, SITE_SEASON } from '../src/config';
+import { PAST_SESSION_TIMES } from '../src/data/past-session-times';
 import { FIRST_SEASON, loadSeason, seasonOptions, seasonView, type ApiSeason, type SeasonView } from '../src/pages/schedule-seasons';
 
 /* Three weekends exactly as Jolpica returns them: 2006, when practice and qualifying carry a date
@@ -15,6 +16,12 @@ const BRITAIN_2021 = {
   Circuit: { circuitId: 'silverstone', circuitName: 'Silverstone Circuit', Location: { locality: 'Silverstone', country: 'UK' } },
   FirstPractice: { date: '2021-07-16' }, SecondPractice: { date: '2021-07-17' },
   Qualifying: { date: '2021-07-16' }, Sprint: { date: '2021-07-17' },
+};
+const IMOLA_2020 = {
+  season: '2020', round: '13', raceName: 'Emilia Romagna Grand Prix', date: '2020-11-01', time: '12:10:00Z',
+  Circuit: { circuitId: 'imola', circuitName: 'Autodromo Enzo e Dino Ferrari', Location: { locality: 'Imola', country: 'Italy' } },
+  FirstPractice: { date: '2020-10-30' }, SecondPractice: { date: '2020-10-30' },
+  ThirdPractice: { date: '2020-10-31' }, Qualifying: { date: '2020-10-31' },
 };
 const CHINA_2025 = {
   season: '2025', round: '2', raceName: 'Chinese Grand Prix', date: '2025-03-23', time: '07:00:00Z',
@@ -92,6 +99,57 @@ describe('a past season from Jolpica', () => {
     const bare = seasonView(2006, season([{ ...BAHRAIN_2006, Circuit: { circuitName: 'Somewhere', Location: { locality: 'Nowhere', country: 'Atlantis' } } }])).events[0];
     expect(bare.circuitId).toBe('');
     expect(Number.isFinite(bare.lat) && Number.isFinite(bare.long)).toBe(false);
+  });
+
+  it('gives 2018-2021 the exact session times from the committed table', async () => {
+    /* 2021 Britain: Jolpica has dates only, the table has the clocks; the order on the page follows
+       the real weekend (qualifying on the Friday, the sprint on the Saturday). */
+    const britain = (await loadSeason(2021, async () => season([BRITAIN_2021]))).events[0];
+    expect(britain.sessions.map(session => [session.slug, session.start])).toEqual([
+      ['fp1', '2021-07-16T13:30:00Z'], ['qualifying', '2021-07-16T17:00:00Z'],
+      ['fp2', '2021-07-17T11:00:00Z'], ['sprint', '2021-07-17T15:30:00Z'], ['race', '2021-07-18T14:00:00Z'],
+    ]);
+    expect(britain.sessions.every(session => Number.isFinite(session.ts) && session.start.endsWith('Z'))).toBe(true);
+
+    /* Imola 2020: Jolpica lists three practice sessions, the weekend had one; a null drops a session. */
+    const imola = (await loadSeason(2020, async () => season([IMOLA_2020]))).events[0];
+    expect(imola.sessions.map(session => [session.slug, session.name, session.start])).toEqual([
+      ['fp1', 'Practice 1', '2020-10-31T09:00:00Z'], ['qualifying', 'Qualifying', '2020-10-31T13:00:00Z'],
+      ['race', 'Race', '2020-11-01T12:10:00Z'],
+    ]);
+    expect(imola.sprint).toBe(false);
+
+    /* The table's race time wins: Jolpica has the 2020 Eifel and Portuguese races an hour out. */
+    const [eifel, portugal] = [11, 12].map(round => PAST_SESSION_TIMES[2020][round].race);
+    expect([eifel, portugal]).toEqual(['2020-10-11T12:10:00Z', '2020-10-25T13:10:00Z']);
+    const view = seasonView(2020, season([
+      { ...IMOLA_2020, round: '11', raceName: 'Eifel Grand Prix', date: '2020-10-11', time: '13:10:00Z' },
+      { ...IMOLA_2020, round: '12', raceName: 'Portuguese Grand Prix', date: '2020-10-25', time: '12:10:00Z' },
+    ]), PAST_SESSION_TIMES[2020]);
+    expect(view.events.map(event => event.sessions.at(-1)?.start)).toEqual([eifel, portugal]);
+
+    /* Every other season keeps what Jolpica says. */
+    const untouched = seasonView(2006, season([BAHRAIN_2006]), PAST_SESSION_TIMES[2006]);
+    expect(untouched.events[0].sessions[0].start).toBe('2006-03-10');
+  });
+
+  it('covers every round of 2018-2021 with a start for practice, qualifying and the race', () => {
+    for (const year of [2018, 2019, 2020, 2021]) {
+      const rounds = Object.entries(PAST_SESSION_TIMES[year]);
+      expect(rounds.length).toBeGreaterThanOrEqual(17);
+      for (const [round, starts] of rounds) {
+        expect(Number(round)).toBeGreaterThan(0);
+        for (const slug of ['fp1', 'qualifying', 'race']) {
+          expect(starts[slug], `${year}/${round} ${slug}`).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+          expect(Number.isFinite(Date.parse(starts[slug] as string))).toBe(true);
+        }
+        /* A third practice is absent on a 2021 sprint weekend and null at Imola 2020. */
+        expect(starts.fp3 === undefined || starts.fp3 === null || typeof starts.fp3 === 'string').toBe(true);
+        expect(starts.fp2 === null || typeof starts.fp2 === 'string').toBe(true);
+      }
+    }
+    expect(PAST_SESSION_TIMES[2021][10].sprint).toBe('2021-07-17T15:30:00Z');
+    expect(Object.keys(PAST_SESSION_TIMES)).toEqual(['2018', '2019', '2020', '2021']);
   });
 
   it('costs one request per season, and a failed request can be tried again', async () => {

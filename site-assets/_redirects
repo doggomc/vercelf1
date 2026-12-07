@@ -10,6 +10,9 @@
 /drivers/:slug/ /drivers/:slug/index.html 200
 /teams/:slug /teams/:slug/index.html 200
 /teams/:slug/ /teams/:slug/index.html 200
+/credits.html /credits 301
+/credits /credits.html 200
+/credits/ /credits.html 200
 /cockpit.html /cockpit 301
 /cockpit /cockpit.html 200
 /cockpit/ /cockpit.html 200

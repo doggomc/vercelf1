@@ -1,7 +1,8 @@
 /* Flags are self-hosted (assets/flags, 40px and 80px for hi-dpi) so a profile and
    the grid make no third-party image requests — the site's CSP has no external
    img-src entry for a flag CDN, and a reader's IP should not leak to one either.
-   Only the codes that can appear on the 2026 grid and calendar are shipped. */
+   Only the codes that can appear on the 2026 grid and calendar, or beside a driver in a
+   championship table the Drivers page shows for an earlier season, are shipped. */
 
 const FLAG = (code: string, size: 40 | 80) => `/assets/flags/${code}${size === 80 ? '-w80' : '-40'}.png`;
 

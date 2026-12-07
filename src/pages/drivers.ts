@@ -2,64 +2,79 @@ import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
 import { SEASON_ROUNDS, SITE_SEASON } from '../config';
-import { portrait } from '../data/driver-portraits';
-import { esc, loadStandings, driverSlug, type StandingRow } from './driver-core';
-import { NATIONALITY_FLAG } from '../data/driver-flags';
-import { flagHtml } from '../data/flags';
-
-/* The constructors on the grid, in the colours they race. Inlined
-   because a card needs a colour and nothing else from the roster module. */
-const TEAM_HEX: Record<string, string> = {
-  McLaren: '#FF8000', Ferrari: '#DC0000', 'Red Bull': '#1E41FF', Mercedes: '#00D2BE',
-  Williams: '#005AFF', 'Aston Martin': '#006F62', Alpine: '#FF0080', Haas: '#B6BABD',
-  Audi: '#E62213', 'RB F1 Team': '#6692FF', 'Racing Bulls': '#6692FF', Cadillac: '#B4A07A',
-};
+import { FIRST_SEASON } from '../data/seasons';
+import { loadStandings, driverSlug } from './driver-core';
+import { card, teamColor } from './drivers-card';
 
 initShell();
 
 const grid = document.getElementById('driverGrid');
 const status = document.getElementById('driversStatus');
+const select = document.getElementById('drSeason') as HTMLSelectElement | null;
+const note = document.getElementById('drSeasonNote');
 
-/* Champion tint: Rerace washes the card in the team's colour from the floor up and
-   leaves a faint plate number in the corner. Both are the team colour at low alpha,
-   so a livery that flips mid-season flips the card with it. */
-function card(row: StandingRow, index: number): string {
-  const driver = row.Driver;
-  const team = row.Constructors?.[0]?.name ?? '';
-  const color = TEAM_HEX[team] ?? TEAM_HEX[team.replace(/ F1 Team$/, '')] ?? '#7e8188';
-  const flag = NATIONALITY_FLAG[driver.nationality ?? ''] ?? '';
-  const number = driver.permanentNumber ?? driver.code ?? '';
-  const first = driver.givenName.trim();
-  const last = driver.familyName.trim();
-  const slug = driverSlug(driver);
-  const delay = Math.min(index, 9);
+/** The season the visitor asked for, and the season the grid is showing. A standings request that
+ *  comes back after the visitor has moved on paints nothing. */
+let wanted = SITE_SEASON;
+let shown = SITE_SEASON;
 
-  return `<a class="driver-card card card-hover rise" style="--team:${color};--rise-delay:${delay * 40}ms" href="/drivers/${esc(slug)}/" aria-label="${esc(`${first} ${last}`)}, ${esc(team)}, P${esc(row.position)}, ${esc(row.points)} points">
-      <div class="driver-portrait">
-        <span class="driver-plate" aria-hidden="true">${esc(number)}</span>
-        <img src="${esc(portrait(driver.driverId, 320))}" alt="${esc(`${first} ${last}`)}" width="320" height="920" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async">
-        <span class="driver-fade" aria-hidden="true"></span>
-      </div>
-      <div class="driver-body">
-        <div class="driver-meta">
-          ${flag ? flagHtml(flag) : ''}
-          <span class="driver-standing">P${esc(row.position)} · ${esc(row.points)} pts</span>
-        </div>
-        <p class="driver-name"><span class="driver-first">${esc(first)}</span><span class="driver-last">${esc(last)}</span></p>
-        <p class="driver-team"><span class="driver-swatch" aria-hidden="true" style="background:${esc(color)}"></span>${esc(team)}</p>
-      </div>
-    </a>`;
+/** The season on show: its own colours, its own words, and a profile for every driver. The season
+ *  switcher calls this again when the visitor comes back to it. */
+function showCurrent(): void {
+  loadStandings().then(({ rows, round }) => {
+    if (wanted !== SITE_SEASON) return;
+    if (grid) {
+      grid.innerHTML = rows.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');
+      grid.removeAttribute('aria-busy');
+    }
+    if (status) {
+      status.textContent = `${rows.length} drivers · after round ${round} of ${SEASON_ROUNDS} · ordered by championship position`;
+    }
+  }).catch(() => {
+    if (wanted !== SITE_SEASON) return;
+    if (grid) grid.removeAttribute('aria-busy');
+    if (status) status.textContent = `The ${SITE_SEASON} grid could not be loaded. Refresh to try again.`;
+  });
 }
 
-loadStandings().then(({ rows, round }) => {
-  if (grid) {
-    grid.innerHTML = rows.map(card).join('');
-    grid.removeAttribute('aria-busy');
+showCurrent();
+
+/* The season switcher. The page itself carries only the list of seasons; the code that draws
+   another season's grid is fetched the first time the switcher is touched, so a visitor who never
+   leaves the season on show downloads none of it. */
+let seasons: Promise<typeof import('./drivers-seasons')> | null = null;
+const loadSeasons = () => (seasons ??= import('./drivers-seasons'));
+
+function choose(season: number): void {
+  if (season === wanted) return;
+  wanted = season;
+  if (select) select.disabled = true;
+  loadSeasons().then(({ showSeason }) => showSeason(season, showCurrent, card)).then(() => {
+    shown = season;
+  }).catch(() => {
+    /* The season could not be shown: the page keeps the one it was showing. A failed load is not
+       kept, so the next change tries again. */
+    seasons = null;
+    wanted = shown;
+    if (select) select.value = String(shown);
+    if (note) note.textContent = `The ${season} drivers could not be loaded — try again.`;
+    if (grid && !grid.hasChildNodes()) showCurrent();
+  }).finally(() => { if (select) select.disabled = false; });
+}
+
+const wrap = document.getElementById('drSeasonWrap');
+if (wrap && select) {
+  for (let season = SITE_SEASON; season >= FIRST_SEASON; season--) select.add(new Option(String(season), String(season)));
+  select.addEventListener('change', () => choose(Number(select.value)));
+  /* Fetch the code while the visitor is still reaching for the list (a keyboard or a change of
+     mind fetches it on the first change instead). */
+  select.addEventListener('pointerenter', () => { loadSeasons().catch(() => { /* the change handler reports it */ }); }, { once: true });
+  wrap.hidden = false;
+
+  /* A link to a past season opens on it; anything else opens on the season the site shows. */
+  const asked = Number(new URLSearchParams(location.search).get('season'));
+  if (asked >= FIRST_SEASON && asked < SITE_SEASON) {
+    select.value = String(asked);
+    choose(asked);
   }
-  if (status) {
-    status.textContent = `${rows.length} drivers · after round ${round} of ${SEASON_ROUNDS} · ordered by championship position`;
-  }
-}).catch(() => {
-  if (grid) grid.removeAttribute('aria-busy');
-  if (status) status.textContent = `The ${SITE_SEASON} grid could not be loaded. Refresh to try again.`;
-});
+}

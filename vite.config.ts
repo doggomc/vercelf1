@@ -414,6 +414,7 @@ export default defineConfig({
            dist/drivers/<slug>/ once every asset URL is final. */
         'drivers.driver': resolve(ROOT, 'driver.html'),
         teams: resolve(ROOT, 'teams.html'),
+        credits: resolve(ROOT, 'credits.html'),
         'teams.team': resolve(ROOT, 'team.html'),
         other: resolve(ROOT, 'other.html'),
         replays: resolve(ROOT, 'replays.html'),

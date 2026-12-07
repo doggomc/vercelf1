@@ -99,7 +99,7 @@ const { readdirSync } = await import('node:fs');
 /* Every season the switcher offers has its pages, and every one of them opens: each carries its
    own canonical, none is noindex, and none is redirected away at the edge. The build fails
    rather than publish a card that links to a weekend that cannot be opened. */
-const FIRST_SEASON = Number(/FIRST_SEASON\s*=\s*(\d{4})/.exec(readFileSync('src/pages/schedule-seasons.ts', 'utf8'))?.[1]);
+const FIRST_SEASON = Number(/FIRST_SEASON\s*=\s*(\d{4})/.exec(readFileSync('src/data/seasons.ts', 'utf8'))?.[1]);
 const gpSeasons = readdirSync('dist/grand-prix').map(Number).sort((a, b) => a - b);
 assert.deepEqual(gpSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON + 1 }, (_, index) => FIRST_SEASON + index),
   `dist/grand-prix must hold every season from ${FIRST_SEASON} to ${ACTIVE_SEASON}, and no other`);
@@ -174,7 +174,7 @@ for (const feature of optional) {
   assert(entry?.isDynamicEntry, `${feature} must stay lazy`);
   assert(!startup.has(entry.file), `${feature} leaked into the startup bundle`);
 }
-const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'help.html', 'maintenance.html', '404.html', 'beertjie.html'];
+const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'help.html', 'credits.html', 'maintenance.html', '404.html', 'beertjie.html'];
 
 /* Driver profiles are real pages under dist/drivers/<slug>/. The build knows the
    grid from benchmarks/driver-grid.json, so every one of them must exist, carry
@@ -207,6 +207,25 @@ for (const slug of TEAM_SLUGS) {
   assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; constructor profiles must be indexable`);
 }
 assert(existsSync('dist/assets/flags/it-40.png'), 'flags are self-hosted; assets/flags is missing from dist');
+/* Every past-season photograph the maps name is published, and no page fetches the maps or the
+   credits before a visitor asks for a past season or opens the credits page. */
+const photoMaps = readFileSync('src/data/past-photos.ts', 'utf8');
+const driverPhotos = [...photoMaps.matchAll(/^ {2}([a-z0-9_]+): 1,$/gm)].map(match => `dist/assets/past-drivers/${match[1]}.webp`);
+const carPhotos = [];
+for (const [, year, block] of photoMaps.matchAll(/^ {2}(\d{4}): \{\n([\s\S]*?)^ {2}\},$/gm)) {
+  for (const match of block.matchAll(/^ {4}[a-z0-9_]+: \["[^"]*", "([a-z0-9_]+)"\],$/gm)) carPhotos.push(`dist/assets/past-cars/${year}/${match[1]}.webp`);
+}
+assert(driverPhotos.length >= 100 && carPhotos.length >= 200, `the past-season photo maps look empty: ${driverPhotos.length} drivers, ${carPhotos.length} cars`);
+for (const file of [...driverPhotos, ...carPhotos]) assert(existsSync(file), `missing past-season photograph: ${file}`);
+assert(manifest['src/data/past-photos.ts'] && manifest['src/data/past-photo-credits.ts'], 'the past-season photo maps must be chunks of their own');
+for (const [key] of Object.entries(manifest)) {
+  if (!key.endsWith('.html')) continue;
+  const seen = new Set();
+  const walk = (name) => { if (seen.has(name)) return; seen.add(name); for (const next of manifest[name]?.imports ?? []) walk(next); };
+  walk(key);
+  assert(!seen.has('src/data/past-photos.ts') && !seen.has('src/data/past-photo-credits.ts'), `${key} loads past-season photos before they are asked for`);
+}
+console.log(`past-season photographs: ${driverPhotos.length} drivers, ${carPhotos.length} cars, none in a page's first load`);
 /* The racing number falls back to Archivo without a word if this file is absent. */
 assert(existsSync('dist/assets/fonts/ZenDots-latin.woff2'), 'the Zen Dots face for racing numbers is missing from dist');
 assert(readFileSync('dist/fonts.css', 'utf8').includes("font-family: 'Zen Dots'"), 'fonts.css no longer declares Zen Dots');

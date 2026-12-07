@@ -1,11 +1,25 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { bornFacts, displayName, shortRaceName, splitName, teamLabel } from '../src/data/driver-facts';
 import { NATIONALITY_FLAG } from '../src/data/driver-flags';
+import { PAST_NATIONALITY_FLAG, nationalityFlag } from '../src/data/past-driver-flags';
 import { CIRCUIT_COUNTRY } from '../src/data/driver-facts';
+import { driverProfileHref } from '../src/data/profiles';
+import { FIRST_SEASON, seasonOptions } from '../src/data/seasons';
 import { portrait } from '../src/data/driver-portraits';
 import { slugify } from '../src/data/slugs';
 import { flagHtml } from '../src/data/flags';
-import { driverSlug, esc, ordinal, teamColor } from '../src/pages/driver-core';
+import { driverSlug, esc, ordinal, teamColor, type StandingRow } from '../src/pages/driver-core';
+import { card } from '../src/pages/drivers-card';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const standing = (over: Partial<StandingRow> = {}): StandingRow => ({
+  position: '1', points: '134', wins: '7',
+  Driver: { driverId: 'alonso', givenName: 'Fernando', familyName: 'Alonso', permanentNumber: '14', code: 'ALO', nationality: 'Spanish' },
+  Constructors: [{ name: 'Renault', constructorId: 'renault' }],
+  ...over,
+});
 import { seasonStats, teammateBattle, teammateOf, type Season, type SeasonRow } from '../src/pages/driver-season';
 import { schedule } from '../src/data/schedule';
 import { SITE_SEASON } from '../src/config';
@@ -80,6 +94,25 @@ describe('flags and circuits', () => {
   it('has a flag for every nationality on the 2026 grid people search for', () => {
     for (const nationality of ['Italian', 'British', 'Dutch', 'Monegasque', 'New Zealander', 'Thai', 'Finnish']) {
       expect(NATIONALITY_FLAG[nationality], nationality).toBeTruthy();
+    }
+  });
+  it('has a self-hosted flag for every nationality in a championship table back to 2006', () => {
+    /* Every nationality in the driver standings of 2006-2025, as Jolpica spells it. */
+    const nationalities = ['American', 'Argentine', 'Australian', 'Austrian', 'Belgian', 'Brazilian', 'British',
+      'Canadian', 'Chinese', 'Colombian', 'Danish', 'Dutch', 'Finnish', 'French', 'German', 'Indian', 'Indonesian',
+      'Italian', 'Japanese', 'Mexican', 'Monegasque', 'New Zealander', 'Polish', 'Portuguese', 'Russian', 'Spanish',
+      'Swedish', 'Swiss', 'Thai', 'Venezuelan'];
+    expect(nationalities).toHaveLength(30);
+    /* Today's grid and the past seasons are separate maps, so a page that shows neither pays for neither. */
+    expect(Object.keys(NATIONALITY_FLAG)).toHaveLength(16);
+    expect(Object.keys(PAST_NATIONALITY_FLAG)).toHaveLength(14);
+    expect(nationalityFlag('Atlantean')).toBe('');
+    expect(nationalityFlag(undefined)).toBe('');
+    for (const nationality of nationalities) {
+      const code = nationalityFlag(nationality);
+      expect(code, nationality).toMatch(/^[a-z]{2}$/);
+      expect(existsSync(resolve(ROOT, `assets/flags/${code}-40.png`)), `${nationality} at 40px`).toBe(true);
+      expect(existsSync(resolve(ROOT, `assets/flags/${code}-w80.png`)), `${nationality} at 80px`).toBe(true);
     }
   });
   it('maps every circuit the 2026 result feed uses', () => {
@@ -169,5 +202,79 @@ describe('teammate battle', () => {
     teammateBattle({ rows: [], sprints: [], round: '0' }, { rows: [], sprints: [], round: '0' });
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+});
+
+describe('a driver card', () => {
+  it('links a driver the build wrote a profile for, in the colour it is given', () => {
+    const html = card(standing(), 0, '#FFD500', '/drivers/fernando-alonso/');
+    expect(html.startsWith('<a class="driver-card card card-hover rise"')).toBe(true);
+    expect(html.trimEnd().endsWith('</a>')).toBe(true);
+    expect(html).toContain('href="/drivers/fernando-alonso/"');
+    expect(html).toContain('--team:#FFD500');
+    expect(html).toContain('aria-label="Fernando Alonso, Renault, P1, 134 points"');
+    expect(html).toContain('<span class="driver-standing">P1 · 134 pts</span>');
+    expect(html).toContain('/assets/flags/es-40.png');
+    expect(html).toContain('>14</span>');
+    expect(html).toContain('>Renault</p>');
+    expect(html).toContain(`common/f1/${SITE_SEASON}/`);
+  });
+  it('takes the flag of a past season from its caller', () => {
+    const row = standing({ Driver: { driverId: 'kovalainen', givenName: 'Heikki', familyName: 'Kovalainen', code: 'KOV', nationality: 'Finnish' } });
+    expect(card(row, 0, '#fff', null, nationalityFlag('Danish'))).toContain('/assets/flags/dk-40.png');
+    expect(card(row, 0, '#fff', null)).toContain('/assets/flags/fi-40.png');
+  });
+  it('leaves a driver without a profile as plain text, not a dead link', () => {
+    const html = card(standing({ Driver: { driverId: 'michael_schumacher', givenName: 'Michael', familyName: 'Schumacher', code: 'MSC', nationality: 'German' } }), 3, 'var(--fg-4)', null);
+    expect(html.startsWith('<div class="driver-card card rise"')).toBe(true);
+    expect(html.trimEnd().endsWith('</div>')).toBe(true);
+    expect(html).not.toContain('href=');
+    expect(html).not.toContain('card-hover');
+    expect(html).toContain('>MSC</span>');
+    expect(html).toContain('/assets/flags/de-40.png');
+    expect(html).toContain('--rise-delay:120ms');
+  });
+  it('shows no flag for a nationality it does not know, and caps the entrance delay', () => {
+    const html = card(standing({ Driver: { driverId: 'nobody', givenName: 'A', familyName: 'B', nationality: 'Atlantean' } }), 40, '#fff', null);
+    expect(html).not.toContain('img class="flag"');
+    expect(html).toContain('--rise-delay:360ms');
+  });
+  it('escapes anything the API could send', () => {
+    const html = card(standing({
+      Driver: { driverId: 'x', givenName: '<b>Max</b>', familyName: `"O'Hara" & co` },
+      Constructors: [{ name: '<script>alert(1)</script>', constructorId: 'x' }],
+    }), 0, '"><script>', null);
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('&quot;O&#39;Hara&quot; &amp; co');
+  });
+  it('agrees with the profile pages about who has one', () => {
+    expect(driverProfileHref('Fernando Alonso')).toBe('/drivers/fernando-alonso/');
+    expect(driverProfileHref('Michael Schumacher')).toBeNull();
+    expect(driverProfileHref('Carlos Sainz')).toBe('/drivers/carlos-sainz/');
+  });
+});
+
+describe('the season switcher on the Drivers page', () => {
+  it('offers the same seasons as the schedule, newest first', () => {
+    expect(seasonOptions()[0]).toBe(SITE_SEASON);
+    expect(seasonOptions().at(-1)).toBe(FIRST_SEASON);
+    expect(seasonOptions()).toEqual(seasonOptions(SITE_SEASON));
+  });
+  it('draws a past season on demand and links only the profiles that exist', () => {
+    const source = readFileSync(resolve(ROOT, 'src/pages/drivers-seasons.ts'), 'utf8');
+    expect(source).toContain('loadStandings(season)');
+    expect(source).toContain('driverProfileHref(');
+    expect(source).toContain('constructorColor(');
+    expect(source).toContain('nationalityFlag(');
+    /* The page itself carries the list of seasons and nothing else: the code that draws another
+       season is a separate chunk, imported the first time the switcher is touched. */
+    const page = readFileSync(resolve(ROOT, 'src/pages/drivers.ts'), 'utf8');
+    expect(page).toContain("import('./drivers-seasons')");
+    expect(page).toContain('FIRST_SEASON');
+    expect(page).toContain("addEventListener('pointerenter'");
+    expect(page).not.toContain('loadStandings(season)');
+    expect(page).not.toContain('seasonOptions');
   });
 });

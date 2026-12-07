@@ -2,16 +2,18 @@
    is fetched from Jolpica the first time it is chosen — one request per season — and kept for the
    rest of the visit, so the page never ships a calendar it is not showing.
    This file is the data: the UI that puts a season on the page is schedule-seasons-ui.ts. */
-import { JOLPI, SITE_SEASON } from '../config';
+import { JOLPI } from '../config';
 import { withTimes, type RaceEvent, type RawEvent } from '../data/schedule';
 import { slugify } from '../data/slugs';
+import type { PastSessionStarts } from '../data/past-session-times';
 
-/** The oldest season the switcher offers. */
-export const FIRST_SEASON = 2006;
+/* The list of seasons is shared with the Drivers page's own switcher. */
+export { FIRST_SEASON, seasonOptions } from '../data/seasons';
 
-/** Every season the switcher offers, newest first: the season on show, then the past ones. */
-export const seasonOptions = (current: number = SITE_SEASON): number[] =>
-  Array.from({ length: current - FIRST_SEASON + 1 }, (_, index) => current - index);
+/* Jolpica lists the practice and qualifying sessions of these seasons with a date and no clock
+   (and its 2020 Eifel and Portuguese race times are an hour out), so the exact starts come from
+   the committed table in src/data/past-session-times.ts, loaded only for these seasons. */
+const TIMED_SEASONS = new Set([2018, 2019, 2020, 2021]);
 
 type ApiSession = { date?: string; time?: string };
 type ApiRace = {
@@ -55,7 +57,21 @@ const COUNTRY_FLAGS: Record<string, string> = {
 const startOf = (session: ApiSession): string =>
   session.time ? `${session.date}T${session.time.endsWith('Z') ? session.time : `${session.time}Z`}` : String(session.date);
 
-function toEvent(race: ApiRace): RawEvent {
+const SESSION_LABEL: Record<string, string> = { race: 'Race' };
+for (const [slug, name] of Object.values(SESSION_NAMES)) SESSION_LABEL[slug] = name;
+
+/** The committed table's word for a round, where it has one: session slug -> ISO start, or null for
+ *  a session the weekend did not have (Imola 2020 ran a single practice session). */
+function withExactTimes(sessions: RawEvent['sessions'], exact?: PastSessionStarts): RawEvent['sessions'] {
+  if (!exact) return sessions;
+  const timed = sessions.filter(session => !(session.slug in exact));
+  for (const [slug, start] of Object.entries(exact)) {
+    if (start) timed.push({ slug, name: SESSION_LABEL[slug] ?? slug, start });
+  }
+  return timed;
+}
+
+function toEvent(race: ApiRace, exact?: PastSessionStarts): RawEvent {
   const sessions = SESSION_KEYS.flatMap((key) => {
     const session = race[key];
     if (!session?.date) return [];
@@ -65,7 +81,8 @@ function toEvent(race: ApiRace): RawEvent {
   sessions.push({ slug: 'race', name: 'Race', start: startOf(race) });
   /* The weekend order differs by era (2021 qualified on Friday, 2025 sprints on Saturday), so the
      sessions are laid out by start; same-day sessions without a time keep the order above. */
-  sessions.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const timed = withExactTimes(sessions, exact);
+  timed.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   return {
     round: Number(race.round),
     slug: slugify(race.raceName ?? ''),
@@ -82,15 +99,16 @@ function toEvent(race: ApiRace): RawEvent {
     circuitId: race.Circuit?.circuitId ?? '',
     lat: Number(race.Circuit?.Location?.lat),
     long: Number(race.Circuit?.Location?.long),
-    sessions,
+    sessions: timed,
   };
 }
 
-/** The rounds of one season from a Jolpica season response, with their host flags. */
-export function seasonView(season: number, data: ApiSeason): SeasonView {
+/** The rounds of one season from a Jolpica season response, with their host flags. `exact` is the
+ *  committed table of session starts for the seasons Jolpica times incompletely. */
+export function seasonView(season: number, data: ApiSeason, exact?: Record<number, PastSessionStarts>): SeasonView {
   const events = (data?.MRData?.RaceTable?.Races ?? [])
     .filter(race => race.date && Number.isFinite(Number(race.round)))
-    .map(toEvent)
+    .map(race => toEvent(race, exact?.[Number(race.round)]))
     .sort((a, b) => a.round - b.round);
   return { season, events: withTimes(season, events), flags: events.map(event => COUNTRY_FLAGS[event.country] ?? '') };
 }
@@ -106,7 +124,9 @@ const loaded = new Map<number, SeasonView>();
 export async function loadSeason(season: number, fetchJson: (url: string) => Promise<ApiSeason> = fetchSeason): Promise<SeasonView> {
   const cached = loaded.get(season);
   if (cached) return cached;
-  const view = seasonView(season, await fetchJson(`${JOLPI}/${season}.json?limit=100`));
+  const data = await fetchJson(`${JOLPI}/${season}.json?limit=100`);
+  const exact = TIMED_SEASONS.has(season) ? (await import('../data/past-session-times')).PAST_SESSION_TIMES[season] : undefined;
+  const view = seasonView(season, data, exact);
   if (view.events.length === 0) throw new Error(`No calendar for ${season}`);
   loaded.set(season, view);
   return view;

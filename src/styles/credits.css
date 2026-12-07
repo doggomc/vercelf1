@@ -1,0 +1,8 @@
+/* The photo credits page: two long tables of author and licence. */
+.credits-title { font-size: 18px; color: var(--white); }
+.credits-card { padding: 6px 18px 10px; border-radius: 18px; }
+.credits-table { width: 100%; font-size: 13px; }
+.credits-table th, .credits-table td { padding: 9px 10px; text-align: left; vertical-align: top; }
+.credits-table th { color: var(--fg-3); font-size: 12px; }
+.credits-table a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 2px; }
+.credits-table a:hover { color: var(--white); }
