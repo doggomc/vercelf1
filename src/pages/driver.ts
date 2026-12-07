@@ -7,6 +7,7 @@ import { driverWorldTitles } from '../data/driver-world-titles';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { flagHtml } from '../data/flags';
 import { portrait } from '../data/driver-portraits';
+import { pastCarRender } from '../data/past-car-renders';
 import { TEAM_ALIAS, TEAM_CAR, TEAM_HEX, teams } from '../data/teams';
 import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { FIRST_SEASON } from '../data/seasons';
@@ -214,10 +215,20 @@ async function paint(): Promise<void> {
   const teamKey = (TEAM_ALIAS as Record<string, string>)[teamApiName.toLowerCase()] ?? teamSlug(team).replace(/-/g, '');
   const teamData = teams.find((entry) => entry.id === teamKey);
   const teamCar = $('dpTeamCar') as HTMLImageElement | null;
-  const carSrc = past
-    ? photos?.pastCar(year, standingsRow.Constructors?.[0]?.constructorId)?.src ?? ''
-    : teamData?.logo ? TEAM_CAR(teamData.logo, 500) : '';
-  if (teamCar && carSrc) { teamCar.src = carSrc; teamCar.hidden = false; teamCar.onerror = () => { teamCar.hidden = true; }; }
+  const constructorId = standingsRow.Constructors?.[0]?.constructorId;
+  /* The season on show and the two seasons the library has renders for show the car itself. The
+     seasons before them have a photograph of it, which the stylesheet melts into the card. */
+  const render = past ? pastCarRender(year, constructorId) : teamData?.logo ? TEAM_CAR(teamData.logo, 500) : '';
+  const carPhoto = past ? photos?.pastCar(year, constructorId)?.src ?? '' : '';
+  if (teamCar && (render || carPhoto)) {
+    teamCar.src = render || carPhoto;
+    teamCar.classList.toggle('is-photo', !render);
+    teamCar.hidden = false;
+    teamCar.onerror = () => {
+      if (render && carPhoto && teamCar.getAttribute('src') === render) { teamCar.src = carPhoto; teamCar.classList.add('is-photo'); }
+      else teamCar.hidden = true;
+    };
+  }
   show('dpStandings', standings.rows.slice(0, 10).map((row) => {
     const active = row.Driver.driverId === driver.driverId;
     const rowTeam = row.Constructors?.[0]?.name ?? '';

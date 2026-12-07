@@ -2166,6 +2166,20 @@ a.tp-mini-who:hover .tp-mini-name { text-decoration: underline; text-underline-o
 .dp-team-card strong { margin-top: 5px; font-size: 18px; color: var(--white); }
 .dp-team-card img { display: block; width: 100%; height: 90px; object-fit: contain; margin: 4px 0; }
 .dp-team-card img[hidden] { display: none; }
+/* A past season's car is a photograph: it takes the width of the card and melts into it on
+   every side, rather than sitting in it as a rectangle. */
+.dp-team-card img.is-photo {
+  width: min(100%, 460px); height: auto; aspect-ratio: 2.46 / 1; justify-self: center;
+  margin: 10px auto 6px; object-fit: cover;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 20%, #000 72%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 20%, #000 72%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+}
 .dp-team-more, .dp-standings-more { color: var(--fg-3); font-size: 12px; }
 .dp-team-more span, .dp-standings-more span { float: right; }
 .dp-standings-card { padding: 18px 12px 12px; }
