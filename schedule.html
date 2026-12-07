@@ -62,10 +62,10 @@
     </nav>
     <div class="sc-hero-row">
       <div class="sc-hero-copy">
-        <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>23 rounds · 6 sprint weekends</span>
-        <h1 class="page-title">F1 schedule 2026</h1>
-        <p class="page-lede">Every Formula 1 Grand Prix of the 2026 season in your own time zone, with winners, sprint weekends and a link to watch each one live. Subscribe once and every session lands in your calendar.</p>
-        <div class="sc-cal-actions">
+        <span class="eyebrow"><span class="swatch" aria-hidden="true"></span><span id="scEyebrow">23 rounds · 6 sprint weekends</span></span>
+        <h1 class="page-title" id="scTitle">F1 schedule 2026</h1>
+        <p class="page-lede" id="scLede">Every Formula 1 Grand Prix of the 2026 season in your own time zone, with winners, sprint weekends and a link to watch each one live. Subscribe once and every session lands in your calendar.</p>
+        <div class="sc-cal-actions" id="scCalActions">
           <div class="sc-cal-menu">
             <button type="button" class="sc-cal-btn" id="scCalBtn" aria-expanded="false" aria-controls="scCalPop">
               <svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M225.29,165.93C216.61,151,212,129.57,212,104a84,84,0,0,0-168,0c0,25.58-4.59,47-13.27,61.93A20.08,20.08,0,0,0,30.66,186,19.77,19.77,0,0,0,48,196H84.18a44,44,0,0,0,87.64,0H208a19.77,19.77,0,0,0,17.31-10A20.08,20.08,0,0,0,225.29,165.93ZM128,212a20,20,0,0,1-19.6-16h39.2A20,20,0,0,1,128,212ZM54.66,172C63.51,154,68,131.14,68,104a60,60,0,0,1,120,0c0,27.13,4.48,50,13.33,68Z"/></svg>
@@ -95,15 +95,21 @@
     </div>
   </div>
 
-  <section class="wrap section" aria-label="2026 season calendar">
+  <section class="wrap section" id="scSeasonSection" aria-label="2026 season calendar">
     <ol class="sc-list sc-featured" id="featuredRound" aria-label="Current or next Grand Prix" hidden></ol>
     <div class="sc-toolbar">
       <p class="sc-tz-note">Countdowns and session times use <b id="scTzName">your time zone</b>.</p>
+      <!-- The season switcher is filled in by src/pages/schedule-seasons-ui.ts, after the first paint. -->
+      <div class="sc-season" id="scSeasonWrap" hidden>
+        <span class="sc-season-note" id="scSeasonNote" role="status"></span>
+        <label for="scSeason">Season</label>
+        <select id="scSeason"></select>
+      </div>
     </div>
     <ol class="sc-list" id="roundList"></ol>
   </section>
 
-  <section class="wrap sc-about" aria-labelledby="h-about-cal">
+  <section class="wrap sc-about" id="scAbout" aria-labelledby="h-about-cal">
     <h2 class="sc-about-title" id="h-about-cal">About the 2026 Formula 1 calendar</h2>
     <div class="sc-about-copy">
       <p>The 2026 FIA Formula One World Championship runs over 23 rounds, from the Australian Grand Prix to the Abu Dhabi Grand Prix. 6 weekends use the sprint format, with Sprint Qualifying on Friday and a short Sprint race on Saturday before Grand Prix qualifying.</p>

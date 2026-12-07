@@ -1,11 +1,12 @@
 import { initShell } from '../ui/shell';
-import { schedule } from '../data/schedule';
+import { schedule, SCHEDULE_SEASON } from '../data/schedule';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
 import {
-  countdownParts, findFocusEvent, findLiveSession, findNextSession,
-  formatFull, formatTime, sessionPhase, winterBreakSeason, type SessionInfo,
+  calendar, countdownParts, findFocusEvent, findLiveSession, findNextSession,
+  formatFull, formatTime, sessionPhase, winterBreakSeason, type RaceEvent, type SessionInfo,
 } from '../services/weekend';
+import { loadTesting } from '../data/schedules';
 
 initShell();
 void import('../features/glass-fold').then(m => m.initGlassFold(document.getElementById('heroGlass') as HTMLCanvasElement | null)).catch(() => {});
@@ -19,10 +20,13 @@ const text = (id: string, value: string) => {
 /* ── Hero: which Grand Prix is in focus right now ───────────────────────── */
 
 const hero = document.querySelector<HTMLElement>('.hero');
-const live = findLiveSession();
-const next = findNextSession();
 /** The season the hero looks forward to, or 0 while the season is on. */
 let breakSeason = 0;
+/** Between seasons the card and the strip show the next season's pre-season testing: `undefined`
+ *  while its calendar file loads, `null` once it is known that the season has no test days. */
+let breakTesting: RaceEvent[] | null | undefined;
+/** Whether the season on show opens with test days, which its calendar already carries. */
+const calendarOpensWithTesting = calendar[0]?.round === 0;
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] as string));
@@ -59,12 +63,14 @@ function heroTag(event: { round: number; sessions: Array<{ ts: number }> }): str
   return `${dayMonth.format(event.sessions[0].ts)} – ${dayMonth.format(event.sessions[event.sessions.length - 1].ts)}`;
 }
 
-/* Maximize the mobile hero heading to fill the container width without ever splitting a word. */
-function fitMobileHeroTitle(): void {
+/* Maximize the hero heading to fill the container width without ever splitting a word. */
+function fitHeroTitle(): void {
   const title = $('heroTitle');
   const copy = title?.parentElement;
   if (!title || !copy) return;
-  if (window.innerWidth > 700) {
+  /* Desktop keeps the season's two-tone name at the size the stylesheet gives it. The break
+     heading is fitted at every width, because "Pre-Testing" is wider than any Grand Prix. */
+  if (!title.classList.contains('is-break') && window.innerWidth > 700) {
     title.style.fontSize = '';
     title.classList.remove('is-nowrap-place');
     return;
@@ -76,55 +82,84 @@ function fitMobileHeroTitle(): void {
   const words = [...title.querySelectorAll<HTMLElement>('.gp-word')];
   const REF = 48;
 
+  title.style.fontSize = '';
+  const natural = parseFloat(getComputedStyle(title).fontSize) || REF;
   title.classList.add('is-measuring');
   title.style.fontSize = `${REF}px`;
   const emW = emEl ? emEl.getBoundingClientRect().width : 0;
   const placeSingleW = placeEl ? placeEl.getBoundingClientRect().width : 0;
   const maxWordW = words.reduce((m, w) => Math.max(m, w.getBoundingClientRect().width), 0);
 
-  // "See you in" always keeps to one line, with the season on the line under it.
+  // The break heading always keeps "Season" on one line, with "Pre-Testing" under it.
   const singleLinePlace = title.classList.contains('is-break') || words.length <= 1 || placeSingleW <= Math.max(emW * 1.12, 1);
   const targetW = Math.max(emW, singleLinePlace ? placeSingleW : maxWordW, 1);
-  const fitted = Math.max(32, Math.min(92, Math.floor((avail / targetW) * REF)));
+  const fitted = Math.max(32, Math.min(natural, Math.floor((avail / targetW) * REF)));
 
   title.classList.remove('is-measuring');
   title.classList.toggle('is-nowrap-place', singleLinePlace);
   title.style.fontSize = `${fitted}px`;
 }
 
-/* Between two seasons the hero is the message alone: "See you in" in white and the next
-   season outlined in red where "Grand Prix" usually sits. The round, the venue, the
-   next-session card and the weekend strip are hidden for as long as the break lasts. */
+/* Between two seasons the hero announces the next season's test days: "Season" in white and
+   "Pre-Testing" outlined in red where "Grand Prix" usually sits, with the test's dates and venue
+   under it. The countdown card and the strip (paintRail) show those days as soon as they load. */
 function paintHero(now: number): void {
   const title = $('heroTitle');
   breakSeason = winterBreakSeason(now);
-  hero?.classList.toggle('is-break', breakSeason > 0);
-  title?.classList.toggle('is-break', breakSeason > 0);
-  if (breakSeason) {
-    if (title) title.innerHTML = `<span class="gp-place">${wrapWords('See you in')}</span> <em class="is-red">${breakSeason}</em>`;
-    document.title = `See you in ${breakSeason} — FreeF1`;
-    fitMobileHeroTitle();
+  const onBreak = breakSeason > 0;
+  hero?.classList.toggle('is-break', onBreak);
+  title?.classList.toggle('is-break', onBreak);
+  if (onBreak) {
+    /* The season on show already carries its own test days; the next season's are fetched. */
+    if (breakSeason === SCHEDULE_SEASON) breakTesting = calendarOpensWithTesting ? [calendar[0]] : null;
+    else if (breakTesting === undefined) void loadBreakTesting(breakSeason);
+    const testing = breakTesting?.[0];
+    /* Test days to announce, or still on their way: the heading says so. A season with no test
+       days to wait for falls back to naming the season, with nothing else in the hero. */
+    const announcesTesting = breakTesting !== null;
+    hero?.classList.toggle('is-idle', !announcesTesting);
+    if (announcesTesting) {
+      if (title) title.innerHTML = `<span class="gp-place">${wrapWords('Season')}</span> <em class="is-red">${wrapWords('Pre-Testing')}</em>`;
+      document.title = 'Season Pre-Testing — FreeF1';
+      text('heroRound', testing ? heroTag(testing) : '');
+      text('heroVenue', testing ? `${testing.circuit} · ${testing.locality}, ${testing.country}` : '');
+    } else {
+      if (title) title.innerHTML = `<span class="gp-place">${wrapWords('See you in')}</span> <em class="is-red">${breakSeason}</em>`;
+      document.title = `See you in ${breakSeason} — FreeF1`;
+    }
+    fitHeroTitle();
     return;
   }
+  hero?.classList.remove('is-idle');
+  /* The season is on: forget the test days of a break that has ended, so the next one loads its own. */
+  breakTesting = undefined;
   const focus = findFocusEvent(now);
   if (!focus) return;
   if (title) title.innerHTML = heroName(focus.name, isTesting(focus) ? 'Testing' : 'Grand Prix');
   text('heroRound', heroTag(focus));
-  const weekLabel = document.querySelector<HTMLElement>('.week-label');
-  if (weekLabel) weekLabel.textContent = isTesting(focus) ? 'Testing days' : 'This weekend';
   text('heroVenue', `${focus.circuit} · ${focus.locality}, ${focus.country}`);
   document.title = `${focus.name} — FreeF1`;
-  fitMobileHeroTitle();
+  fitHeroTitle();
+}
+
+/** The next season's test days live in that season's calendar file, which is fetched only when the
+ *  break starts, so no page carries a calendar it does not show. */
+async function loadBreakTesting(season: number): Promise<void> {
+  try { breakTesting = await loadTesting(season).then((testing) => (testing ? [testing] : null)); }
+  catch { breakTesting = null; }
+  if (winterBreakSeason() !== season) return;
+  paintHero(Date.now());
+  paintRail(Date.now());
 }
 
 paintHero(Date.now());
-void document.fonts?.ready?.then(() => fitMobileHeroTitle());
+void document.fonts?.ready?.then(() => fitHeroTitle());
 let fitRaf = 0;
 window.addEventListener('resize', () => {
   if (fitRaf) cancelAnimationFrame(fitRaf);
   fitRaf = requestAnimationFrame(() => {
     fitRaf = 0;
-    fitMobileHeroTitle();
+    fitHeroTitle();
   });
 }, { passive: true });
 
@@ -208,7 +243,6 @@ function paintCountdown(): void {
   set('s', countdownTarget === null ? null : parts.seconds);
 }
 
-if (!breakSeason) paintNextCard(next, live);
 const tick = setInterval(paintCountdown, 1000);
 /* Stop ticking in a background tab; catch up the moment it is visible again. */
 document.addEventListener('visibilitychange', () => {
@@ -227,13 +261,14 @@ function sessionRelative(ts: number, now: number): string {
   return `in ${minutes} min`;
 }
 
-function paintSessionStrip(): void {
+function paintSessionStrip(now: number, events: RaceEvent[]): void {
   const strip = $('sessionStrip');
   if (!strip) return;
-  const now = Date.now();
-  const event = findFocusEvent(now);
+  const event = findFocusEvent(now, events);
   if (!event) { strip.replaceChildren(); return; }
-  const nextTs = findNextSession(now)?.session.ts ?? null;
+  const nextTs = findNextSession(now, events)?.session.ts ?? null;
+  const weekLabel = document.querySelector<HTMLElement>('.week-label');
+  if (weekLabel) weekLabel.textContent = isTesting(event) ? 'Testing days' : 'This weekend';
 
   strip.innerHTML = event.sessions.map((session) => {
     const phase = sessionPhase(session, now, nextTs);
@@ -247,7 +282,16 @@ function paintSessionStrip(): void {
   }).join('');
 }
 
-if (!breakSeason) paintSessionStrip();
+/** The countdown card and the strip follow the calendar on show; between seasons they follow the
+ *  coming test days, and wait for them rather than show the season that has just ended. */
+function paintRail(now: number = Date.now()): void {
+  if (breakSeason && breakTesting === undefined) return;
+  const events = breakSeason ? breakTesting ?? calendar : calendar;
+  paintNextCard(findNextSession(now, events), findLiveSession(now, events));
+  paintSessionStrip(now, events);
+}
+
+paintRail();
 
 /* Minute-level refresh: the strip changes on its own when a session ends, and the hero
    switches to or from the winter break at the edge of the season. */
@@ -255,22 +299,7 @@ setInterval(() => {
   if (document.hidden) return;
   const now = Date.now();
   if (winterBreakSeason(now) !== breakSeason) paintHero(now);
-  if (breakSeason) return;
-  paintSessionStrip();
-  paintNextCard(findNextSession(now), findLiveSession(now));
+  paintRail(now);
 }, 60_000);
-
-/* ── Live pill ──────────────────────────────────────────────────────────── */
-
-const badge = document.getElementById('liveBadge');
-const liveText = document.getElementById('liveText');
-if (badge && liveText) {
-  if (live) {
-    badge.classList.add('is-on');
-    liveText.textContent = 'Live';
-  } else {
-    liveText.textContent = next ? next.session.name : 'Off air';
-  }
-}
 
 export { tick };

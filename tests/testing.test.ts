@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { activeTesting, schedule, SCHEDULE_SEASON, withTimes, type RaceEvent } from '../src/data/schedule';
 import { rawTesting2027 } from '../src/data/schedule-2027';
-import { loadSchedules, scheduleFor, SEASONS } from '../src/data/schedules';
+import { loadSchedules, loadTesting, scheduleFor, SEASONS } from '../src/data/schedules';
 import {
   calendar, findFocusEvent, findLastSession, findLiveSession, findNextSession, sessionWindowMs, winterBreakSeason,
 } from '../src/services/weekend';
@@ -77,6 +77,15 @@ describe('pre-season testing', () => {
     expect(findLiveSession(day(1).ts + 8 * HOUR, cal27)).toBeNull();
     expect(findNextSession(day(1).ts + 8 * HOUR, cal27)).toEqual({ event: cal27[0], session: day(2) });
     expect(findLiveSession(day(4).ts + 4 * HOUR, cal27)).toEqual({ event: cal27[0], session: day(4) });
+  });
+
+  it('loads on demand for a season the site is not showing, and is null when there are none', async () => {
+    const testing = await loadTesting(2027);
+    expect(testing?.season).toBe(2027);
+    expect(testing?.sessions.map(s => s.name)).toEqual(['Day 1', 'Day 2', 'Day 3', 'Day 4']);
+    // The home page asks for the next season's testing between two seasons.
+    await expect(loadTesting(2026)).resolves.toBeNull();
+    await expect(loadTesting(2028)).resolves.toBeNull();
   });
 
   it('hands over to round 1 when the last test day is over', () => {

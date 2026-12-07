@@ -398,12 +398,16 @@ main { flex: 1 0 auto; }
   -webkit-text-stroke: 2px var(--team);
 }
 
-/* Winter break: "See you in" stays white, the season is stroked in red, and the rest of the
-   hero (round, venue, next-session card, weekend strip) is not shown. */
+/* Winter break: "Season" stays white and "Pre-Testing" is stroked in red on the line under it,
+   never splitting at its hyphen. The round, the venue, the card and the strip are all shown;
+   without test days to announce (.is-idle) the hero is the season alone, as it was before. */
 .hero h1 em.is-red { -webkit-text-stroke-color: #E10600; }
-.hero.is-break .tag,
-.hero.is-break .hero-place,
-.hero.is-break .hero-rail { display: none; }
+.hero h1.is-break { max-width: 100%; }
+.hero h1.is-break .gp-place,
+.hero h1.is-break em { display: block; white-space: nowrap; }
+.hero.is-break.is-idle .tag,
+.hero.is-break.is-idle .hero-place,
+.hero.is-break.is-idle .hero-rail { display: none; }
 
 /* On a narrow screen the two halves are their own lines: nothing outruns the
    gutter, and no word ever splits mid-word while filling the available width. */
@@ -420,9 +424,10 @@ main { flex: 1 0 auto; }
   .hero h1 em { display: block; white-space: nowrap; }
   .hero h1 .gp-place { display: block; }
   .hero h1.is-nowrap-place .gp-place { white-space: nowrap; }
-  .hero h1.is-measuring .gp-place,
-  .hero h1.is-measuring em { display: inline-block; width: max-content; white-space: nowrap; }
 }
+/* While the heading is measured every line is laid out on its own, as wide as its text. */
+.hero h1.is-measuring .gp-place,
+.hero h1.is-measuring em { display: inline-block; width: max-content; white-space: nowrap; }
 @media (max-width: 640px) {
   .hero h1 em { -webkit-text-stroke-width: 1.5px; }
 }
@@ -617,6 +622,22 @@ main { flex: 1 0 auto; }
 }
 .sc-tz-note { margin: 0; font-size: 14px; color: var(--fg-3); }
 .sc-tz-note b { color: var(--fg-2); font-weight: 600; }
+/* Season switcher: a compact select on the right of the toolbar, with its loading and error note. */
+.sc-season { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--fg-3); }
+.sc-season select {
+  appearance: none; -webkit-appearance: none;
+  width: auto; padding: 8px 34px 8px 12px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(0,0,0,.4) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' fill='%238A8F98' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E") no-repeat right 11px center;
+  color: var(--white); font: inherit; font-weight: 600; cursor: pointer;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+}
+.sc-season select:hover { border-color: var(--line-2); background-color: rgba(0,0,0,.55); }
+.sc-season select:focus-visible { outline: none; border-color: var(--team); box-shadow: 0 0 0 3px color-mix(in srgb, var(--team) 18%, transparent); }
+.sc-season select:disabled { opacity: .6; cursor: progress; }
+.sc-season select option { background: #111214; color: var(--white); }
+.sc-season-note { color: var(--fg-2); }
+.sc-list.is-loading { opacity: .45; pointer-events: none; }
 .sc-lozenge {
   display: inline-flex; align-items: center; flex: none;
   height: 20px; padding: 0 6px; border-radius: 6px;

@@ -80,6 +80,14 @@ const set = (id: string, text: string) => { const node = $(id); if (node) node.t
 const winners = new Map<number, WinnerInfo>();
 const openRounds = new Set<number>();
 
+/* A past season is on show: schedule-seasons-ui.ts draws it, and this page leaves it alone. */
+let past = false;
+/** Hand the page to a past season (true) or take it back for the season the site shows (false). */
+export function showSeason(on: boolean): void {
+  past = on;
+  render();
+}
+
 set('scTzName', viewerTimeZoneLabel());
 
 /* Calendar subscription dropdown: button toggle, outside click, Escape. */
@@ -206,6 +214,7 @@ function paintHeroNext(now: number = Date.now()): void {
 }
 
 function render(): void {
+  if (past) return;
   const list = $('roundList');
   const now = Date.now();
   paintHeroNext(now);
@@ -319,6 +328,9 @@ if (hashMatch) {
 
 render();
 
+/* The season switcher is optional: it loads after the first paint, so the page never carries it. */
+void import('./schedule-seasons-ui').then(m => m.initSeasons(showSeason));
+
 /* Fetch completed Grand Prix winners in one request so finished cards show the
    team bar, winner surname and amber trophy without blocking initial paint. */
 fetch(`${JOLPI}/${SITE_SEASON}/results/1.json?limit=30`, { headers: { accept: 'application/json' } })
@@ -350,7 +362,7 @@ let tickTimer: number | undefined;
 function startTicker(): void {
   clearInterval(tickTimer);
   tickTimer = window.setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || past) return;
     const now = Date.now();
     if (activeClockTarget !== null && !activeClockLive && now >= activeClockTarget) {
       render();

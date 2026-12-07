@@ -55,11 +55,21 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
   official listing: Bahrain, Sakhir, 24–27 February, 04:00–12:00 UTC each day. The home page, the
   header and the cockpit show the days as the next or live session; the schedule page shows them
   in its "Next session" box; the calendar file lists them. The round lists stay race rounds only.
+  Between two seasons the home page fetches the next season's calendar file for those days
+  (`loadTesting` in `src/data/schedules.ts`) and shows them as "Season Pre-Testing".
   `python3 scripts/fetch-calendar.py 2027 --testing` refreshes the days alone.
 - **Between seasons on 2027:** the home hero names the test from the moment the switch is made —
   "Pre-season Testing", the dates, Sakhir, and a card counting to Day 1 — instead of "See you in
   2027". `winterBreakSeason()` returns 0 while the site waits for a season that opens with testing.
-  After the last 2027 session it still says "See you in 2028".
+  After the last 2027 session, with no 2028 test days in the tree yet, the hero falls back to
+  "See you in 2028"; add `rawTesting2028` to `src/data/schedule-2028.ts` and list that file in
+  `src/data/schedules.ts` to show them.
+- **Season switcher on /schedule:** the page opens on `SITE_SEASON`; the select in the toolbar
+  offers every season from 2006 up to it (21 while 2026 is on show, 22 after the switch). A past
+  season is fetched from Jolpica in one request the first time it is chosen and kept for the rest
+  of the visit (`src/pages/schedule-seasons.ts`); `src/pages/schedule-seasons-ui.ts` draws it and
+  loads after the first paint, so the page stays inside its gzip budget. A past season is a
+  timetable: no circuit art, no weekend pages, no winners. `?season=2010` links to one.
 - **2026 grand-prix pages:** kept, not reachable. The build writes the pages of every season up to
   the one on show, so the 23 pages of 2026 stay in `dist/grand-prix/2026/`. Each carries
   `noindex, nofollow`, has no canonical, and is left out of the sitemap; the redirect in edit 4

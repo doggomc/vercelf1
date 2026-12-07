@@ -11,8 +11,8 @@ const seasonEnd = last.ts + sessionWindowMs(last);
 
 describe('winter break', () => {
   it('waits for the season on show before its first session, unless it opens with testing', () => {
-    // 2026 opens with a race, so the hero says "See you in 2026". A season that opens with its
-    // test days is already here, so the hero names the test and there is no break to show.
+    // 2026 opens with a race, so the hero announces the season's pre-testing while it waits. A
+    // season that opens with its test days is already here, so there is no break to show.
     expect(winterBreakSeason(first.ts - 1)).toBe(calendar[0].round === 0 ? 0 : SCHEDULE_SEASON);
   });
 
