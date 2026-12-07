@@ -114,15 +114,36 @@ export function enhanceSelect(select: HTMLSelectElement) {
     if (trigger.disabled) return;
     window.clearTimeout(closing);
     sync();
-    menu.classList.remove('is-closing', 'above');
+    menu.classList.remove('is-closing', 'above', 'is-compact');
+    menu.style.removeProperty('--menu-max');
     menu.hidden = false;
-    const menuRect = menu.getBoundingClientRect();
     const shellRect = shell.getBoundingClientRect();
-    const above = menuRect.bottom > innerHeight - 12 && shellRect.top > menuRect.height + 12;
+    /* The room there is for the menu: from under the page's sticky header down to the switcher,
+       or from the switcher down to the foot of the screen. */
+    const nav = document.querySelector<HTMLElement>('body > .nav');
+    const header = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+    const roomAbove = shellRect.top - header - 12;
+    const roomBelow = innerHeight - shellRect.bottom - 12;
+    /* A menu a few pixels taller than its room is left as it is, rather than made to scroll.
+       The height is read untransformed: the menu is already playing its entrance. */
+    const fits = (room: number) => menu.offsetHeight <= room + 8;
+    const above = !fits(roomBelow) && (fits(roomAbove) || roomAbove > roomBelow);
     if (above) menu.classList.add('above');
+    const room = above ? roomAbove : roomBelow;
+    /* A list that does not fit the room it has is drawn tighter, then in two columns,
+       before it is made to scroll. */
+    if (!fits(room)) menu.classList.add('is-compact');
+    if (!fits(room)) {
+      menu.classList.add('is-columns');
+      /* A wider menu is kept on the screen. */
+      const left = shellRect.left + menu.offsetLeft;
+      const over = left + menu.offsetWidth - (innerWidth - 8);
+      const under = 8 - left;
+      menu.style.setProperty('--menu-shift', `${Math.round(under > 0 ? under : over > 0 ? -over : 0)}px`);
+    }
     /* The stylesheet keeps the menu inside the room there is for it on this screen. */
-    const room = above ? shellRect.top - 20 : innerHeight - shellRect.bottom - 20;
-    menu.style.setProperty('--menu-max', `${Math.max(180, Math.floor(room))}px`);
+    const height = menu.offsetHeight;
+    menu.style.setProperty('--menu-max', `${Math.max(180, height <= room + 8 ? height : room)}px`);
     trigger.setAttribute('aria-expanded', 'true');
     shell.classList.add('is-open');
     shell.closest('.sel')?.classList.add('is-open');

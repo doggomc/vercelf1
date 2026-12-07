@@ -684,6 +684,11 @@ main { flex: 1 0 auto; }
 }
 /* A list taller than the room on the screen scrolls, and says so. */
 .sc-season .select-menu { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.26) transparent; }
+/* A list with little room is drawn tighter before it is made to scroll. */
+.sc-season .select-menu.is-compact { gap: 1px; }
+.sc-season .select-menu.is-compact .select-option { min-height: 31px; padding-block: 4px; }
+/* ...and in two columns when one column still does not fit. */
+.sc-season .select-menu.is-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 232px; translate: var(--menu-shift, 0) 0; }
 .sc-season .select-menu[hidden] { display: none; }
 .sc-season .select-menu.above { top: auto; bottom: calc(100% + 8px); }
 .sc-season .select-menu.is-closing { opacity: 0; transform: translateY(-6px) scale(.985); }
