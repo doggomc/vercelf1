@@ -16,6 +16,9 @@ import { withRetry } from '../services/retry';
 import { loadSeason, seasonStats, teammateBattle, teammateOf, type Season, type SeasonRow } from './driver-season';
 
 initShell();
+/* The season switcher as the branded dropdown: a chunk of its own, fetched at once. The native
+   list it replaces is kept out of sight until it is in place. */
+import('../ui/season-select');
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const setText = (id: string, value: string) => { const node = $(id); if (node) node.textContent = value; };

@@ -68,8 +68,12 @@ if (wrap && select) {
   select.addEventListener('change', () => choose(Number(select.value)));
   /* Fetch the code while the visitor is still reaching for the list (a keyboard or a change of
      mind fetches it on the first change instead). */
-  select.addEventListener('pointerenter', () => { loadSeasons().catch(() => { /* the change handler reports it */ }); }, { once: true });
+  wrap.addEventListener('pointerenter', () => { loadSeasons().catch(() => { /* the change handler reports it */ }); }, { once: true });
   wrap.hidden = false;
+  /* The branded dropdown is a chunk of its own, fetched at once: it is the switcher itself that
+     it replaces, so the native list is not on show while it arrives. If it never does, the
+     stylesheet brings the native list back. */
+  import('../ui/season-select');
 
   /* A link to a past season opens on it; anything else opens on the season the site shows. */
   const asked = Number(new URLSearchParams(location.search).get('season'));

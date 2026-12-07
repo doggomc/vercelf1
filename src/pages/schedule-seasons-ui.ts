@@ -11,6 +11,7 @@ import {
 } from '../services/weekend';
 import { displayRoundName, formatScheduleClock, formatSessionLong, formatWeekendRange } from './schedule-format';
 import { FIRST_SEASON, loadSeason, seasonOptions, type SeasonView } from './schedule-seasons';
+import '../ui/season-select';
 
 const $ = (id: string) => document.getElementById(id);
 /** Write text only when it changes: the box is repainted every second. */

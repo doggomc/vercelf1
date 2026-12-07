@@ -1261,6 +1261,19 @@ select option:disabled {
   bottom: calc(100% + 8px);
 }
 
+/* The menu leaves the way it came: it fades where it stands, then is taken out of the page. */
+.select-menu.is-closing {
+  opacity: 0;
+  transform: translateY(-6px) scale(.985);
+  transition: opacity .14s ease,transform .14s ease;
+  animation: none;
+  pointer-events: none;
+}
+
+.select-menu.above.is-closing {
+  transform: translateY(6px) scale(.985);
+}
+
 @keyframes selectMenuIn {
 from {
     opacity: 0;
