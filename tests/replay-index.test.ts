@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   dateFromSlug, numericDateFromSlug, dateFromText, metaFromSlug, slugsFromSitemap, isProviderCaption, normalizeProvider,
   sessionFromCaption, playersFromPage, itemsFromPlayers, pageDate, F1_SESSION_KEYS,
+  okruTitle, sharedVideoOwner, resolveSharedVideos, readSharedOwners,
 } from '../scripts/fetch-replays.mjs';
+import archive from '../src/data/replays-browser.json';
 import { F1_EXTRA_SESSIONS } from '../src/lib/replays-feed';
 
 const WEEKEND_SESSIONS = ['fp1', 'fp2', 'fp3', 'sprint-qualifying', 'sprint', 'qualifying', 'race'];
@@ -161,6 +163,56 @@ describe('replay index script', () => {
   <a href="//ok.ru/videoembed/5">One</a><a href="//ok.ru/videoembed/6">Two</a>
   <p><strong>Part 1</strong></p><p><strong>Part 2</strong></p><iframe src="//ok.ru/videoembed/7"></iframe></div>`;
     expect(playersFromPage(two).map((player: any) => player.part)).toEqual(['', '', 'Part 2']);
+  });
+
+  it('keeps a video two pages carry on the page its own title names', async () => {
+    expect(okruTitle('<title>Смотрите видео &quot;2018 Italian Grand Prix - F1 Race&quot; в ОК. Плеер Видео</title>')).toBe('2018 Italian Grand Prix - F1 Race');
+    expect(okruTitle('<title>Смотрите видео «NASCAR Cook Out Southern 500 05.09.2021» в ОК. Плеер Видео</title>')).toBe('NASCAR Cook Out Southern 500 05.09.2021');
+    const italy = { id: '1', slug: '2018-f1-italian-grand-prix-full-race-replay', event: 'Italian Grand Prix', season: 2018 };
+    const singapore = { id: '1', slug: '2018-f1-singapore-grand-prix-full-race-replay', event: 'Singapore Grand Prix', season: 2018 };
+    expect(sharedVideoOwner([italy, singapore], '2018 Italian Grand Prix - F1 Race')).toEqual({ slug: italy.slug, why: 'its title names that page' });
+    // The same race in two seasons: the year in the title decides, and nothing is guessed without one.
+    const cookOut2020 = { id: '2', slug: 'a', event: 'Cook Out Southern 500', season: 2020 };
+    const cookOut2021 = { id: '2', slug: 'b', event: 'Cook Out Southern 500', season: 2021 };
+    expect(sharedVideoOwner([cookOut2020, cookOut2021], 'NASCAR Cook Out Southern 500')).toBeNull();
+    expect(sharedVideoOwner([cookOut2020, cookOut2021], 'NASCAR Cook Out Southern 500 05.09.2021')).toEqual({ slug: 'b', why: 'its title names that page' });
+    // A video ok.ru gives no title to is the page that was checked by hand, and none at all when there is none.
+    expect(sharedVideoOwner([italy, singapore], '.')).toBeNull();
+    expect(sharedVideoOwner([italy, singapore], '.', { 1: singapore.slug })).toEqual({ slug: singapore.slug, why: 'checked by hand' });
+    const items = [
+      { slug: italy.slug, event: italy.event, season: 2018, players: [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/1' }] },
+      { slug: singapore.slug, event: singapore.event, season: 2018, players: [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/1' }, { provider: 'OK.ru', url: 'https://ok.ru/videoembed/9' }] },
+      { slug: 'c', event: 'Belgian Grand Prix', season: 2020, players: [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/3' }] },
+    ];
+    const asked: string[] = [];
+    const resolved = await resolveSharedVideos(items, { titleOf: async (id: string) => { asked.push(id); return '<title>Смотрите видео «2018 Italian Grand Prix» в ОК. Плеер Видео</title>'; } });
+    expect(asked).toEqual(['1']);
+    expect(resolved.dropped).toBe(1);
+    expect(resolved.items.map((item: any) => [item.slug, item.players.map((p: any) => p.url)])).toEqual([
+      [italy.slug, ['https://ok.ru/videoembed/1']], [singapore.slug, ['https://ok.ru/videoembed/9']], ['c', ['https://ok.ru/videoembed/3']],
+    ]);
+    // A page left without a player stays in the index, so it is looked at again on the next run.
+    const lost = await resolveSharedVideos([
+      { slug: 'x', event: 'X', season: 2021, players: [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/5' }] },
+      { slug: 'y', event: 'Y', season: 2021, players: [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/5' }] },
+    ], { titleOf: async () => '<title>Смотрите видео «.» в ОК.</title>' });
+    expect(lost.dropped).toBe(2);
+    expect(lost.items.map((item: any) => item.players)).toEqual([[], []]);
+  });
+
+  it('ships no ok.ru video on two pages', () => {
+    const pages = new Map<string, Set<string>>();
+    for (const item of archive.items as any[]) for (const player of item.players) {
+      const id = (player.url.match(/ok\.ru\/videoembed\/(\d+)/) || [])[1];
+      if (!id) continue;
+      if (!pages.has(id)) pages.set(id, new Set());
+      pages.get(id)!.add(item.slug);
+    }
+    expect([...pages.entries()].filter(([, slugs]) => slugs.size > 1)).toEqual([]);
+    // The pages checked by hand are named in the file the script reads, and hold their video.
+    const owners = readSharedOwners();
+    expect(Object.keys(owners).length).toBeGreaterThan(0);
+    for (const [id, slug] of Object.entries(owners)) expect(archive.items.some((item: any) => item.slug === slug && item.players.some((p: any) => p.url.includes(id)))).toBe(true);
   });
 
   it('keeps the session a Formula 1 slug names, whatever its captions say', () => {

@@ -23,6 +23,7 @@
  *   npm run replays -- --health [--prune]   # check the ok.ru players for dead embeds
  *   REPLAYS_MAX_PAGES=2000 npm run replays   # raise the cap on pages fetched per run (default 160)
  *   npm run replays -- --slug <slug> [--slug <slug> …]   # re-fetch named pages, whatever their age
+ *   npm run replays -- --resolve-shared   # keep every ok.ru video two pages carry on the page it belongs to
  *
  * The index is a snapshot: a session published after the last run is looked up in the browser by
  * src/lib/okru-detect.ts, which reads the same pages through a public reader. Run this script
@@ -543,6 +544,85 @@ async function okEmbedAlive(url) {
   return true;
 }
 
+/* One ok.ru video belongs to one page. A page that carries a video another page already has plays
+   the wrong race — fullraces pasted the 2018 Italian Grand Prix onto its 2018 Singapore page — so
+   the index keeps a shared video on the page it is really of: the one the video's own title names.
+   A video whose uploader gave it no title is decided by hand, in scripts/okru-shared-owners.json.
+   A shared video that can be decided neither way is dropped from every page, because a wrong race
+   is worse than none. */
+const SHARED_OWNERS = resolve(here, 'okru-shared-owners.json');
+/* Words every page of a series carries, which tell two of its pages apart only by their absence:
+   what counts is whether the words that are left of an event name are the ones the title uses. */
+const TITLE_STOP_WORDS = new Set(['grand', 'prix', 'race', 'replay', 'full', 'series', 'cup', 'championship', 'world', 'racing', 'rally', 'the', 'and', 'for', 'of', 'gp', 'f1', 'f2', 'f3', 'nascar', 'indycar', 'motogp', 'wrc', 'wsbk', 'dtm', 'formula']);
+
+/** The title ok.ru gives a video, without the Russian words it wraps it in. */
+export function okruTitle(html) {
+  const raw = decodeEntities((String(html || '').match(/<title>([^<]*)<\/title>/) || [])[1] || '').trim();
+  // The wrapper is written with guillemets or with straight quotes, depending on the response.
+  return (raw.match(/«([^»]*)»/) || raw.match(/"([^"]*)"/) || [])[1]?.trim() || raw;
+}
+
+/** The page a video several pages carry belongs to, by the words of its title. `claims` is one
+ *  `{ id, slug, event, season }` per page that carries it; `owners` maps an id to the slug that
+ *  was checked by hand. Null when the title names none of the pages and no check says which it is. */
+export function sharedVideoOwner(claims, title, owners = {}) {
+  const words = new Set(String(title || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const scored = claims.map((claim) => {
+    const event = String(claim.event || '').toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 3 && !TITLE_STOP_WORDS.has(word));
+    const named = new Set(event.filter((word) => words.has(word))).size;
+    const year = Number.isInteger(claim.season) && words.has(String(claim.season)) ? 1 : 0;
+    return { slug: claim.slug, score: named + year };
+  });
+  const best = Math.max(0, ...scored.map((entry) => entry.score));
+  const winners = scored.filter((entry) => entry.score === best);
+  if (best > 0 && winners.length === 1) return { slug: winners[0].slug, why: 'its title names that page' };
+  const checked = claims.filter((claim) => owners[claim.id] === claim.slug);
+  return checked.length === 1 ? { slug: checked[0].slug, why: 'checked by hand' } : null;
+}
+
+/** The pages checked by hand for the videos ok.ru gives no title to: `{ id: slug }`. */
+export function readSharedOwners() {
+  if (!existsSync(SHARED_OWNERS)) return {};
+  return Object.fromEntries(Object.entries(JSON.parse(readFileSync(SHARED_OWNERS, 'utf8'))).map(([id, entry]) => [id, typeof entry === 'string' ? entry : entry.slug]));
+}
+
+/** Keeps every ok.ru video on one page: the items with the copies of a shared video removed from
+ *  the pages it does not belong to, and how many copies were removed. */
+export async function resolveSharedVideos(items, { titleOf = (id) => get(`https://ok.ru/videoembed/${id}?nochat=1`), owners = {}, log = () => {} } = {}) {
+  const idOf = (player) => (String(player?.url || '').match(/ok\.ru\/videoembed\/(\d+)/) || [])[1];
+  const claims = new Map();
+  for (const item of items) {
+    for (const player of item.players || []) {
+      const id = idOf(player);
+      if (!id) continue;
+      if (!claims.has(id)) claims.set(id, new Map());
+      const pages = claims.get(id);
+      if (!pages.has(item.slug)) pages.set(item.slug, { id, slug: item.slug, event: item.event, season: item.season });
+    }
+  }
+  const owner = new Map();
+  for (const [id, pages] of claims) {
+    if (pages.size < 2) continue;
+    const list = [...pages.values()];
+    let title = '';
+    try { title = okruTitle(await titleOf(id)); } catch { /* ok.ru having a bad day is no reason to fail the run */ }
+    const found = sharedVideoOwner(list, title, owners);
+    owner.set(id, found);
+    const shown = title || 'untitled';
+    log(found
+      ? `shared video ${id} ("${shown}") stays on ${found.slug}: ${found.why}`
+      : `shared video ${id} ("${shown}") is carried by ${list.map((claim) => claim.slug).join(', ')} and belongs to none of them that can be told — dropped; name its page in scripts/okru-shared-owners.json`);
+  }
+  if (!owner.size) return { items, dropped: 0 };
+  let dropped = 0;
+  const kept = items.map((item) => {
+    const players = (item.players || []).filter((player) => { const id = idOf(player); return !id || !owner.has(id) || owner.get(id)?.slug === item.slug; });
+    dropped += (item.players || []).length - players.length;
+    return players.length === (item.players || []).length ? item : { ...item, players };
+  });
+  return { items: kept, dropped };
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const args = new Set(argv);
@@ -604,6 +684,18 @@ async function main() {
     return;
   }
 
+  if (args.has('--resolve-shared')) {
+    const { items, dropped } = await resolveSharedVideos(existing.items || [], { owners: readSharedOwners(), log: console.log });
+    existing.generatedAt = new Date().toISOString();
+    existing.items = items;
+    existing.count = items.length;
+    existing.withPlayers = items.filter((item) => item.players.length).length;
+    writeFileSync(OUT, JSON.stringify(existing) + '\n');
+    writeBrowserIndex(items);
+    console.log(`shared videos resolved: ${dropped} copy/copies removed; ${existing.count} sessions, ${existing.withPlayers} with players`);
+    return;
+  }
+
   console.log('fetching sitemap…');
   const xml = await get(SITEMAP);
   const slugs = [...new Set([...slugsFromSitemap(xml), ...named])];
@@ -662,7 +754,9 @@ async function main() {
   }
 
   // A page that never said which season it belongs to is left out, and looked at again next run.
-  const items = posts.flatMap((post) => post.items || itemsFromPlayers(post.base, [], post.fetchedAt)).filter((item) => Number.isInteger(item.season));
+  const crawled = posts.flatMap((post) => post.items || itemsFromPlayers(post.base, [], post.fetchedAt)).filter((item) => Number.isInteger(item.season));
+  /* A video two pages carry is kept on the page it is really of. */
+  const items = (await resolveSharedVideos(crawled, { owners: readSharedOwners(), log: console.log })).items;
   const seasons = [...new Set(items.map((item) => item.season).filter(Boolean))].sort((a, b) => b - a);
   const series = [...new Set(items.map((item) => item.series).filter(Boolean))].sort();
   items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || a.slug.localeCompare(b.slug) || a.session.localeCompare(b.session));
