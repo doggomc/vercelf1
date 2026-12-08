@@ -9,7 +9,8 @@ import { circuitCoords } from '../data/circuit-coords';
 import { constructorColor } from '../data/past-teams';
 import { driverProfileHref } from '../data/profiles';
 import { VECTOR_FLAGS } from '../data/vector-flags';
-import { loadStandings } from './driver-core';
+import { loadStandings } from './driver-standings';
+
 import { displayRoundName, grandPrixSlug, esc, formatWeekendRange, grandPrixHref, roundFlagCode, winnerTeamName } from './schedule-format';
 import { FIRST_SEASON, loadSeason } from './schedule-seasons';
 

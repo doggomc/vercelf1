@@ -2,7 +2,7 @@
    optional and load after the first paint, so the page itself carries neither a second calendar
    nor the code that draws one, and a visitor who never leaves the season on show pays for neither.
 
-   A past season's cards are drawn by schedule-past.ts, which loads the first time one is chosen. */
+   Another season's cards are drawn by schedule-past.ts, which loads the first time one is chosen. */
 import { SITE_SEASON } from '../config';
 import type { RaceEvent } from '../data/schedule';
 import { loadTesting } from '../data/schedules';
@@ -60,10 +60,35 @@ export function initSeasons(show: (on: boolean) => void): void {
     if (actions) actions.hidden = next !== null;
   }
 
-  /** The box above the list, whenever the page is not painting it: a past season's span, or the
-   *  season on show waiting for the next season's test days. */
+  /** The box above the list, whenever the page is not painting it: a past season's span, the next
+   *  session of a season that has not started, or the season on show waiting for the next
+   *  season's test days. */
   function paintBox(): void {
     const card = $('scNextCard');
+    if (view && view.season > SITE_SEASON) {
+      /* A season that has not started: its first session, counted down as the season on show
+         counts down to its next one. */
+      const now = Date.now();
+      const live = findLiveSession(now, view.events), next = findNextSession(now, view.events);
+      card?.classList.remove('is-summary');
+      if (live) {
+        put('scNextLabel', 'Live now');
+        put('scNextTitle', live.session.name);
+        put('scNextClock', 'Live');
+        put('scNextWhen', `${displayRoundName(live.event)} · Started ${formatTime(live.session.ts)}`);
+      } else if (next) {
+        put('scNextLabel', 'Next session');
+        put('scNextTitle', next.session.name);
+        put('scNextClock', formatScheduleClock(next.session.ts, now));
+        put('scNextWhen', `${displayRoundName(next.event).replace(' Grand Prix', ' GP')} · ${formatSessionLong(next.session.ts)}`);
+      } else {
+        put('scNextLabel', `${view.season} season`);
+        put('scNextTitle', 'Season complete');
+        put('scNextClock', `${view.events.length}/${view.events.length}`);
+        put('scNextWhen', 'Every Grand Prix of the season has finished.');
+      }
+      return;
+    }
     if (view) {
       /* A season that is over: how much of it was run, in place of the label and the clock. */
       const lastEvent = view.events[view.events.length - 1];
@@ -139,13 +164,17 @@ export function initSeasons(show: (on: boolean) => void): void {
     }
   }
 
-  for (const season of seasonOptions()) select.add(new Option(String(season), String(season)));
+  /* The season after the one on show, the season on show, and every season back to the first. */
+  for (const season of seasonOptions(SITE_SEASON + 1)) select.add(new Option(String(season), String(season)));
+  /* The newest season is the first option, and a select opens on its first option: the calendar
+     on show is the season on show. */
+  select.value = String(SITE_SEASON);
   select.addEventListener('change', () => { void choose(Number(select.value)); });
   wrap.hidden = false;
 
-  /* A link to a past season opens on it; anything else opens on the season the site shows. */
+  /* A link to another season opens on it; anything else opens on the season the site shows. */
   const wanted = Number(new URLSearchParams(location.search).get('season'));
-  if (Number.isInteger(wanted) && wanted >= FIRST_SEASON && wanted < SITE_SEASON) {
+  if (Number.isInteger(wanted) && wanted >= FIRST_SEASON && wanted <= SITE_SEASON + 1 && wanted !== SITE_SEASON) {
     select.value = String(wanted);
     void choose(wanted);
   }

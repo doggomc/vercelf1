@@ -13,7 +13,8 @@ import { pastDriverHref } from '../data/past-driver-seasons';
 import { nationalityFlag } from '../data/past-driver-flags';
 import { constructorColor } from '../data/past-teams';
 import type { TeamPage } from '../data/past-team-seasons';
-import { esc, loadStandings } from './driver-core';
+import { loadStandings } from './driver-standings';
+import { esc } from './driver-core';
 import { loadTeamSeason } from './team-season';
 import {
   $, driverCardHtml, hex, lineupLine, loadConstructorStandings, miniRowsHtml, paintIdentity, paintSeasonData,

@@ -1,11 +1,16 @@
-/* Past seasons for /schedule. The page opens on the season the site shows; any season from 2015
-   is fetched from Jolpica the first time it is chosen — one request per season — and kept for the
-   rest of the visit, so the page never ships a calendar it is not showing.
+/* The other seasons of /schedule. The page opens on the season the site shows; any season from
+   2015 is fetched from Jolpica the first time it is chosen — one request per season — and kept
+   for the rest of the visit, so the page never ships a calendar it is not showing.
+   The season after the one on show is asked for in the same way: the feed has no calendar for it
+   until it publishes one, and until then the calendar the site already holds for that season is
+   shown instead.
    This file is the data: the UI that puts a season on the page is schedule-seasons-ui.ts. */
 import { JOLPI } from '../config';
 import { withTimes, type RaceEvent, type RawEvent } from '../data/schedule';
+import { loadSchedules, scheduleFor } from '../data/schedules';
 import { slugify } from '../data/slugs';
 import type { PastSessionStarts } from '../data/past-session-times';
+import { roundFlagCode } from './schedule-format';
 
 /* The list of seasons is shared with the Drivers page's own switcher. */
 export { FIRST_SEASON, seasonOptions } from '../data/seasons';
@@ -119,15 +124,31 @@ const fetchSeason = (url: string): Promise<ApiSeason> =>
 
 const loaded = new Map<number, SeasonView>();
 
+/** The rounds of a season from the calendar file the site holds for it, or null when it holds
+ *  none: the season the feed has not published yet, with its host flags. */
+async function ownCalendar(season: number): Promise<SeasonView | null> {
+  await loadSchedules([season]);
+  const events = scheduleFor(season);
+  return events.length ? { season, events, flags: events.map((event) => roundFlagCode(event.round, season)) } : null;
+}
+
 /** One request per season: it is fetched the first time it is chosen, then kept for the visit.
- *  A failed request is not kept, so the visitor can try again. */
+ *  A season the feed has no calendar for falls back to the site's own file for it; a season it
+ *  has neither for fails, and is not kept, so the visitor can try again. */
 export async function loadSeason(season: number, fetchJson: (url: string) => Promise<ApiSeason> = fetchSeason): Promise<SeasonView> {
   const cached = loaded.get(season);
   if (cached) return cached;
-  const data = await fetchJson(`${JOLPI}/${season}.json?limit=100`);
-  const exact = TIMED_SEASONS.has(season) ? (await import('../data/past-session-times')).PAST_SESSION_TIMES[season] : undefined;
-  const view = seasonView(season, data, exact);
-  if (view.events.length === 0) throw new Error(`No calendar for ${season}`);
+  let view: SeasonView;
+  try {
+    const data = await fetchJson(`${JOLPI}/${season}.json?limit=100`);
+    const exact = TIMED_SEASONS.has(season) ? (await import('../data/past-session-times')).PAST_SESSION_TIMES[season] : undefined;
+    view = seasonView(season, data, exact);
+    if (view.events.length === 0) throw new Error(`No calendar for ${season}`);
+  } catch (error) {
+    const own = await ownCalendar(season);
+    if (!own) throw error;
+    view = own;
+  }
   loaded.set(season, view);
   return view;
 }

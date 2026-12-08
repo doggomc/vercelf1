@@ -3,7 +3,7 @@ import { initShell } from '../ui/shell';
 import '../viewer-counter';
 import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { FIRST_SEASON } from '../data/seasons';
-import { loadStandings, driverSlug } from './driver-core';
+import { driverSlug } from './driver-core';
 import { card, teamColor } from './drivers-card';
 
 initShell();
@@ -18,10 +18,11 @@ const note = document.getElementById('drSeasonNote');
 let wanted = SITE_SEASON;
 let shown = SITE_SEASON;
 
-/** The season on show: its own colours, its own words, and a profile for every driver. The season
+/** The season on show: its own colours, its own words, and a profile for every driver. Its
+ *  standings are baked in (src/data/season-2026.ts), so the grid needs no request; the season
  *  switcher calls this again when the visitor comes back to it. */
 function showCurrent(): Promise<void> {
-  return loadStandings().then(({ rows, round }) => {
+  return import('../data/season-2026').then(({ SEASON_2026: { drivers: rows, round } }) => {
     if (wanted !== SITE_SEASON) return;
     if (grid) {
       grid.innerHTML = rows.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');
@@ -64,7 +65,11 @@ function choose(season: number): void {
 
 const wrap = document.getElementById('drSeasonWrap');
 if (wrap && select) {
-  for (let season = SITE_SEASON; season >= FIRST_SEASON; season--) select.add(new Option(String(season), String(season)));
+  /* The season after the one on show, the season on show, and every season back to the first. */
+  for (let season = SITE_SEASON + 1; season >= FIRST_SEASON; season--) select.add(new Option(String(season), String(season)));
+  /* The newest season is the first option, and a select opens on its first option: the grid on
+     show is the season on show. */
+  select.value = String(SITE_SEASON);
   select.addEventListener('change', () => choose(Number(select.value)));
   /* Fetch the code while the visitor is still reaching for the list (a keyboard or a change of
      mind fetches it on the first change instead). */
@@ -75,9 +80,9 @@ if (wrap && select) {
      stylesheet brings the native list back. */
   import('../ui/season-select');
 
-  /* A link to a past season opens on it; anything else opens on the season the site shows. */
+  /* A link to another season opens on it; anything else opens on the season the site shows. */
   const asked = Number(new URLSearchParams(location.search).get('season'));
-  if (asked >= FIRST_SEASON && asked < SITE_SEASON) {
+  if (asked >= FIRST_SEASON && asked <= SITE_SEASON + 1 && asked !== SITE_SEASON) {
     select.value = String(asked);
     choose(asked);
   }

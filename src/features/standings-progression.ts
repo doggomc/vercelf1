@@ -1,5 +1,8 @@
-/* Cumulative points from Jolpica's classified race and sprint results. No backend proxy. */
+/* Cumulative points from the classified race and sprint results of a season. No backend proxy.
+   The season on show is drawn from the results baked into the site; any other season is read from
+   Jolpica, standings first. */
 import { JOLPI, SITE_SEASON } from '../config';
+import type { BakedResult } from '../data/season-2026-results';
 import { fetchStandings } from '../services/standings-data';
 const TEAM_HEX: Record<string, string> = { 'McLaren':'#FF8000', 'Ferrari':'#DC0000', 'Red Bull':'#1E41FF', 'Mercedes':'#00D2BE', 'Williams':'#005AFF', 'Aston Martin':'#006F62', 'Alpine F1 Team':'#FF0080', 'Alpine':'#FF0080', 'Haas F1 Team':'#B6BABD', 'Haas':'#B6BABD', 'Audi':'#E62213', 'Sauber':'#00E701', 'RB F1 Team':'#6692FF', 'Racing Bulls':'#6692FF', 'Cadillac F1 Team':'#B4A07A', 'Cadillac':'#B4A07A' };
 const teamName = (name: string) => ({'Red Bull':'Red Bull Racing','RB F1 Team':'Racing Bulls','Alpine F1 Team':'Alpine','Haas F1 Team':'Haas','Cadillac F1 Team':'Cadillac'} as Record<string,string>)[name] || name;
@@ -49,11 +52,11 @@ async function getJson(url: string): Promise<any> {
   if (!response.ok) throw Error(`Standings data HTTP ${response.status}`);
   return response.json();
 }
-async function results(kind: 'results' | 'sprint'): Promise<Race[]> {
+async function results(kind: 'results' | 'sprint', season: number): Promise<Race[]> {
   const pages: Race[] = [];
   let offset = 0, total = 0;
   do {
-    const data = await getJson(`${JOLPI}/${SITE_SEASON}/${kind}.json?limit=100&offset=${offset}`);
+    const data = await getJson(`${JOLPI}/${season}/${kind}.json?limit=100&offset=${offset}`);
     const mr = data?.MRData;
     const chunk = mr?.RaceTable?.Races;
     total = Number(mr?.total);
@@ -65,22 +68,51 @@ async function results(kind: 'results' | 'sprint'): Promise<Race[]> {
   return pages;
 }
 
-const CACHE_KEY = `freef1_progression_${SITE_SEASON}`;
+/** Baked result rows, [round, driverId, constructorId, points], laid out as the feed's races. */
+function toRaces(rows: BakedResult[], key: 'Results' | 'SprintResults'): Race[] {
+  const races = new Map<number, Race>();
+  for (const [round, driverId, constructorId, points] of rows) {
+    let race = races.get(round);
+    if (!race) races.set(round, race = { round: String(round) });
+    (race[key] ??= []).push({ points: String(points), Driver: { driverId }, Constructor: { constructorId } });
+  }
+  return [...races.values()];
+}
+
 const CACHE_MS = 15 * 60_000;
-export async function loadProgression(): Promise<Progression> {
-  const [driverData, constructorData] = await Promise.all((['driverstandings','constructorstandings'] as const).map(fetchStandings));
-  const dl = driverData?.MRData?.StandingsTable?.StandingsLists?.[0];
-  const cl = constructorData?.MRData?.StandingsTable?.StandingsLists?.[0];
-  const drivers: Standing[] = dl?.DriverStandings, constructors: Standing[] = cl?.ConstructorStandings;
-  const round = Number(dl?.round);
-  if (!Array.isArray(drivers) || !drivers.length || !Array.isArray(constructors) || !constructors.length || !Number.isInteger(round) || round <= 0 || round !== Number(cl?.round)) throw Error('Standings are not yet available');
+export async function loadProgression(season: number = SITE_SEASON): Promise<Progression> {
+  let drivers: Standing[];
+  let constructors: Standing[];
+  let round: number;
+  let races: Race[];
+  let sprints: Race[];
+  if (season === SITE_SEASON) {
+    /* The season on show: its standings and every result are in the site, so the charts cost no
+       request at all. */
+    const [{ SEASON_2026 }, { SEASON_2026_RESULTS }] = await Promise.all([
+      import('../data/season-2026'), import('../data/season-2026-results'),
+    ]);
+    drivers = SEASON_2026.drivers;
+    constructors = SEASON_2026.constructors;
+    round = SEASON_2026.round;
+    races = toRaces(SEASON_2026_RESULTS.results, 'Results');
+    sprints = toRaces(SEASON_2026_RESULTS.sprints, 'SprintResults');
+  } else {
+    const [driverData, constructorData] = await Promise.all((['driverstandings','constructorstandings'] as const).map(endpoint => fetchStandings(endpoint, season)));
+    const dl = driverData?.MRData?.StandingsTable?.StandingsLists?.[0];
+    const cl = constructorData?.MRData?.StandingsTable?.StandingsLists?.[0];
+    drivers = dl?.DriverStandings, constructors = cl?.ConstructorStandings;
+    round = Number(dl?.round);
+    if (!Array.isArray(drivers) || !drivers.length || !Array.isArray(constructors) || !constructors.length || !Number.isInteger(round) || round <= 0 || round !== Number(cl?.round)) throw Error('Standings are not yet available');
+    [races, sprints] = await Promise.all([results('results', season), results('sprint', season)]);
+  }
   const signature = JSON.stringify([round, drivers.slice(0,6).map(r => [r.Driver?.driverId,r.points,r.Constructors?.[0]?.name]), constructors.slice(0,6).map(r => [r.Constructor?.constructorId,r.points])]);
+  const cacheKey = `freef1_progression_${season}`;
   try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     if (cached?.signature === signature && cached.savedAt <= Date.now() && Date.now() - cached.savedAt < CACHE_MS && cached.data?.rounds?.length) return cached.data;
   } catch { /* fetch fresh data */ }
-  const [races, sprints] = await Promise.all([results('results'), results('sprint')]);
   const data = calculateProgression(drivers, constructors, races, sprints, round);
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ signature, savedAt: Date.now(), data })); } catch { /* storage may be unavailable */ }
+  try { localStorage.setItem(cacheKey, JSON.stringify({ signature, savedAt: Date.now(), data })); } catch { /* storage may be unavailable */ }
   return data;
 }

@@ -51,9 +51,14 @@ for (const page of pages) {
 export const findTeamPage = (slug: string, season: number): TeamPage | null =>
   bySlugSeason.get(`${slug}/${season}`) ?? null;
 
-/** The page of the team the feed names with this id in a season, or null. */
+/** The page of the team the feed names with this id in a season, or null.
+ *  A season the feed had not reached when the index was written carries no ids of its own, so the
+ *  team is found through the entry it has on the grid today: the same team, one season on. */
 export const findTeamPageByConstructor = (constructorId: string, season: number): TeamPage | null =>
-  byConstructor.get(`${constructorId}/${season}`) ?? null;
+  byConstructor.get(`${constructorId}/${season}`)
+  ?? (season > SITE_SEASON
+    ? byLineage.get(byConstructor.get(`${constructorId}/${SITE_SEASON}`)?.lineage ?? '')?.find((page) => page.season === season) ?? null
+    : null);
 
 /** Every page of one team across its names, newest season first. */
 export const teamLineagePages = (lineage: string): TeamPage[] =>

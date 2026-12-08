@@ -60,8 +60,8 @@
   <div class="wrap page-head rise">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Standings</span></nav>
     <span class="eyebrow" id="standingsEyebrow"><span class="swatch" aria-hidden="true"></span>2026 season</span>
-    <h1 class="page-title">F1 standings 2026</h1>
-    <p class="page-lede">The 2026 Drivers’ and Constructors’ Championship tables, ordered by the current positions and updated automatically after every session.</p>
+    <h1 class="page-title" id="stTitle">F1 standings 2026</h1>
+    <p class="page-lede" id="stLede">The 2026 Drivers’ and Constructors’ Championship tables, ordered by the current positions and updated automatically after every session.</p>
   </div>
 
   <div class="wrap">
@@ -92,7 +92,16 @@
         <button class="tab active" type="button" role="tab" aria-selected="true" data-type="drivers">Drivers</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-type="constructors">Constructors</button>
       </div>
-      <p class="st-updated" id="standingsUpdated">Loading the championship…</p>
+      <div class="st-toolbar-end">
+        <p class="st-updated" id="standingsUpdated">Loading the championship…</p>
+        <!-- The season switcher is filled in by src/pages/standings.ts; another season's tables are drawn by
+             src/pages/standings-seasons.ts, which is fetched when the switcher is first touched. -->
+        <div class="sc-season is-pending" id="stSeasonWrap" hidden>
+          <span class="sc-season-note" id="stSeasonNote" role="status"></span>
+          <label for="stSeason">Season</label>
+          <select id="stSeason"></select>
+        </div>
+      </div>
     </div>
 
     <section class="card st-card" id="standingsPanel" role="tabpanel" aria-live="polite" aria-busy="true" aria-label="Championship table">

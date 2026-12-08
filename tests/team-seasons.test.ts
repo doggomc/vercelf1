@@ -378,7 +378,11 @@ describe('the teams list of another season', () => {
     expect(Number(/const FIRST_SEASON = (\d+)/.exec(list)?.[1])).toBe(FIRST_SEASON);
     expect(list).toContain("document.getElementById('tmSeasonWrap')");
     expect(list).toContain('for (let season = SITE_SEASON + 1; season >= FIRST_SEASON; season--)');
-    expect(seasons).toContain('if (season > SITE_SEASON) return seasonCards(season, null, null);');
+    /* The season after the one on show is live: it asks the feed like any other, and keeps the
+       index's entry list while the feed has no standings for it. */
+    expect(seasons).toContain('loadConstructorStandings(season).catch(() => null)');
+    expect(seasons).toContain('loadStandings(season).then(({ rows }) => rows).catch(() => null)');
+    expect(seasons).toContain('?? page.drivers ?? []');
     expect(template).toContain('id="tmSeasonWrap"');
     expect(template).toContain('id="teamsTitle"');
     expect(dropdown).toContain("'tmSeason'");

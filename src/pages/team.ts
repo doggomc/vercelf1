@@ -9,7 +9,8 @@ import { TEAM_CAR, TEAM_HEX, TEAM_LOGO } from '../data/teams';
 import { TEAM_PROFILES, findTeamByConstructorId, findTeamBySlug, type TeamProfileFacts } from '../data/team-facts';
 import { SITE_SEASON } from '../config';
 import { FIRST_SEASON } from '../data/seasons';
-import { driverSlug, loadStandings, teamName, teamSlug, type StandingRow } from './driver-core';
+import { loadStandings } from './driver-standings';
+import { driverSlug, teamName, teamSlug, type StandingRow } from './driver-core';
 import { loadTeamSeason } from './team-season';
 import {
   $, driverCardHtml, lineupLine, loadConstructorStandings, miniRowsHtml, paintIdentity, paintSeasonData,

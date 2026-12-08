@@ -1,7 +1,7 @@
 import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
-import { JOLPI, SITE_SEASON } from '../config';
+import { SITE_SEASON } from '../config';
 import { flagHtml } from '../data/flags';
 import { schedule } from '../data/schedule';
 import {
@@ -56,20 +56,6 @@ type WinnerInfo = {
   team: string;
   teamHref: string;
   color: string;
-};
-
-type RawWinners = {
-  MRData?: {
-    RaceTable?: {
-      Races?: Array<{
-        round?: string;
-        Results?: Array<{
-          Driver?: { driverId: string; givenName: string; familyName: string };
-          Constructor?: { name: string; constructorId: string };
-        }>;
-      }>;
-    };
-  };
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -329,30 +315,22 @@ render();
 /* The season switcher is optional: it loads after the first paint, so the page never carries it. */
 void import('./schedule-seasons-ui').then(m => m.initSeasons(showSeason));
 
-/* Fetch completed Grand Prix winners in one request so finished cards show the
-   team bar, winner surname and amber trophy without blocking initial paint. */
-fetch(`${JOLPI}/${SITE_SEASON}/results/1.json?limit=30`, { headers: { accept: 'application/json' } })
-  .then((res) => (res.ok ? res.json() as Promise<RawWinners> : Promise.reject(new Error(`HTTP ${res.status}`))))
-  .then((data) => {
-    const races = data?.MRData?.RaceTable?.Races ?? [];
-    for (const race of races) {
-      const round = Number(race.round);
-      const top = race.Results?.[0];
-      const driver = top?.Driver;
-      if (!Number.isFinite(round) || !driver) continue;
-      const rawTeam = top?.Constructor?.name ?? '';
-      winners.set(round, {
-        familyName: driver.familyName,
-        fullName: `${driver.givenName} ${driver.familyName}`,
-        driverHref: winnerDriverHref(driver.givenName, driver.familyName),
-        team: winnerTeamName(rawTeam),
-        teamHref: winnerTeamHref(rawTeam),
-        color: winnerTeamColor(rawTeam),
-      });
-    }
-    if (winners.size > 0) render();
-  })
-  .catch(() => { /* Static schedule remains complete if Jolpica is unreachable. */ });
+/* The season's winners are baked in (src/data/season-2026.ts), so the finished cards show the team
+   bar, winner surname and amber trophy as soon as that chunk has loaded: no request, and nothing
+   of it in the way of the first paint. */
+import('../data/season-2026').then(({ SEASON_2026 }) => {
+  for (const { round, Driver: driver, Constructor: team } of SEASON_2026.winners) {
+    winners.set(round, {
+      familyName: driver.familyName,
+      fullName: `${driver.givenName} ${driver.familyName}`,
+      driverHref: winnerDriverHref(driver.givenName, driver.familyName),
+      team: winnerTeamName(team.name),
+      teamHref: winnerTeamHref(team.name),
+      color: winnerTeamColor(team.name),
+    });
+  }
+  if (winners.size > 0) render();
+}).catch(() => { /* The calendar is complete without the winners. */ });
 
 /* Tick the hero countdown once per second while visible; re-render if a session
    crosses from upcoming to live or from live to done. */

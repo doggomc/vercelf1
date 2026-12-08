@@ -1,12 +1,14 @@
-/* A past season's cards on /schedule: the page's own card layout, with the circuit's thumbnail,
+/* Another season's cards on /schedule: the page's own card layout, with the circuit's thumbnail,
    the link to the weekend's own page and the winner on the chip. It loads only when a visitor
-   picks a past season, so the season on show carries none of it.
+   picks another season, so the season on show carries none of it.
 
    The winners of 2015-2025 are recorded in src/data/past-winners.ts, so a past season still
-   costs one request (its calendar). A season that is not recorded there — the one the site has
-   just left, until that file is regenerated — asks Jolpica for its winners, as the season on
-   show does, and the chips are filled in when the answer arrives. */
-import { JOLPI } from '../config';
+   costs one request (its calendar). A season that is not recorded there asks Jolpica for its
+   winners, as the season on show does, and the chips are filled in when the answer arrives.
+
+   A season that has not started is drawn as one still to come: its weekends have no page of
+   their own until the season is on show, and its chips name no winner. */
+import { JOLPI, SITE_SEASON } from '../config';
 import { CIRCUIT_ART } from '../data/circuit-art';
 import { flagHtml } from '../data/flags';
 import { PAST_WINNERS, type PastWinner } from '../data/past-winners';
@@ -15,7 +17,7 @@ import { teamProfileHref } from '../data/profiles';
 import type { RaceEvent } from '../data/schedule';
 import { formatDay, formatTime } from '../services/weekend';
 import {
-  displayRoundName, esc, formatWeekendRange, grandPrixHref, TROPHY_SVG, winnerTeamName,
+  circuitImageHref, displayRoundName, esc, formatWeekendRange, grandPrixHref, TROPHY_SVG, winnerTeamName,
 } from './schedule-format';
 import type { SeasonView } from './schedule-seasons';
 
@@ -49,27 +51,36 @@ const sessionTime = (session: RaceEvent['sessions'][number]): string =>
     ? `${esc(formatDay(session.ts))} · <b>${esc(formatTime(session.ts))}</b>`
     : `${utcDay.format(session.ts)} · <b>time not listed</b>`;
 
-const badge = (winner: Winner | null): string => winner
+const badge = (winner: Winner | null, future = false): string => winner
   ? `<span class="sc-winner"><span class="team-bar sc-wbar" style="--team:${esc(winner.color)}"></span><span class="sc-wname">${esc(winner.familyName)}</span>${TROPHY_SVG}</span>`
-  : '<span class="sc-kind">Completed</span>';
+  : `<span class="sc-kind">${future ? 'Grand Prix' : 'Completed'}</span>`;
 
 const named = (name: string, href: string | null): string => (href ? `<a href="${esc(href)}">${esc(name)}</a>` : `<b>${esc(name)}</b>`);
 const winnerLine = (winner: Winner | null): string => winner
   ? `<p class="sc-drawer-winner">Race winner: ${named(winner.fullName, winner.driverHref)} · ${named(winner.team, winner.teamHref)}</p>`
   : '';
 
-function card(event: RaceEvent, flag: string, winner: Winner | null): string {
+function card(event: RaceEvent, flag: string, winner: Winner | null, future: boolean): string {
   const last = event.sessions[event.sessions.length - 1];
-  const dates = esc(formatWeekendRange(event.sessions[0].ts, last.ts, 'UTC'));
+  /* A season that is over is read in UTC, as a record; one still to come in the viewer's own
+     zone, as the season on show is. */
+  const dates = esc(formatWeekendRange(event.sessions[0].ts, last.ts, future ? undefined : 'UTC'));
   const title = displayRoundName(event);
-  const art = CIRCUIT_ART[event.circuitId ?? ''];
+  /* The season's own thumbnail where the site holds a calendar for it, the circuit's where it
+     does not. */
+  const art = future ? circuitImageHref(event) : CIRCUIT_ART[event.circuitId ?? ''];
   const rows = event.sessions.map(session => `<li class="sc-sess-row">
       <span class="sc-sess-name">${esc(session.name)}</span>
       <span class="sc-sess-time">${sessionTime(session)}</span>
     </li>`).join('');
+  /* A weekend page is written once its season is the one on show, so a season still to come has
+     no page to open. */
+  const open = future
+    ? '<div class="sc-row is-static">'
+    : `<a class="sc-row" href="${grandPrixHref(event)}" aria-label="View ${esc(title)} weekend page">`;
   return `<li class="sc-item" id="round-${event.round}">
-      <article class="card card-hover sc-card is-done" data-round="${event.round}">
-        <a class="sc-row" href="${grandPrixHref(event)}" aria-label="View ${esc(title)} weekend page">
+      <article class="card card-hover sc-card${future ? '' : ' is-done'}" data-round="${event.round}">
+        ${open}
           <div class="sc-rnd">
             <span class="sc-rnd-label">ROUND</span>
             <span class="sc-rnd-num num">${event.round}</span>
@@ -84,15 +95,15 @@ function card(event: RaceEvent, flag: string, winner: Winner | null): string {
             <p class="sc-venue"><span class="sc-mobile-rnd">Round ${event.round} · </span>${esc(event.circuit)} · ${esc(event.locality)}</p>
             <div class="sc-mobile-meta">
               <span class="sc-dates">${dates}</span>
-              <span data-winner="${event.round}">${badge(winner)}</span>
+              <span data-winner="${event.round}">${badge(winner, future)}</span>
             </div>
           </div>
           <div class="sc-aside">
             <p class="sc-dates">${dates}</p>
-            <div class="sc-status" data-winner="${event.round}">${badge(winner)}</div>
+            <div class="sc-status" data-winner="${event.round}">${badge(winner, future)}</div>
           </div>
-          <span class="sc-chev" aria-hidden="true">↗</span>
-        </a>
+          ${future ? '' : '<span class="sc-chev" aria-hidden="true">↗</span>'}
+        ${future ? '</div>' : '</a>'}
         <button type="button" class="sc-quick-toggle" data-past-toggle="${event.round}" aria-expanded="false" aria-controls="sc-drawer-${event.round}">Show session times</button>
         <div class="sc-drawer" id="sc-drawer-${event.round}" inert aria-hidden="true">
           <div class="sc-drawer-clip"><div class="sc-drawer-inner">
@@ -143,9 +154,10 @@ function fetchWinners(season: number, driverHref: (name: string) => string | nul
 
 /** Fill in the chips and drawer lines of the season on the page, once its winners are known. */
 function paintWinners(view: SeasonView, winners: Winner[]): void {
+  const future = view.season > SITE_SEASON;
   for (const event of view.events) {
     const winner = winners[event.round - 1] ?? null;
-    for (const node of document.querySelectorAll(`#roundList [data-winner="${event.round}"]`)) node.innerHTML = badge(winner);
+    for (const node of document.querySelectorAll(`#roundList [data-winner="${event.round}"]`)) node.innerHTML = badge(winner, future);
     for (const node of document.querySelectorAll(`#roundList [data-winner-line="${event.round}"]`)) node.innerHTML = winnerLine(winner);
   }
 }
@@ -173,8 +185,9 @@ export async function renderPast(view: SeasonView): Promise<void> {
   const { pastDriverHref } = await import('../data/past-driver-seasons').catch(() => ({ pastDriverHref: () => null }));
   const driverHref = (name: string) => pastDriverHref(name, view.season);
   const recorded = PAST_WINNERS[view.season];
+  const future = view.season > SITE_SEASON;
   list.innerHTML = view.events
-    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1], driverHref) : null))
+    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1], driverHref) : null, future))
     .join('');
   shown = view;
   if (!recorded) {

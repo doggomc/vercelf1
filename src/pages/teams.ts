@@ -4,7 +4,7 @@ import '../viewer-counter';
 import { TEAM_ALIAS, TEAM_CAR, TEAM_HEX, TEAM_LOGO, teams } from '../data/teams';
 import { headshot } from '../data/driver-portraits';
 import { slugify } from '../data/slugs';
-import { JOLPI, SITE_SEASON } from '../config';
+import { SITE_SEASON } from '../config';
 import { teamCards, type TeamCard } from './teams-card';
 
 initShell();
@@ -89,27 +89,15 @@ function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | nul
   list.removeAttribute('aria-busy');
 }
 
-/** The season on show: the grid's own roster for names, colours, cars and logos, and the feed for
- *  what moves. The season switcher calls this again when the visitor comes back to it. */
+/** The season on show: the grid's own roster for names, colours, cars and logos, and the season's
+ *  standings for what moves. Those are baked in (src/data/season-2026.ts), so the list needs no
+ *  request. The season switcher calls this again when the visitor comes back to it. */
 async function showCurrent(): Promise<void> {
-  const get = async (path: string) => {
-    const response = await fetch(`${JOLPI}/${SITE_SEASON}/${path}`, { headers: { accept: 'application/json' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json();
-  };
   try {
-    const [constructors, drivers] = await Promise.all([
-      get('constructorstandings/?limit=20'),
-      get('driverstandings/?limit=40'),
-    ]);
-    const constructorRows = constructors?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings;
-    const driverRows = drivers?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings;
-    paint(
-      Array.isArray(constructorRows) ? constructorRows as ApiConstructor[] : null,
-      Array.isArray(driverRows) ? driverRows as ApiDriver[] : null,
-    );
+    const { SEASON_2026 } = await import('../data/season-2026');
+    paint(SEASON_2026.constructors, SEASON_2026.drivers);
   } catch {
-    /* Offline fallback: render the local 11-constructor roster with logos and cars. */
+    /* Without the standings the list is the local 11-constructor roster with logos and cars. */
     paint(null, null);
   }
 }

@@ -24,6 +24,16 @@ const set = (id: string, text: string) => { const node = $(id); if (node) node.t
 const body = $('standingsBody');
 const panel = $('standingsPanel');
 const updated = $('standingsUpdated');
+const eyebrow = $('standingsEyebrow');
+const leaders = document.querySelector<HTMLElement>('.st-leaders');
+const EMPTY_ROW = '<tr><td colspan="6" class="t-empty">Standings are unavailable right now. The table returns as soon as the season API answers.</td></tr>';
+
+/* The season on show: the one the site shows, or the one after it when a link asks for it. The
+   season on show is baked into the site; the one after it is read from the API. The switcher
+   (standings-seasons.ts) changes this and loads the table again. */
+const asked = Number(new URLSearchParams(location.search).get('season'));
+const state = { season: asked === SITE_SEASON + 1 ? asked : SITE_SEASON, rounds: SEASON_ROUNDS, token: 0 };
+if (state.season !== SITE_SEASON && leaders) leaders.hidden = true;
 
 /* Constructor slug for the CDN (car and logo art live under it). */
 const TEAM_SLUG: Record<string, string> = {
@@ -96,37 +106,60 @@ function constructorRow(row: ConstructorRow, leaderPoints: number): string {
   });
 }
 
-const cache = new Map<Table, { html: string; leader: unknown }>();
+type Cached = { html: string; rows: Array<DriverRow | ConstructorRow>; round: string };
+const cache = new Map<string, Cached>();
+const keyOf = (forSeason: number, type: Table) => `${forSeason}/${type}`;
 
-async function fetchTable(type: Table): Promise<{ rows: Array<DriverRow | ConstructorRow>; round: string }> {
+async function fetchTable(type: Table, forSeason: number): Promise<{ rows: Array<DriverRow | ConstructorRow>; round: string }> {
+  if (forSeason === SITE_SEASON) {
+    /* The season on show is baked in: its final standings are in the site, so its tables open
+       without a request. */
+    const { SEASON_2026 } = await import('../data/season-2026');
+    return { rows: type === 'drivers' ? SEASON_2026.drivers : SEASON_2026.constructors, round: String(SEASON_2026.round) };
+  }
   const endpoint = type === 'drivers' ? 'driverstandings' : 'constructorstandings';
-  const data = await fetchStandings(endpoint);
+  const data = await fetchStandings(endpoint, forSeason);
   const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
   const rows = type === 'drivers' ? list?.DriverStandings : list?.ConstructorStandings;
   if (!Array.isArray(rows) || !rows.length) throw new Error('Empty standings');
   return { rows, round: String(list?.round ?? '') };
 }
 
-/** The two leader cards at the top of the page. */
-async function paintLeaders(drivers: DriverRow[], constructors: ConstructorRow[] | null): Promise<void> {
-  const leader = drivers[0];
-  if (leader) {
-    const teamApi = leader.Constructors?.[0]?.name ?? '';
-    const team = teamName(teamApi);
-    const color = TEAM_HEX[teamApi] ?? '#7e8188';
-    const name = `${leader.Driver.givenName} ${leader.Driver.familyName}`.replace(/\s+/g, ' ').trim();
-    const card = $('leaderDriver');
-    if (card) {
-      card.style.setProperty('--team', color);
-      card.setAttribute('href', `/drivers/${driverSlug(leader.Driver)}/`);
-      card.setAttribute('aria-label', `${name}, ${team}, ${leader.points} points, championship leader`);
-    }
-    const photo = $('leaderDriverPhoto') as HTMLImageElement | null;
-    if (photo) { photo.src = portrait(leader.Driver.driverId, 320); photo.alt = name; }
-    set('leaderDriverName', name);
-    set('leaderDriverTeam', team);
-    set('leaderDriverPoints', leader.points);
+/** The line above the table: which round the standings are after, and how fresh they are. */
+function paintHead(forSeason: number, round: string): void {
+  if (state.season !== forSeason) return;
+  const total = state.rounds ? ` of ${state.rounds}` : '';
+  if (eyebrow && round) eyebrow.innerHTML = `<span class="swatch" aria-hidden="true"></span>After round ${esc(round)}${total}`;
+  if (updated) updated.textContent = round === String(state.rounds) ? 'Final standings' : `Updated ${new Date().toISOString().slice(11, 16)} UTC`;
+}
+
+const notStarted = (error: unknown, forSeason: number) => forSeason > SITE_SEASON && error instanceof Error && error.message === 'Empty standings';
+const emptyRow = (forSeason: number, error: unknown) => notStarted(error, forSeason)
+  ? `<tr><td colspan="6" class="t-empty">The ${forSeason} season has not started yet. The tables appear as soon as the first race is classified.</td></tr>`
+  : EMPTY_ROW;
+
+/** The two leader cards at the top of the page, from the tables the page already holds for a
+ *  season. */
+async function paintLeaders(forSeason: number): Promise<void> {
+  const drivers = cache.get(keyOf(forSeason, 'drivers'))?.rows as DriverRow[] | undefined;
+  const constructors = (cache.get(keyOf(forSeason, 'constructors'))?.rows as ConstructorRow[] | undefined) ?? null;
+  const leader = drivers?.[0];
+  if (!leader) return;
+  const teamApi = leader.Constructors?.[0]?.name ?? '';
+  const team = teamName(teamApi);
+  const color = TEAM_HEX[teamApi] ?? '#7e8188';
+  const name = `${leader.Driver.givenName} ${leader.Driver.familyName}`.replace(/\s+/g, ' ').trim();
+  const card = $('leaderDriver');
+  if (card) {
+    card.style.setProperty('--team', color);
+    card.setAttribute('href', `/drivers/${driverSlug(leader.Driver)}/`);
+    card.setAttribute('aria-label', `${name}, ${team}, ${leader.points} points, championship leader`);
   }
+  const photo = $('leaderDriverPhoto') as HTMLImageElement | null;
+  if (photo) { photo.src = portrait(leader.Driver.driverId, 320); photo.alt = name; }
+  set('leaderDriverName', name);
+  set('leaderDriverTeam', team);
+  set('leaderDriverPoints', leader.points);
 
   if (constructors?.[0]) {
     const top = constructors[0];
@@ -145,10 +178,10 @@ async function paintLeaders(drivers: DriverRow[], constructors: ConstructorRow[]
     set('leaderTeamName', team);
     set('leaderTeamPoints', top.points);
   }
+  if (leaders) leaders.hidden = false;
 }
 
 let activeType: Table = 'drivers';
-let switchToken = 0;
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tableWrap = panel?.querySelector<HTMLElement>('.table-wrap') ?? null;
 
@@ -166,60 +199,63 @@ function updateColumnHeaders(type: Table): void {
   if (teamHead) teamHead.textContent = type === 'drivers' ? 'Team' : '';
 }
 
-async function resolveTableHtml(type: Table, force = false): Promise<string> {
-  const cached = !force ? cache.get(type) : undefined;
+async function resolveTableHtml(type: Table, forSeason: number, force = false): Promise<string> {
+  const key = keyOf(forSeason, type);
+  const cached = !force ? cache.get(key) : undefined;
   if (cached) return cached.html;
 
-  const { rows, round } = await fetchTable(type);
+  const { rows, round } = await fetchTable(type, forSeason);
   const html = renderRows(type, rows);
-  cache.set(type, { html, leader: rows[0] });
+  cache.set(key, { html, rows, round });
+  paintHead(forSeason, round);
+  if (state.season !== forSeason) return html;
 
-  if (updated) {
-    const when = new Date().toISOString().slice(11, 16);
-    updated.textContent = `Updated ${when} UTC`;
+  /* The leader cards name both champions, so a table brings the other one along with it. */
+  const other: Table = type === 'drivers' ? 'constructors' : 'drivers';
+  if (!cache.has(keyOf(forSeason, other))) {
+    const rows = await fetchTable(other, forSeason).then((data) => data.rows).catch(() => null);
+    if (rows?.length) cache.set(keyOf(forSeason, other), { html: renderRows(other, rows), rows, round });
   }
-  const eyebrow = $('standingsEyebrow');
-  if (eyebrow && round) eyebrow.innerHTML = `<span class="swatch" aria-hidden="true"></span>After round ${esc(round)} of ${SEASON_ROUNDS}`;
-
-  if (type === 'drivers') {
-    const constructors = await fetchTable('constructors').then((data) => data.rows as ConstructorRow[]).catch(() => null);
-    if (constructors?.length) {
-      cache.set('constructors', { html: renderRows('constructors', constructors), leader: constructors[0] });
-    }
-    await paintLeaders(rows as DriverRow[], constructors);
-  }
+  if (state.season === forSeason) await paintLeaders(forSeason);
   return html;
 }
 
 async function load(type: Table, force = false): Promise<void> {
   if (!body || !panel) return;
-  const cached = !force ? cache.get(type) : undefined;
+  const forSeason = state.season;
+  const cached = !force ? cache.get(keyOf(forSeason, type)) : undefined;
   if (cached) {
     body.innerHTML = cached.html;
     panel.removeAttribute('aria-busy');
-    void resolveTableHtml(type, true).then((fresh) => {
-      if (activeType === type && body) body.innerHTML = fresh;
+    paintHead(forSeason, cached.round);
+    await paintLeaders(forSeason);
+    /* A season read from the API is refreshed in the background; the baked one cannot change. */
+    if (forSeason === SITE_SEASON) return;
+    void resolveTableHtml(type, forSeason, true).then((fresh) => {
+      if (activeType === type && state.season === forSeason && body) body.innerHTML = fresh;
     }).catch(() => {});
     return;
   }
   panel.setAttribute('aria-busy', 'true');
   try {
-    const html = await resolveTableHtml(type, force);
-    if (activeType === type && body) body.innerHTML = html;
-  } catch {
-    if (activeType === type && body) {
-      body.innerHTML = '<tr><td colspan="6" class="t-empty">Standings are unavailable right now. The table returns as soon as the season API answers.</td></tr>';
+    const html = await resolveTableHtml(type, forSeason, force);
+    if (activeType === type && state.season === forSeason && body) body.innerHTML = html;
+  } catch (error) {
+    if (activeType === type && state.season === forSeason && body) {
+      body.innerHTML = emptyRow(forSeason, error);
+      if (updated) updated.textContent = 'No standings yet';
     }
   } finally {
-    panel.removeAttribute('aria-busy');
+    if (state.season === forSeason) panel.removeAttribute('aria-busy');
   }
 }
 
 async function switchStandingsTab(type: Table): Promise<void> {
   if (!body || !panel || type === activeType) return;
   const dir = type === 'constructors' ? 1 : -1;
+  const forSeason = state.season;
   activeType = type;
-  const token = ++switchToken;
+  const token = ++state.token;
 
   if (reduceMotion || !tableWrap) {
     updateColumnHeaders(type);
@@ -232,13 +268,17 @@ async function switchStandingsTab(type: Table): Promise<void> {
   tableWrap.classList.add('is-leaving');
 
   const waitExit = new Promise<void>((resolve) => window.setTimeout(resolve, 120));
-  const nextHtmlPromise = resolveTableHtml(type).catch(() =>
-    cache.get(type)?.html
-      ?? '<tr><td colspan="6" class="t-empty">Standings are unavailable right now. The table returns as soon as the season API answers.</td></tr>',
+  const nextHtmlPromise = resolveTableHtml(type, forSeason).catch((error) =>
+    cache.get(keyOf(forSeason, type))?.html ?? emptyRow(forSeason, error),
   );
 
   const [, html] = await Promise.all([waitExit, nextHtmlPromise]);
-  if (token !== switchToken) return;
+  if (token !== state.token) {
+    /* A newer switch, or a change of season, has taken over: the table it paints must not be
+       left turned away. */
+    tableWrap.classList.remove('is-leaving');
+    return;
+  }
 
   updateColumnHeaders(type);
   body.innerHTML = html;
@@ -261,6 +301,10 @@ document.querySelectorAll<HTMLButtonElement>('.tab[data-type]').forEach((button)
     void switchStandingsTab(type);
   });
 });
+
+/* The season switcher is optional: it loads after the first paint, so the page never carries it.
+   It reads and changes the state above and loads the table again. */
+void import('./standings-seasons').then(m => m.initSeasons(state, load, () => activeType));
 
 // Wait for the table to establish its height before observing the charts.
 void load('drivers').finally(() => {
