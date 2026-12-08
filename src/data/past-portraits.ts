@@ -299,6 +299,11 @@ const redesignPortrait = (season: number, code: string, width: 320 | 440 | 600):
 const redesignFace = (season: number, code: string): string =>
   `https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,b_rgb:303136,w_128,h_128/q_auto/content/dam/fom-website/2018-redesign-assets/drivers/${season}/${code}.png`;
 
+/* The face of a cut-out from a named season's folder, as a small square for a chip: the same crop
+   of the face that the headshot of the season on show uses, taken from that season's own file. */
+export const seasonFace = (season: number, file: string): string =>
+  `https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:${season}:fallback:driver:${season}fallbackdriverright.webp/v1740000001/common/f1/${season}/${file}/${season}${file.replace('/', '')}right.webp`;
+
 export type PastPortrait = {
   /** The picture itself: a standing figure from the season's own folder, or a square one. */
   src: string;
@@ -328,3 +333,17 @@ export const pastPortraitOf = (driverId: string | null, season: number, width: 3
 /** The address of that cut-out, or '' when there is none. */
 export const pastPortrait = (driverId: string | null, season: number, width: 320 | 440 | 600 = 600): string =>
   pastPortraitOf(driverId, season, width)?.src ?? '';
+
+/** The face of a driver in a past season, as a small square for a chip: the face the portrait
+ *  rules already name where they name one, and the CDN's own crop of the face from that season's
+ *  cut-out where they do not. '' when no portrait is recorded for him in that season. */
+export const pastFaceOf = (driverId: string | null, season: number): string => {
+  if (!driverId) return '';
+  const key = String(season);
+  const file = PAST_PORTRAIT[key]?.[driverId];
+  if (file) return seasonFace(season, file);
+  const code = REDESIGN_PORTRAIT[key]?.[driverId];
+  if (code) return redesignFace(season, code);
+  const own = STUDIO_PORTRAIT[key]?.[driverId];
+  return own ? `/assets/past-portraits/${season}/${own}-head.webp` : '';
+};

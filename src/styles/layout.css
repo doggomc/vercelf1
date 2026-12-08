@@ -1686,6 +1686,8 @@ a.st-who:hover .st-name { text-decoration: underline; text-underline-offset: 2px
   background: rgba(206, 206, 217, .07); display: grid; place-items: center;
 }
 .tm-logo { width: 28px; height: 28px; object-fit: contain; }
+/* An older season's logo is the archive's tile, which carries its own background and fills the box. */
+.tm-logo.is-tile { width: 38px; height: 38px; border-radius: 6px; }
 .tm-name {
   font-size: 18px; line-height: 24px; font-weight: 700; color: var(--white);
   letter-spacing: -.01em;
@@ -1701,6 +1703,8 @@ a.st-who:hover .st-name { text-decoration: underline; text-underline-offset: 2px
   transition: transform .5s var(--ease);
 }
 .tm-card:hover .tm-car { transform: translateX(4px); }
+/* A past season's car is a photograph rather than a cut-out: it keeps its own shape and size. */
+.tm-car.is-photo { aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
 .tm-drivers { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 .tm-chip {
   display: inline-flex; align-items: center; gap: 6px;

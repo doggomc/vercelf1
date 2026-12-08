@@ -47,7 +47,7 @@ describe('season labels in the static pages', () => {
     /* The season switcher reads these; they are part of the page the flip rewrites. */
     expect(driversPage).toContain('<span id="drSeasonLabel">2027 season</span>');
     expect(driversPage).toContain('<select id="drSeason"></select>');
-    expect(seasonizeHtml('teams.html', page('teams.html'), rules)).toContain('<h1 class="page-title">F1 teams 2027</h1>');
+    expect(seasonizeHtml('teams.html', page('teams.html'), rules)).toContain('<h1 class="page-title" id="teamsTitle">F1 teams 2027</h1>');
     expect(seasonizeHtml('standings.html', page('standings.html'), rules)).toContain('<h1 class="page-title">F1 standings 2027</h1>');
     expect(seasonizeHtml('cockpit.html', page('cockpit.html'), rules)).toContain('the 2027 grid and championship standings');
   });

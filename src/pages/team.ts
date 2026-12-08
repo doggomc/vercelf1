@@ -60,10 +60,16 @@ function notFound(index: TeamIndex | null, slug: string, year: number): void {
     grid.removeAttribute('aria-busy');
     grid.innerHTML = '';
   }
+  /* The way back is the teams list of the season that was asked for, where the list has one: the
+     oldest season for an address older than the site, and the season on show for anything else. */
+  const gridYear = year > 0 && year < FIRST_SEASON
+    ? FIRST_SEASON
+    : year >= FIRST_SEASON && year <= SITE_SEASON + 1 ? year : SITE_SEASON;
+  const gridHref = gridYear === SITE_SEASON ? '/teams' : `/teams?season=${gridYear}`;
   const body = $('tpResultsBody');
   if (body) {
     body.removeAttribute('aria-busy');
-    body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="/teams">${SITE_SEASON} teams</a>.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="${gridHref}">${gridYear} teams</a>.</td></tr>`;
   }
   /* A team the site does have pages for keeps its switcher, so the way back is one choice away. */
   const lineage = index?.teamLineageOfSlug(slug);

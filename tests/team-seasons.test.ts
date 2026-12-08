@@ -11,6 +11,8 @@ import { teamCarOf, teamLogoOf } from '../src/data/team-art';
 import { TEAM_PROFILES } from '../src/data/team-facts';
 import { loadTeamSeason } from '../src/pages/team-season';
 import { driverCardHtml, miniRowsHtml, type CardDriver } from '../src/pages/team-view';
+import { seasonCards } from '../src/pages/teams-seasons';
+import { teamSeasonCar, teamSeasonColor, teamSeasonLogo } from '../src/data/team-look';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const index = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-team-seasons.json'), 'utf8')) as {
@@ -239,5 +241,127 @@ describe('the markup a constructor page shares across its seasons', () => {
     expect(rows).toContain('<tr class="is-current">');
     expect(rows).toContain('aria-current="page"');
     expect(rows).toContain('<img class="st-logo" src="/logo.webp"');
+  });
+});
+
+describe('the teams list of another season', () => {
+  const standings = (rows: Array<[string, string, string]>) => rows.map(([id, position, points]) => ({ position, points, Constructor: { constructorId: id } }));
+  const drivers = (rows: Array<[string, string, string, string[]]>) => rows.map(([id, givenName, familyName, teams]) => ({
+    Driver: { driverId: id, givenName, familyName }, Constructors: teams.map((constructorId) => ({ constructorId })),
+  }));
+
+  it('shows a finished season in the order of its final standings, with that season\'s names and pictures', () => {
+    const cards = seasonCards(2015, standings([['mercedes', '1', '703'], ['ferrari', '2', '428'], ['sauber', '8', '36']]), drivers([
+      ['hamilton', 'Lewis', 'Hamilton', ['mercedes']], ['rosberg', 'Nico', 'Rosberg', ['mercedes']],
+      ['vettel', 'Sebastian', 'Vettel', ['ferrari']], ['raikkonen', 'Kimi', 'Räikkönen', ['ferrari']],
+      ['nasr', 'Felipe', 'Nasr', ['sauber']], ['ericsson', 'Marcus', 'Ericsson', ['sauber']],
+    ]));
+    /* Three teams were placed by the standings; the rest of the season's grid follows in the index's order. */
+    expect(cards).toHaveLength(10);
+    expect(cards.slice(0, 3).map((card) => [card.name, card.href, card.position, card.meta])).toEqual([
+      ['Mercedes', '/teams/mercedes/2015/', '1', 'P1 · 703 pts'],
+      ['Ferrari', '/teams/ferrari/2015/', '2', 'P2 · 428 pts'],
+      ['Sauber', '/teams/sauber/2015/', '8', 'P8 · 36 pts'],
+    ]);
+    expect(cards.slice(3).every((card) => card.position === '' && card.meta === '2015 constructor')).toBe(true);
+    /* No logo before 2019, and the photograph of that season's car. */
+    expect(cards.every((card) => card.logo === '' && !card.tile)).toBe(true);
+    expect(cards[0].car).toEqual({ src: '/assets/past-cars/2015/mercedes.webp', alt: 'Mercedes 2015 car', width: 480, height: 270, photo: true });
+    expect(cards[0].drivers).toEqual([
+      { name: 'Lewis Hamilton', face: '/assets/past-portraits/2015/hamilton-head.webp' },
+      { name: 'Nico Rosberg', face: '/assets/past-portraits/2015/rosberg-head.webp' },
+    ]);
+    expect(cards[2].color).toBe('#00E701');
+  });
+
+  it('places a driver who changed teams at each of them, in championship order', () => {
+    const cards = seasonCards(2019, standings([['red_bull', '2', '417'], ['toro_rosso', '6', '85']]), drivers([
+      ['max_verstappen', 'Max', 'Verstappen', ['red_bull']],
+      ['gasly', 'Pierre', 'Gasly', ['red_bull', 'toro_rosso']],
+      ['albon', 'Alexander', 'Albon', ['toro_rosso', 'red_bull']],
+      ['kvyat', 'Daniil', 'Kvyat', ['toro_rosso']],
+    ]));
+    const names = (slug: string) => cards.find((card) => card.href === `/teams/${slug}/2019/`)?.drivers.map((driver) => driver.name);
+    expect(names('red-bull-racing')).toEqual(['Max Verstappen', 'Pierre Gasly']);
+    expect(names('toro-rosso')).toEqual(['Pierre Gasly', 'Alexander Albon']);
+    /* The archive's tile, and the colour the team raced in that season. */
+    const alfa = cards.find((card) => card.href === '/teams/alfa-romeo/2019/');
+    expect(alfa?.logo).toBe('/assets/past-logos/2019/alfa-romeo.webp');
+    expect(alfa?.tile).toBe(true);
+    expect(alfa?.color).toBe('#B1202A');
+    /* The face the 2018-redesign folder holds for that season. */
+    expect(cards.find((card) => card.href === '/teams/red-bull-racing/2019/')?.drivers[0].face)
+      .toBe('https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,b_rgb:303136,w_128,h_128/q_auto/content/dam/fom-website/2018-redesign-assets/drivers/2019/MaxVer01.png');
+  });
+
+  it('crops the face from a season whose portraits are cut-outs, and leaves out a driver it has none for', () => {
+    const cards = seasonCards(2025, standings([['mclaren', '1', '833'], ['williams', '5', '137']]), drivers([
+      ['norris', 'Lando', 'Norris', ['mclaren']], ['piastri', 'Oscar', 'Piastri', ['mclaren']],
+      ['albon', 'Alexander', 'Albon', ['williams']], ['sargeant', 'Logan', 'Sargeant', ['williams']],
+    ]));
+    const face = (slug: string, at: number) => cards.find((card) => card.href === `/teams/${slug}/2025/`)?.drivers[at]?.face;
+    expect(face('mclaren', 0)).toBe('https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:2025:fallback:driver:2025fallbackdriverright.webp/v1740000001/common/f1/2025/mclaren/lannor01/2025mclarenlannor01right.webp');
+    /* The standings place a driver the portrait maps do not know: his chip has a name and no face. */
+    expect(cards.find((card) => card.href === '/teams/williams/2025/')?.drivers[1]).toEqual({ name: 'Logan Sargeant', face: '' });
+  });
+
+  it('shows the season after the one on show from the index alone, and asks for no standings', () => {
+    const cards = seasonCards(2027, null, null);
+    expect(cards).toHaveLength(11);
+    expect(cards.every((card) => /^\/teams\/[a-z0-9-]+\/2027\/$/.test(card.href) && findTeamPage(card.href.split('/')[2], 2027))).toBe(true);
+    expect(cards.every((card) => card.position === '' && card.meta === '2027 constructor' && card.drivers.length === 2)).toBe(true);
+    expect(cards.every((card) => card.logo.includes('/common/f1/2027/') && !card.tile && card.car?.src.includes('/common/f1/2027/') && !card.car.photo)).toBe(true);
+    expect(cards.map((card) => card.name)).toContain('Audi');
+    /* A driver the grid's portrait map holds is shown from the season's own folder. */
+    expect(cards.find((card) => card.name === 'Audi')?.drivers).toEqual([
+      { name: 'Gabriel Bortoleto', face: 'https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:2027:fallback:driver:2027fallbackdriverright.webp/v1740000001/common/f1/2027/audi/gabbor01/2027audigabbor01right.webp' },
+      { name: 'Nico Hülkenberg', face: 'https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:2027:fallback:driver:2027fallbackdriverright.webp/v1740000001/common/f1/2027/audi/nichul01/2027audinichul01right.webp' },
+    ]);
+  });
+
+  it('refuses a season the index has no constructors for', () => {
+    expect(() => seasonCards(2014, null, null)).toThrow(/2014/);
+  });
+
+  it('draws a season\'s logo, car and colour the way the team page of that season does', () => {
+    const sauber = findTeamPage('sauber', 2015)!;
+    const alfa = findTeamPage('alfa-romeo', 2019)!;
+    const kick = findTeamPage('kick-sauber', 2024)!;
+    const audi = findTeamPage('audi', 2027)!;
+    expect(teamSeasonLogo(sauber, 160)).toBe('');
+    expect(teamSeasonLogo(alfa, 160)).toBe('/assets/past-logos/2019/alfa-romeo.webp');
+    expect(teamSeasonLogo(kick, 160)).toContain('/common/f1/2024/kicksauber/2024kicksauberlogowhite.webp');
+    expect(teamSeasonCar(sauber, 480)).toEqual({ src: '/assets/past-cars/2015/sauber.webp', srcset: '', width: 480, height: 270, photo: true });
+    expect(teamSeasonCar(kick, 960)).toEqual({
+      src: expect.stringContaining('/common/f1/2024/kicksauber/2024kicksaubercarright.webp'),
+      srcset: expect.stringContaining('480w'), width: 960, height: 211, photo: false,
+    });
+    expect(teamSeasonCar(audi, 480)?.height).toBe(106);
+    /* A name the maps do not hold wears the colour of the team it has become. */
+    expect(teamSeasonColor(findTeamPage('lotus-f1', 2015)!)).toBe('#C9A227');
+    expect(teamSeasonColor(findTeamPage('renault', 2020)!)).toBe('#FFD500');
+    expect(teamSeasonColor(findTeamPage('alpine', 2021)!)).toBe('#FF0080');
+    expect(teamSeasonColor(findTeamPage('manor-marussia', 2015)!)).toBe('#D4001A');
+  });
+
+  it('is wired to the list, which fetches it only when the switcher is used', () => {
+    const list = readFileSync(resolve(ROOT, 'src/pages/teams.ts'), 'utf8');
+    const seasons = readFileSync(resolve(ROOT, 'src/pages/teams-seasons.ts'), 'utf8');
+    const template = readFileSync(resolve(ROOT, 'teams.html'), 'utf8');
+    const dropdown = readFileSync(resolve(ROOT, 'src/ui/season-select.ts'), 'utf8');
+    const gates = readFileSync(resolve(ROOT, 'scripts/check-build.mjs'), 'utf8');
+    const page = readFileSync(resolve(ROOT, 'src/pages/team.ts'), 'utf8');
+    expect(list).toContain("import('./teams-seasons')");
+    /* The page writes the first season out rather than import it: the two must not drift apart. */
+    expect(Number(/const FIRST_SEASON = (\d+)/.exec(list)?.[1])).toBe(FIRST_SEASON);
+    expect(list).toContain("document.getElementById('tmSeasonWrap')");
+    expect(list).toContain('for (let season = SITE_SEASON + 1; season >= FIRST_SEASON; season--)');
+    expect(seasons).toContain('if (season > SITE_SEASON) return seasonCards(season, null, null);');
+    expect(template).toContain('id="tmSeasonWrap"');
+    expect(template).toContain('id="teamsTitle"');
+    expect(dropdown).toContain("'tmSeason'");
+    expect(gates).toContain("'src/pages/teams-seasons.ts'");
+    /* A page that is not found leads back to the list of the season that was asked for. */
+    expect(page).toContain('/teams?season=${gridYear}');
   });
 });

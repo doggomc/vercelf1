@@ -5,15 +5,13 @@ import { displayName } from '../data/driver-facts';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT, portrait } from '../data/driver-portraits';
 import { PORTRAIT_ALIAS, portraitOfSeason } from '../data/portraits';
-import { teamCarOf, teamLogoOf } from '../data/team-art';
-import { findTeamBySlug } from '../data/team-facts';
+import { teamSeasonCar, teamSeasonColor, teamSeasonLogo } from '../data/team-look';
 import { SITE_SEASON } from '../config';
-import { pastCar, pastDriverPhoto } from '../data/past-photos';
+import { pastDriverPhoto } from '../data/past-photos';
 import { pastPortraitOf } from '../data/past-portraits';
 import { pastDriverHref } from '../data/past-driver-seasons';
 import { nationalityFlag } from '../data/past-driver-flags';
 import { constructorColor } from '../data/past-teams';
-import { PAST_TEAM_LOGO } from '../data/past-team-logos';
 import type { TeamPage } from '../data/past-team-seasons';
 import { esc, loadStandings } from './driver-core';
 import { loadTeamSeason } from './team-season';
@@ -32,16 +30,8 @@ const seasonPortrait = (driverId: string, season: number): string => {
   return file ? portraitOfSeason(file, season, 320) : '';
 };
 
-/* The logo of a season: the CDN's folder from 2024 on, the archive's tile for 2019-2023, and
-   none before that. */
-const logoOf = (page: TeamPage, w: number): string =>
-  page.cdn ? teamLogoOf(page.season, page.cdn, w) : PAST_TEAM_LOGO[page.season]?.[page.slug] ?? '';
-
-function entryOf(page: TeamPage, index: TeamIndex): Entry {
-  /* The season's own car: the library's render where that season has a folder, a photograph of
-     the car where it has none. */
-  const photo = page.cdn ? null : pastCar(page.season, page.constructorId);
-  const logo = logoOf(page, 160);
+function entryOf(page: TeamPage): Entry {
+  const logo = teamSeasonLogo(page, 160);
   return {
     slug: page.slug,
     season: page.season,
@@ -52,41 +42,21 @@ function entryOf(page: TeamPage, index: TeamIndex): Entry {
     base: page.base,
     firstSeason: page.firstSeason,
     titles: page.titles,
-    color: colorOf(page, index),
+    color: teamSeasonColor(page),
     logo,
     logoTile: Boolean(logo && !page.cdn),
-    car: page.cdn
-      ? {
-        src: teamCarOf(page.season, page.cdn, 960),
-        srcset: `${teamCarOf(page.season, page.cdn, 480)} 480w, ${teamCarOf(page.season, page.cdn, 960)} 960w`,
-        width: 960,
-        height: 211,
-        photo: false,
-      }
-      : photo
-      ? { src: photo.src, srcset: '', width: 480, height: 270, photo: true }
-      : null,
+    /* The season's own car: the library's render where that season has a folder, a photograph of
+       the car where it has none. */
+    car: teamSeasonCar(page),
   };
-}
-
-/**
- * The colour the team races in: the one it raced under in that season where the site's maps hold
- * it (Alfa Romeo red, Renault yellow, Toro Rosso blue), and otherwise the colour of the team it
- * has become, so a name the maps do not know still wears its grid's colour.
- */
-function colorOf(page: TeamPage, index: TeamIndex): string {
-  const own = constructorColor(page.apiName);
-  if (own.startsWith('#')) return own;
-  const current = index.teamLineagePages(page.lineage).map((other) => findTeamBySlug(other.slug)).find(Boolean);
-  return current?.color ?? hex(own);
 }
 
 function miniOf(page: TeamPage | null, name: string, index: TeamIndex, activeSlug: string): MiniTeam {
   return {
     name: page?.name ?? name,
     href: page ? index.teamPageHref(page) : null,
-    color: page ? colorOf(page, index) : hex(constructorColor(name)),
-    logo: page ? logoOf(page, 64) : '',
+    color: page ? teamSeasonColor(page) : hex(constructorColor(name)),
+    logo: page ? teamSeasonLogo(page, 64) : '',
     active: page?.slug === activeSlug,
   };
 }
@@ -203,7 +173,7 @@ function paintFuture(page: TeamPage, index: TeamIndex, profiles: Profiles | null
 }
 
 export async function paintSeasonPage(page: TeamPage, index: TeamIndex, profiles: Profiles | null): Promise<void> {
-  const entry = entryOf(page, index);
+  const entry = entryOf(page);
   paintIdentity(entry);
   if (page.season > SITE_SEASON) paintFuture(page, index, profiles, entry);
   else await paintPast(page, index, entry);

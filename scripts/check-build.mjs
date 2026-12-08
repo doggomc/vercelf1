@@ -288,7 +288,7 @@ for (const page of teamPages) {
 console.log(`team pages: ${TEAM_SLUGS.length} for ${ACTIVE_SEASON}, ${seasonTeamPages} for the other seasons`);
 /* The lists a page of another season needs — which team has a page in which season, and the page
    code itself — are fetched only when such a season is asked for. */
-for (const module of ['src/pages/team-seasons.ts', 'src/pages/team-past.ts']) {
+for (const module of ['src/pages/team-seasons.ts', 'src/pages/team-past.ts', 'src/pages/teams-seasons.ts']) {
   assert(manifest[module]?.isDynamicEntry, `${module} must be loaded on demand`);
 }
 for (const [key] of Object.entries(manifest)) {
