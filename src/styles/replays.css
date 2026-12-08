@@ -34,6 +34,11 @@
 .rp-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 20px; }
 .rp-section-heading h2 { font-family: var(--font-display); font-size: 24px; margin-top: 5px; }
 .rp-section-heading > span { font-size: 12px; color: var(--fg-4); }
+/* The season switcher is the branded dropdown of the other season selectors (.sc-season), at the
+   right edge of the toolbar, so its menu hangs from that edge. */
+.rp-season { flex: none; }
+.os-toolbar .rp-season .select-menu { left: auto; right: 0; }
+@media (max-width: 600px) { .rp-season { margin-top: 10px; } }
 /* The thumb keeps real rounded ends at every tab width; it does not scale its corners. */
 #filters .os-tabs-glider { transform: translate3d(3px,0,0); transition: transform .32s cubic-bezier(.22,1,.36,1), width .32s cubic-bezier(.22,1,.36,1), opacity .18s; }
 .rp-grid { transition: opacity .15s ease, transform .15s ease; }

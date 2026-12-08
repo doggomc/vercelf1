@@ -4,6 +4,7 @@ import '../viewer-counter';
 import { SCHEDULE_SEASON } from '../data/schedule';
 import { CALENDAR_SERIES, fetchWeekends, flagFor, onCalendar, replayHref, SERIES_ORDER, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
 import { artFor } from '../lib/replay-art';
+import { enhanceSelect } from '../ui/select';
 initShell();
 const grid = document.querySelector<HTMLElement>('#grid')!;
 const featured = document.querySelector<HTMLElement>('#featured')!;
@@ -13,6 +14,8 @@ const glider = document.querySelector<HTMLElement>('#tabsGlider')!;
 const empty = document.querySelector<HTMLElement>('#empty')!;
 const refresh = document.querySelector<HTMLButtonElement>('#refresh')!;
 const seasonFilter = document.querySelector<HTMLSelectElement>('#seasonFilter')!;
+// The season switcher is the branded dropdown the other season selectors use.
+enhanceSelect(seasonFilter);
 let weekends: Weekend[] = [];
 const query = new URLSearchParams(location.search);
 // A link from the player names the series it was playing, so the right tab opens.
