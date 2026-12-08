@@ -28,9 +28,9 @@ const eyebrow = $('standingsEyebrow');
 const leaders = document.querySelector<HTMLElement>('.st-leaders');
 const EMPTY_ROW = '<tr><td colspan="6" class="t-empty">Standings are unavailable right now. The table returns as soon as the season API answers.</td></tr>';
 
-/* The season on show: the one the site shows, or the one after it when a link asks for it. The
-   season on show is baked into the site; the one after it is read from the API. The switcher
-   (standings-seasons.ts) changes this and loads the table again. */
+/* The season on show: the one the site shows, or the one after it when a link asks for it. Every
+   season the site has finished is baked into the site; the one after it is read from the API. The
+   switcher (standings-seasons.ts) changes this and loads the table again. */
 const asked = Number(new URLSearchParams(location.search).get('season'));
 const state = { season: asked === SITE_SEASON + 1 ? asked : SITE_SEASON, rounds: SEASON_ROUNDS, token: 0 };
 if (state.season !== SITE_SEASON && leaders) leaders.hidden = true;
@@ -111,12 +111,7 @@ const cache = new Map<string, Cached>();
 const keyOf = (forSeason: number, type: Table) => `${forSeason}/${type}`;
 
 async function fetchTable(type: Table, forSeason: number): Promise<{ rows: Array<DriverRow | ConstructorRow>; round: string }> {
-  if (forSeason === SITE_SEASON) {
-    /* The season on show is baked in: its final standings are in the site, so its tables open
-       without a request. */
-    const { SEASON_2026 } = await import('../data/season-2026');
-    return { rows: type === 'drivers' ? SEASON_2026.drivers : SEASON_2026.constructors, round: String(SEASON_2026.round) };
-  }
+  /* A baked season's final standings are in the site, so its tables open without a request. */
   const endpoint = type === 'drivers' ? 'driverstandings' : 'constructorstandings';
   const data = await fetchStandings(endpoint, forSeason);
   const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
@@ -234,8 +229,8 @@ async function load(type: Table, force = false): Promise<void> {
     panel.removeAttribute('aria-busy');
     paintHead(forSeason, cached.round);
     await paintLeaders(forSeason);
-    /* A season read from the API is refreshed in the background; the baked one cannot change. */
-    if (forSeason === SITE_SEASON) return;
+    /* A season read from the API is refreshed in the background; a baked one cannot change. */
+    if (forSeason <= SITE_SEASON) return;
     void resolveTableHtml(type, forSeason, true).then((fresh) => {
       if (activeType === type && state.season === forSeason && body) body.innerHTML = fresh;
     }).catch(() => {});

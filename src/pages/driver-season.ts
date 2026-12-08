@@ -2,10 +2,9 @@
    stat cards print, and the teammate head-to-head. Profile-page only, so a card
    on the grid never downloads it. */
 
-import { JOLPI, SITE_SEASON } from '../config';
+import { SITE_SEASON } from '../config';
 import { haasSeasonRole } from '../data/driver-lineup';
-import { fetchJson } from '../services/api';
-import { withRetry } from '../services/retry';
+import type { BakedResult, BakedRound } from '../data/season-results';
 import { ordinal, type DriverRef, type StandingRow } from './driver-core';
 
 export type SeasonRow = {
@@ -18,7 +17,6 @@ export type SeasonRow = {
   grid: string;
   points: string;
   status: string;
-  laps: string;
 };
 
 export type Season = {
@@ -27,37 +25,20 @@ export type Season = {
   round: string;
 };
 
-type RawResult = {
-  position: string; positionText: string; grid: string; points: string;
-  status: string; laps: string; Driver: { driverId: string };
-};
-type RawRace = {
-  round: string; raceName: string; date: string;
-  Circuit?: { circuitId?: string };
-  Results?: RawResult[];
-  SprintResults?: RawResult[];
-};
-type RawRaces = { MRData?: { RaceTable?: { Races?: RawRace[] } } };
-
 /** One driver, the whole season: finishes and sprints, keyed by round. */
 const seasonCache = new Map<string, Promise<Season>>();
 
-/** The first season the feed records a sprint for; an earlier season is asked for results only. */
-const FIRST_SPRINT_SEASON = 2021;
-
-function toRow(race: RawRace, result: RawResult): SeasonRow {
+function toRow(round: BakedRound | undefined, row: BakedResult): SeasonRow {
   return {
-    round: race.round,
-    raceName: race.raceName,
-    circuitId: race.Circuit?.circuitId ?? '',
-    date: race.date,
-    /* Every feed names the place twice; the text is the one that is always there. */
-    position: result.position ?? result.positionText ?? '',
-    positionText: result.positionText ?? result.position ?? '',
-    grid: result.grid,
-    points: result.points,
-    status: result.status,
-    laps: result.laps,
+    round: String(row[0]),
+    raceName: round?.[1] ?? '',
+    circuitId: round?.[2] ?? '',
+    date: round?.[3] ?? '',
+    position: String(row[5]),
+    positionText: row[6],
+    grid: String(row[4]),
+    points: String(row[3]),
+    status: row[7],
   };
 }
 
@@ -65,22 +46,22 @@ export function loadSeason(driverId: string, season: number = SITE_SEASON, withS
   const key = `${season}:${driverId}:${withSprints ? 1 : 0}`;
   const hit = seasonCache.get(key);
   if (hit) return hit;
-  /* The results are the page's table and three of its stat cards, so a request that fails is
-     tried again and then thrown: a season with no rounds yet is an answer, a failed request is not. */
-  const results = withRetry(() => fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/results.json`));
-  /* A sprint that fails to load costs its column, not the page. */
-  const sprints = withSprints && season >= FIRST_SPRINT_SEASON
-    ? fetchJson<RawRaces>(`${JOLPI}/${season}/drivers/${driverId}/sprint.json`).catch(() => null)
-    : Promise.resolve(null);
-  const promise = Promise.all([results, sprints]).then(([raceData, sprintData]) => {
-    const read = (data: RawRaces | null, kind: 'Results' | 'SprintResults') =>
-      (data?.MRData?.RaceTable?.Races ?? []).flatMap((race) =>
-        (race[kind] ?? []).filter((result) => result.Driver?.driverId).map((result) => toRow(race, result)));
-    const rows = read(raceData, 'Results').sort((a, b) => Number(a.round) - Number(b.round));
-    const sprintRows = read(sprintData, 'SprintResults').sort((a, b) => Number(a.round) - Number(b.round));
-    const lastRound = Math.max(0, ...rows.map((row) => Number(row.round)), ...sprintRows.map((row) => Number(row.round)));
-    return { rows, sprints: sprintRows, round: String(lastRound) };
-  }).catch((error) => { seasonCache.delete(key); throw error; });
+  /* Every season the site has finished is baked in (src/data/season-<year>-results.json), so a
+     season is read from the site and never from the feed. A season that is not baked has no
+     results to show, and a failed read is not kept: the next call tries again. */
+  const promise = import('../data/baked-seasons')
+    .then((module) => module.bakedResults(season))
+    .then((baked) => {
+      if (!baked) throw new Error(`The ${season} season is not baked into the site`);
+      const rounds = new Map(baked.races.map((round) => [round[0], round]));
+      const read = (rows: BakedResult[]) => rows.filter((row) => row[1] === driverId).map((row) => toRow(rounds.get(row[0]), row));
+      const byRound = (a: SeasonRow, b: SeasonRow) => Number(a.round) - Number(b.round);
+      const rows = read(baked.results).sort(byRound);
+      const sprintRows = withSprints ? read(baked.sprints).sort(byRound) : [];
+      const lastRound = Math.max(0, ...rows.map((row) => Number(row.round)), ...sprintRows.map((row) => Number(row.round)));
+      return { rows, sprints: sprintRows, round: String(lastRound) };
+    })
+    .catch((error) => { seasonCache.delete(key); throw error; });
   seasonCache.set(key, promise);
   return promise;
 }

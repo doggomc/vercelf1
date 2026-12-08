@@ -356,8 +356,8 @@ async function paint(): Promise<void> {
          ...(hasSprint ? [plural(season.sprints.length, 'sprint', 'sprints')] : [])].join(' · ')
       : 'No rounds completed yet this season.');
 
-    /* Arrives separately so a slow or throttled call never blocks the page. */
-    void debutYear(driver.driverId).then((year) => { if (year) setText('factDebut', year); });
+    /* Arrives separately from the table, as the fact always has. */
+    void debutYear(driver.driverId).then((year) => { if (year) setText('factDebut', String(year)); });
 
     /* About: a compact read of the numbers above. Every sentence is derived from
        the tables on this page, so it can never drift from what is printed. */
@@ -415,16 +415,12 @@ async function paint(): Promise<void> {
 }
 
 /**
- * The F1 debut year. The career feed is chronological, so one race is the first
- * race — a ~1 KB request instead of paging a 400-race career to count it.
+ * The F1 debut year, from the table the site keeps for every driver it has a page for. A page
+ * of a season the site has baked asks the feed for nothing at all.
  */
-async function debutYear(driverId: string): Promise<string | null> {
-  try {
-    const response = await fetch(`https://api.jolpi.ca/ergast/f1/drivers/${driverId}/results.json?limit=1`, { headers: { accept: 'application/json' } });
-    if (!response.ok) return null;
-    const data = await response.json() as { MRData?: { RaceTable?: { Races?: Array<{ season?: string }> } } };
-    return data?.MRData?.RaceTable?.Races?.[0]?.season ?? null;
-  } catch { return null; }
+async function debutYear(driverId: string): Promise<number | null> {
+  const { driverDebut } = await import('../data/driver-debuts');
+  return driverDebut(driverId);
 }
 
 void paint();

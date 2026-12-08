@@ -104,7 +104,7 @@ describe('a past season from Jolpica', () => {
   it('gives 2018-2021 the exact session times from the committed table', async () => {
     /* 2021 Britain: Jolpica has dates only, the table has the clocks; the order on the page follows
        the real weekend (qualifying on the Friday, the sprint on the Saturday). */
-    const britain = (await loadSeason(2021, async () => season([BRITAIN_2021]))).events[0];
+    const britain = (await loadSeason(2021)).events[9];
     expect(britain.sessions.map(session => [session.slug, session.start])).toEqual([
       ['fp1', '2021-07-16T13:30:00Z'], ['qualifying', '2021-07-16T17:00:00Z'],
       ['fp2', '2021-07-17T11:00:00Z'], ['sprint', '2021-07-17T15:30:00Z'], ['race', '2021-07-18T14:00:00Z'],
@@ -112,7 +112,7 @@ describe('a past season from Jolpica', () => {
     expect(britain.sessions.every(session => Number.isFinite(session.ts) && session.start.endsWith('Z'))).toBe(true);
 
     /* Imola 2020: Jolpica lists three practice sessions, the weekend had one; a null drops a session. */
-    const imola = (await loadSeason(2020, async () => season([IMOLA_2020]))).events[0];
+    const imola = (await loadSeason(2020)).events[12];
     expect(imola.sessions.map(session => [session.slug, session.name, session.start])).toEqual([
       ['fp1', 'Practice 1', '2020-10-31T09:00:00Z'], ['qualifying', 'Qualifying', '2020-10-31T13:00:00Z'],
       ['race', 'Race', '2020-11-01T12:10:00Z'],
@@ -152,20 +152,35 @@ describe('a past season from Jolpica', () => {
     expect(Object.keys(PAST_SESSION_TIMES)).toEqual(['2018', '2019', '2020', '2021']);
   });
 
-  it('costs one request per season, and a failed request can be tried again', async () => {
+  it('reads a finished season from the site, and asks for no other', async () => {
+    /* Nothing is asked for: a finished season's weekends are baked in. */
+    const asked = async () => { throw new Error('the feed was asked'); };
+    for (let year = FIRST_SEASON; year < SITE_SEASON; year += 1) {
+      const view = await loadSeason(year, asked);
+      expect(view.events.length, `${year} rounds`).toBeGreaterThanOrEqual(17);
+      expect(view.events.map(event => event.round), `${year} round numbers`).toEqual(view.events.map((_, index) => index + 1));
+      expect(view.events.every(event => event.name && event.circuit && event.sessions.some(session => session.slug === 'race'))).toBe(true);
+    }
+    const bahrain = (await loadSeason(2015, asked)).events[3];
+    expect(bahrain.sessions.map(session => [session.slug, session.start])).toEqual([
+      ['fp1', '2015-04-17'], ['fp2', '2015-04-17'], ['fp3', '2015-04-18'], ['qualifying', '2015-04-18'], ['race', '2015-04-19T15:00:00Z'],
+    ]);
+  });
+
+  it('costs one request per season that is not baked, and a failed request can be tried again', async () => {
     const urls: string[] = [];
     const fetchJson = async (url: string) => { urls.push(url); return season([BAHRAIN_2015]); };
-    await loadSeason(2015, fetchJson);
-    await loadSeason(2015, fetchJson);
-    await loadSeason(2016, fetchJson);
-    expect(urls).toEqual([`${JOLPI}/2015.json?limit=100`, `${JOLPI}/2016.json?limit=100`]);
+    await loadSeason(2027, fetchJson);
+    await loadSeason(2027, fetchJson);
+    await loadSeason(2028, fetchJson);
+    expect(urls).toEqual([`${JOLPI}/2027.json?limit=100`, `${JOLPI}/2028.json?limit=100`]);
 
     let attempts = 0;
     const failing = async () => { attempts++; throw new Error('HTTP 403'); };
-    await expect(loadSeason(2017, failing)).rejects.toThrow('HTTP 403');
-    await expect(loadSeason(2017, failing)).rejects.toThrow('HTTP 403');
+    await expect(loadSeason(2029, failing)).rejects.toThrow('HTTP 403');
+    await expect(loadSeason(2029, failing)).rejects.toThrow('HTTP 403');
     expect(attempts).toBe(2);
-    await expect(loadSeason(2022, async () => season([]))).rejects.toThrow('No calendar for 2022');
-    await expect(loadSeason(2023, async () => ({}))).rejects.toThrow('No calendar for 2023');
+    await expect(loadSeason(2030, async () => season([]))).rejects.toThrow('No calendar for 2030');
+    await expect(loadSeason(2031, async () => ({}))).rejects.toThrow('No calendar for 2031');
   });
 });

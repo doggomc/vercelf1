@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { JOLPI, SITE_SEASON } from '../src/config';
+import { describe, expect, it } from 'vitest';
+import { SITE_SEASON } from '../src/config';
 import {
   findTeamPage, findTeamPageByConstructor, findTeamPageByName, teamLineageOfSlug, teamLineagePages, teamPageHref,
   teamSeasonPages,
@@ -20,11 +20,6 @@ const index = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-team-seasons.
   pages: Array<{ slug: string; season: number; name: string; constructorId: string; lineage: string; cdn?: string; drivers?: unknown[] }>;
   champions: Record<string, string>;
 };
-
-/* The feed is mocked so the page's own season can be checked in the address it asks for. */
-const fetchJson = vi.fn();
-vi.mock('../src/services/api', () => ({ fetchJson: (...args: unknown[]) => fetchJson(...args) }));
-const nothing = { MRData: { RaceTable: { Races: [] } } };
 
 describe('the team index', () => {
   it('covers every season the site offers, and nothing older', () => {
@@ -211,38 +206,32 @@ describe('the season switcher on a team page', () => {
 });
 
 describe('a season of any year', () => {
-  afterEach(() => { fetchJson.mockReset(); });
-
-  it('reads the results of the season asked for, and keeps each season apart', async () => {
-    fetchJson.mockResolvedValue(nothing);
-    await loadTeamSeason('ferrari', 2015);
-    await loadTeamSeason('ferrari', 2016);
-    await loadTeamSeason('ferrari', 2015);
-    await loadTeamSeason('ferrari');
-    expect(fetchJson.mock.calls.map(([url]) => url)).toEqual([
-      `${JOLPI}/2015/constructors/ferrari/results.json?limit=80`,
-      `${JOLPI}/2015/constructors/ferrari/sprint.json?limit=40`,
-      `${JOLPI}/2016/constructors/ferrari/results.json?limit=80`,
-      `${JOLPI}/2016/constructors/ferrari/sprint.json?limit=40`,
-      `${JOLPI}/${SITE_SEASON}/constructors/ferrari/results.json?limit=80`,
-      `${JOLPI}/${SITE_SEASON}/constructors/ferrari/sprint.json?limit=40`,
+  it('reads the season the site has baked for the constructor asked for', async () => {
+    const ferrari = await loadTeamSeason('ferrari', 2015);
+    expect(ferrari.races.map((race) => race.round)).toEqual(Array.from({ length: 19 }, (_, index) => String(index + 1)));
+    expect(ferrari.sprints).toEqual([]);
+    expect(ferrari.round).toBe('19');
+    expect(ferrari.races[0]).toMatchObject({ round: '1', raceName: 'Australian Grand Prix', circuitId: 'albert_park', date: '2015-03-15' });
+    expect(ferrari.races[0].results).toEqual([
+      { driverId: 'vettel', code: 'VET', familyName: 'Vettel', position: '3', positionText: '3', grid: '4', points: '15', status: 'Finished' },
+      { driverId: 'raikkonen', code: 'RAI', familyName: 'Räikkönen', position: '12', positionText: 'R', grid: '5', points: '0', status: 'Wheel' },
     ]);
   });
 
-  it('calls a season whose races never arrived a failure, and asks again next time', async () => {
-    fetchJson.mockRejectedValue(new Error('offline'));
-    await expect(loadTeamSeason('never_me', 2015)).rejects.toThrow('offline');
-    fetchJson.mockReset();
-    fetchJson.mockResolvedValue(nothing);
-    const season = await loadTeamSeason('never_me', 2015);
-    expect(season.races).toEqual([]);
-    expect(fetchJson).toHaveBeenCalledTimes(2);
+  it('gives a team its two cars of every round, sprints included', async () => {
+    const mclaren = await loadTeamSeason('mclaren', 2021);
+    expect(mclaren.races).toHaveLength(22);
+    expect(mclaren.sprints.map((race) => race.round)).toEqual(['10', '14', '19']);
+    expect(mclaren.sprints[0].results.map((car) => [car.code, car.position, car.points])).toEqual([['NOR', '5', '0'], ['RIC', '6', '0']]);
+    /* The season on show is read the same way. */
+    const current = await loadTeamSeason('ferrari');
+    expect(current.races.length).toBeGreaterThanOrEqual(22);
+    expect(current.round).toBe(String(current.races.at(-1)?.round));
   });
 
-  it('keeps a season whose sprints fail: the sprint rows are missing, not the season', async () => {
-    fetchJson.mockImplementation((url: string) => (url.endsWith('/sprint.json?limit=40') ? Promise.reject(new Error('offline')) : Promise.resolve(nothing)));
-    const season = await loadTeamSeason('sprintless', 2015);
-    expect(season).toEqual({ races: [], sprints: [], round: '0' });
+  it('has no rounds for a constructor that did not race that season', async () => {
+    await expect(loadTeamSeason('ferrari', 2010)).rejects.toThrow('not baked');
+    await expect(loadTeamSeason('cadillac', 2021)).resolves.toEqual({ races: [], sprints: [], round: '0' });
   });
 });
 

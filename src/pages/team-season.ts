@@ -2,8 +2,9 @@
    1-2 finishes and per-round weekend points (race + sprint). Loaded only on
    /teams/<slug>/ and /teams/<slug>/<season>/ so the /teams grid stays lightweight. */
 
-import { JOLPI, SITE_SEASON } from '../config';
-import { fetchJson } from '../services/api';
+import { SITE_SEASON } from '../config';
+import type { BakedSeason } from '../data/season-2026';
+import type { BakedResult } from '../data/season-results';
 
 export type CarEntryResult = {
   driverId: string;
@@ -30,70 +31,63 @@ export type TeamSeason = {
   round: string;
 };
 
-type RawDriverResult = {
-  position: string;
-  positionText: string;
-  grid: string;
-  points: string;
-  status: string;
-  Driver: { driverId: string; code?: string; familyName: string };
-};
-
-type RawRace = {
-  round: string;
-  raceName: string;
-  date: string;
-  Circuit?: { circuitId?: string };
-  Results?: RawDriverResult[];
-  SprintResults?: RawDriverResult[];
-};
-
-type RawRacesResponse = { MRData?: { RaceTable?: { Races?: RawRace[] } } };
+type DriverRecord = BakedSeason['drivers'][number]['Driver'];
 
 /* One entry per constructor and season, so a page that switches season asks again. */
 const cache = new Map<string, Promise<TeamSeason>>();
 
-function mapEntries(items: RawDriverResult[] | undefined): CarEntryResult[] {
-  return (items ?? []).map((item) => ({
-    driverId: item.Driver?.driverId ?? '',
-    code: item.Driver?.code || item.Driver?.familyName?.slice(0, 3).toUpperCase() || '—',
-    familyName: item.Driver?.familyName ?? '',
-    position: item.position,
-    positionText: item.positionText,
-    grid: item.grid,
-    points: item.points,
-    status: item.status,
-  }));
-}
-
-function mapRaces(data: RawRacesResponse | null, kind: 'Results' | 'SprintResults'): TeamRaceRound[] {
-  return (data?.MRData?.RaceTable?.Races ?? [])
-    .map((race) => ({
-      round: race.round,
-      raceName: race.raceName,
-      circuitId: race.Circuit?.circuitId ?? '',
-      date: race.date,
-      results: mapEntries(race[kind]),
-    }))
-    .sort((a, b) => Number(a.round) - Number(b.round));
+function mapEntry(driver: DriverRecord | undefined, row: BakedResult): CarEntryResult {
+  return {
+    driverId: row[1],
+    code: driver?.code || driver?.familyName?.slice(0, 3).toUpperCase() || '\u2014',
+    familyName: driver?.familyName ?? '',
+    position: String(row[5]),
+    positionText: row[6],
+    grid: String(row[4]),
+    points: String(row[3]),
+    status: row[7],
+  };
 }
 
 export function loadTeamSeason(constructorId: string, season: number = SITE_SEASON): Promise<TeamSeason> {
   const key = `${season}/${constructorId}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  /* Two cars across 24 rounds = up to 48 result rows; limit=80 avoids default-30 truncation.
-     A season whose races cannot be read is a failed season, not a season without rounds: the
-     page says so rather than count zero podiums. A season whose sprints cannot be read is a
-     season without sprint rows, which is what most seasons are anyway. */
-  const racesReq = fetchJson<RawRacesResponse>(`${JOLPI}/${season}/constructors/${constructorId}/results.json?limit=80`);
-  const sprintsReq = fetchJson<RawRacesResponse>(`${JOLPI}/${season}/constructors/${constructorId}/sprint.json?limit=40`).catch(() => null);
-  const promise = Promise.all([racesReq, sprintsReq]).then(([raceData, sprintData]) => {
-    const races = mapRaces(raceData, 'Results');
-    const sprints = mapRaces(sprintData, 'SprintResults');
-    const lastRound = Math.max(0, ...races.map((r) => Number(r.round)), ...sprints.map((r) => Number(r.round)));
-    return { races, sprints, round: String(lastRound) };
-  }).catch((error) => { cache.delete(key); throw error; });
+  /* Every season the site has finished is baked in (src/data/season-<year>-results.json), so a
+     season is read from the site and never from the feed: a season whose rows cannot be read is
+     a failed season, not a season without rounds, and the page says so rather than count zero
+     podiums. A failed read is not kept: the next call tries again. */
+  const promise = import('../data/baked-seasons')
+    .then((module) => Promise.all([module.bakedSeason(season), module.bakedResults(season)]))
+    .then(([standings, baked]) => {
+      if (!standings || !baked) throw new Error(`The ${season} season is not baked into the site`);
+      const rounds = new Map(baked.races.map((round) => [round[0], round]));
+      const driverOf = new Map(standings.drivers.map((row) => [row.Driver.driverId, row.Driver]));
+      /* The team's cars of each kind, round by round, in the order the feed lists a race. */
+      const read = (rows: BakedResult[]): TeamRaceRound[] => {
+        const byRound = new Map<number, BakedResult[]>();
+        for (const row of rows) {
+          if (row[2] !== constructorId) continue;
+          const cars = byRound.get(row[0]);
+          if (cars) cars.push(row); else byRound.set(row[0], [row]);
+        }
+        return [...byRound].sort((a, b) => a[0] - b[0]).map(([number, cars]) => {
+          const round = rounds.get(number);
+          return {
+            round: String(number),
+            raceName: round?.[1] ?? '',
+            circuitId: round?.[2] ?? '',
+            date: round?.[3] ?? '',
+            results: cars.map((car) => mapEntry(driverOf.get(car[1]), car)),
+          };
+        });
+      };
+      const races = read(baked.results);
+      const sprints = read(baked.sprints);
+      const lastRound = Math.max(0, ...races.map((r) => Number(r.round)), ...sprints.map((r) => Number(r.round)));
+      return { races, sprints, round: String(lastRound) };
+    })
+    .catch((error) => { cache.delete(key); throw error; });
   cache.set(key, promise);
   return promise;
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { JOLPI, SITE_SEASON } from '../src/config';
+import { describe, expect, it } from 'vitest';
+import { SITE_SEASON } from '../src/config';
 import { pastDriverHref, pastDriverSeasons } from '../src/data/past-driver-seasons';
 import { pastPortrait, pastPortraitOf } from '../src/data/past-portraits';
 import { PAST_WINNERS } from '../src/data/past-winners';
@@ -14,18 +14,6 @@ import type { StandingRow } from '../src/pages/driver-core';
 const ROOT = resolve(import.meta.dirname, '..');
 const index = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-driver-seasons.json'), 'utf8')) as
   { drivers: Array<{ slug: string; name: string; seasons: number[] }> };
-
-/* The feed is mocked so a request can fail on purpose: what the page does then is the point. */
-const fetchJson = vi.fn();
-vi.mock('../src/services/api', () => ({ fetchJson: (...args: unknown[]) => fetchJson(...args) }));
-
-const oneRace = (position = '1') => ({
-  MRData: { RaceTable: { Races: [{
-    round: '1', raceName: 'Australian Grand Prix', date: '2015-03-15', Circuit: { circuitId: 'albert_park' },
-    Results: [{ position, positionText: position, grid: '1', points: '25', status: 'Finished', laps: '58', Driver: { driverId: 'someone' } }],
-  }] } },
-});
-const nothing = { MRData: { RaceTable: { Races: [] } } };
 
 const standing = (driverId: string, givenName: string, familyName: string, constructorId = 'ferrari', name = 'Ferrari'): StandingRow => ({
   position: '1', points: '0', wins: '0',
@@ -197,61 +185,45 @@ describe('a driver page of a season that has not started', () => {
 });
 
 describe('a season of any year', () => {
-  afterEach(() => { fetchJson.mockReset(); });
-
-  it('reads results and sprints of the season asked for', () => {
+  it('reads the results and sprints the site has baked for the season asked for', async () => {
     const page = readFileSync(resolve(ROOT, 'src/pages/driver-season.ts'), 'utf8');
     expect(page).toContain('loadSeason(driverId: string, season: number = SITE_SEASON, withSprints = true)');
-    expect(page).toContain('`${JOLPI}/${season}/drivers/${driverId}/results.json`');
-    expect(page).toContain('`${JOLPI}/${season}/drivers/${driverId}/sprint.json`');
+    expect(page).toContain("import('../data/baked-seasons')");
+    /* A season before sprints, and a driver who sat out two of its rounds. */
+    const alonso = await loadSeason('alonso', 2015);
+    expect(alonso.rows).toHaveLength(18);
+    expect(alonso.sprints).toEqual([]);
+    expect(alonso.round).toBe('19');
+    expect(alonso.rows.map((row) => Number(row.round))).toEqual(Array.from({ length: 18 }, (_, index) => index + 2));
+    /* A season with sprints, and a driver who raced every round of it. */
+    const verstappen = await loadSeason('max_verstappen', 2021);
+    expect(verstappen.rows).toHaveLength(22);
+    expect(verstappen.sprints.map((row) => row.round)).toEqual(['10', '14', '19']);
+    expect(verstappen.sprints[0]).toMatchObject({ round: '10', raceName: 'British Grand Prix', circuitId: 'silverstone', position: '1', grid: '2', points: '3' });
   });
 
-  it('tries the results again when a request fails, and uses them when one answers', async () => {
-    fetchJson.mockRejectedValueOnce(new Error('HTTP 429')).mockRejectedValueOnce(new Error('HTTP 429')).mockResolvedValueOnce(oneRace());
-    const season = await loadSeason('retry_me', 2015);
-    expect(season.rows).toHaveLength(1);
-    expect(fetchJson).toHaveBeenCalledTimes(3);
-    expect(fetchJson.mock.calls[0][0]).toBe(`${JOLPI}/2015/drivers/retry_me/results.json`);
+  it('names the round of every finish, with the place, the grid and the points of it', async () => {
+    const vettel = await loadSeason('vettel', 2015);
+    expect(vettel.rows[0]).toEqual({
+      round: '1', raceName: 'Australian Grand Prix', circuitId: 'albert_park', date: '2015-03-15',
+      position: '3', positionText: '3', grid: '4', points: '15', status: 'Finished',
+    });
   });
 
-  it('throws when the results never arrive, and asks again on the next call', async () => {
-    fetchJson.mockRejectedValue(new Error('offline'));
-    await expect(loadSeason('never_me', 2015)).rejects.toThrow('offline');
-    expect(fetchJson).toHaveBeenCalledTimes(3);
-    fetchJson.mockReset();
-    fetchJson.mockResolvedValue(oneRace('2'));
-    /* A failed season is not kept: the next call is a new request. */
-    const season = await loadSeason('never_me', 2015);
-    expect(season.rows[0].position).toBe('2');
-    expect(fetchJson).toHaveBeenCalledTimes(1);
+  it('keeps the place a retired car is listed at, and the letter the feed prints for it', async () => {
+    const raikkonen = await loadSeason('raikkonen', 2015);
+    expect(raikkonen.rows[0]).toMatchObject({ round: '1', position: '12', positionText: 'R', points: '0', status: 'Wheel' });
   });
 
-  it('asks for sprints only from the first season that had them, and only when wanted', async () => {
-    fetchJson.mockResolvedValue(nothing);
-    await loadSeason('sprintless', 2020);
-    await loadSeason('with_sprints', 2021);
-    await loadSeason('teammate', 2021, false);
-    expect(fetchJson.mock.calls.map(([url]) => url)).toEqual([
-      `${JOLPI}/2020/drivers/sprintless/results.json`,
-      `${JOLPI}/2021/drivers/with_sprints/results.json`,
-      `${JOLPI}/2021/drivers/with_sprints/sprint.json`,
-      `${JOLPI}/2021/drivers/teammate/results.json`,
-    ]);
+  it('leaves the sprints out when they are not wanted', async () => {
+    const without = await loadSeason('max_verstappen', 2021, false);
+    expect(without.rows).toHaveLength(22);
+    expect(without.sprints).toEqual([]);
   });
 
-  it('counts a finish whose place the feed gives only as text', async () => {
-    const textOnly = oneRace();
-    delete textOnly.MRData.RaceTable.Races[0].Results[0].position;
-    fetchJson.mockResolvedValue(textOnly);
-    const season = await loadSeason('text_only', 2015);
-    expect(season.rows[0].position).toBe('1');
-  });
-
-  it('keeps a season whose sprints fail: the column is missing, not the page', async () => {
-    fetchJson.mockImplementation((url: string) => (url.endsWith('/sprint.json') ? Promise.reject(new Error('offline')) : Promise.resolve(oneRace())));
-    const season = await loadSeason('half_loaded', 2021);
-    expect(season.rows).toHaveLength(1);
-    expect(season.sprints).toEqual([]);
+  it('calls a season the site has not baked a failure', async () => {
+    await expect(loadSeason('max_verstappen', 2027)).rejects.toThrow('not baked');
+    await expect(loadSeason('nobody', 2015)).resolves.toMatchObject({ rows: [], sprints: [], round: '0' });
   });
 
   it('finds a teammate by the constructor of that season', () => {

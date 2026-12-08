@@ -210,11 +210,16 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
     const node = $(id); if (!node) return;
     if (!start || Date.now() < start) { node.textContent = 'Results will appear when this session has taken place.'; return; }
     try {
-      const response = await fetch(`${JOLPI}/${year}/${event.round}/${kind}.json?limit=100`, {headers:{accept:'application/json'}, signal:AbortSignal.timeout(12000)});
-      if (!response.ok) throw new Error('unavailable');
-      const data = await response.json() as ResponseData;
-      const race = data.MRData?.RaceTable?.Races?.[0];
-      const rows = kind === 'qualifying' ? race?.QualifyingResults : kind === 'sprint' ? race?.SprintResults : race?.Results;
+      /* Every season the site has finished is baked in; a season that is not is asked for. */
+      const { bakedRound } = await import('../data/baked-seasons');
+      let rows: Entry[] | null | undefined = await bakedRound(year, event.round, kind);
+      if (!rows) {
+        const response = await fetch(`${JOLPI}/${year}/${event.round}/${kind}.json?limit=100`, {headers:{accept:'application/json'}, signal:AbortSignal.timeout(12000)});
+        if (!response.ok) throw new Error('unavailable');
+        const data = await response.json() as ResponseData;
+        const race = data.MRData?.RaceTable?.Races?.[0];
+        rows = kind === 'qualifying' ? race?.QualifyingResults : kind === 'sprint' ? race?.SprintResults : race?.Results;
+      }
       if (!Array.isArray(rows) || !rows.length) { node.textContent = 'Results are not available yet.'; return; }
       if (kind === 'results') {
         const first = rows.find(row => row.position === '1');

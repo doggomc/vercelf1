@@ -57,7 +57,12 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 /** The feed's neutral grey stands in for a colour the site's maps do not hold. */
 export const hex = (color: string) => (color.startsWith('#') ? color : '#7e8188');
 
+/** The constructors' championship of a season: baked into the site for every season it has
+ *  finished, read from Jolpica for one that has not started. */
 export async function loadConstructorStandings(season: number): Promise<ConstructorStandingRow[]> {
+  const { bakedSeason } = await import('../data/baked-seasons');
+  const baked = await bakedSeason(season);
+  if (baked) return baked.constructors;
   const response = await fetch(`${JOLPI}/${season}/constructorstandings/?limit=20`, { headers: { accept: 'application/json' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json() as {

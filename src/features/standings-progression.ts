@@ -1,6 +1,6 @@
 /* Cumulative points from the classified race and sprint results of a season. No backend proxy.
-   The season on show is drawn from the results baked into the site; any other season is read from
-   Jolpica, standings first. */
+   Every season the site has finished is baked into the site and drawn from there; a season that
+   is not baked is read from Jolpica, standings first. */
 import { JOLPI, SITE_SEASON } from '../config';
 import type { BakedResult } from '../data/season-2026-results';
 import { fetchStandings } from '../services/standings-data';
@@ -86,17 +86,16 @@ export async function loadProgression(season: number = SITE_SEASON): Promise<Pro
   let round: number;
   let races: Race[];
   let sprints: Race[];
-  if (season === SITE_SEASON) {
-    /* The season on show: its standings and every result are in the site, so the charts cost no
-       request at all. */
-    const [{ SEASON_2026 }, { SEASON_2026_RESULTS }] = await Promise.all([
-      import('../data/season-2026'), import('../data/season-2026-results'),
-    ]);
-    drivers = SEASON_2026.drivers;
-    constructors = SEASON_2026.constructors;
-    round = SEASON_2026.round;
-    races = toRaces(SEASON_2026_RESULTS.results, 'Results');
-    sprints = toRaces(SEASON_2026_RESULTS.sprints, 'SprintResults');
+  /* A baked season: its standings and every result are in the site, so the charts cost no
+     request at all. */
+  const { bakedSeason, bakedResults } = await import('../data/baked-seasons');
+  const [table, baked] = await Promise.all([bakedSeason(season), bakedResults(season)]);
+  if (table && baked) {
+    drivers = table.drivers;
+    constructors = table.constructors;
+    round = table.round;
+    races = toRaces(baked.results, 'Results');
+    sprints = toRaces(baked.sprints, 'SprintResults');
   } else {
     const [driverData, constructorData] = await Promise.all((['driverstandings','constructorstandings'] as const).map(endpoint => fetchStandings(endpoint, season)));
     const dl = driverData?.MRData?.StandingsTable?.StandingsLists?.[0];

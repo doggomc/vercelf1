@@ -26,7 +26,7 @@ import { SITE_SEASON } from '../src/config';
 
 const row = (over: Partial<SeasonRow>): SeasonRow => ({
   round: '1', raceName: 'Australian Grand Prix', circuitId: 'albert_park', date: '2026-03-08',
-  position: '1', positionText: '1', grid: '1', points: '25', status: 'Finished', laps: '58', ...over,
+  position: '1', positionText: '1', grid: '1', points: '25', status: 'Finished', ...over,
 });
 
 describe('driver slugs', () => {

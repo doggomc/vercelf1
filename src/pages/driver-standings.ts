@@ -1,5 +1,6 @@
-/* The drivers' championship of a season, read from Jolpica. The season on show is baked into the
-   site and never comes here; this serves the other seasons a page's switcher offers. */
+/* The drivers' championship of a season. Every season the site has finished is baked into the
+   site and read from there; a season that is not baked — one that has not started — is read
+   from Jolpica. */
 import { JOLPI, SITE_SEASON } from '../config';
 import type { StandingRow } from './driver-core';
 
@@ -21,14 +22,16 @@ async function fetchJson<T>(url: string): Promise<T> {
 export function loadStandings(season: number = SITE_SEASON): Promise<{ rows: StandingRow[]; round: string }> {
   let pending = standingsPromises.get(season);
   if (!pending) {
-    pending = fetchJson<RawStanding>(`${JOLPI}/${season}/driverstandings/?limit=40`)
-      .then((data) => {
-        const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
-        const rows = list?.DriverStandings;
-        if (!Array.isArray(rows) || rows.length === 0) throw new Error('Empty standings');
-        return { rows, round: String(list?.round ?? '') };
-      })
-      .catch((error: unknown) => { standingsPromises.delete(season); throw error; });
+    pending = (async () => {
+      const { bakedSeason } = await import('../data/baked-seasons');
+      const baked = await bakedSeason(season);
+      if (baked) return { rows: baked.drivers, round: String(baked.round) };
+      const data = await fetchJson<RawStanding>(`${JOLPI}/${season}/driverstandings/?limit=40`);
+      const list = data?.MRData?.StandingsTable?.StandingsLists?.[0];
+      const rows = list?.DriverStandings;
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Empty standings');
+      return { rows, round: String(list?.round ?? '') };
+    })().catch((error: unknown) => { standingsPromises.delete(season); throw error; });
     standingsPromises.set(season, pending);
   }
   return pending;

@@ -2,13 +2,16 @@
    in by scripts/bake-season.mjs so the Drivers, Teams, Schedule and Standings pages load without
    asking the API. Every page that shows the season imports this on demand, so it is a chunk of
    its own that a visitor downloads once and the browser caches; re-run the script to refresh it
-   and commit the JSON.
+   and commit the JSON. (The other finished seasons are baked the same way and loaded through
+   ./baked-seasons; the types here describe their files too.)
 
    The rows keep the feed's own shape, trimmed to the fields the pages read, so a baked row and a
    row the API sends are the same thing to every renderer. */
 import baked from './season-2026.json';
 
 export type BakedDriverRow = {
+  /* The feed leaves the place out for the rare driver it does not place (Magnussen in 2015,
+     Button and di Resta in 2017), and so does the file; the pages already read such a row. */
   position: string;
   positionText?: string;
   points: string;
