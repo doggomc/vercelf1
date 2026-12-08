@@ -22,7 +22,7 @@ export type Entry = {
   /** The logo the team wears, on every page of its lineage; '' when the site has none, and the
    *  box is then left out. */
   logo: string;
-  car: { src: string; srcset: string; width: number; height: number; photo: boolean } | null;
+  car: { src: string; srcset: string; width: number; height: number; photo: boolean; outline?: boolean } | null;
 };
 
 export type CardDriver = {
@@ -97,7 +97,7 @@ export function paintIdentity(entry: Entry): void {
     car.classList.toggle('is-photo', Boolean(entry.car?.photo));
     if (entry.car) {
       car.src = entry.car.src;
-      car.alt = `${entry.name} ${entry.season} Formula 1 car`;
+      car.alt = entry.car.outline ? `The ${entry.season} car has not been revealed yet` : `${entry.name} ${entry.season} Formula 1 car`;
       car.width = entry.car.width;
       car.height = entry.car.height;
       if (entry.car.srcset) {

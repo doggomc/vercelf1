@@ -174,7 +174,12 @@ async function paintLeaders(forSeason: number): Promise<void> {
       card.setAttribute('aria-label', `${team}, ${top.points} points, constructors' leaders`);
     }
     const car = $('leaderTeamCar') as HTMLImageElement | null;
-    if (car && slug) { car.src = TEAM_CAR(slug, 480); car.alt = `${team} ${SITE_SEASON} car`; }
+    if (car && slug) {
+      /* A season that has not raced has no car of its own: the grey outline stands in. */
+      const outline = forSeason !== SITE_SEASON ? (await import('../data/car-outline')).CAR_OUTLINE : '';
+      car.src = outline || TEAM_CAR(slug, 480);
+      car.alt = outline ? `The ${forSeason} car has not been revealed yet` : `${team} ${SITE_SEASON} car`;
+    }
     set('leaderTeamName', team);
     set('leaderTeamPoints', top.points);
   }

@@ -7,8 +7,9 @@
    The season after the one on show asks the feed for its standings as well: until the first race
    it has none, and the grid is the index's entry list with the drivers the index records. The car
    and the drivers' faces are that season's own: the library's render where the season has a folder
-   and a photograph of the car where it has none, and each driver's portrait of that season. The
-   logo is the one the team carries today, on every season alike. */
+   and a photograph of the car where it has none, and each driver's portrait of that season. A
+   season that has not raced has no car to show, so a grey outline stands in. The logo is the one
+   the team carries today, on every season alike. */
 import { SITE_SEASON } from '../config';
 import { displayName } from '../data/driver-facts';
 import { DRIVER_PORTRAIT, headshot } from '../data/driver-portraits';
@@ -103,7 +104,7 @@ export function seasonCards(season: number, constructors: ConstructorRow[] | nul
       href: teamPageHref(page),
       color: teamSeasonColor(page),
       logo,
-      car: car ? { src: car.src, alt: `${page.name} ${season} car`, width: car.width, height: car.height, photo: car.photo } : null,
+      car: car ? { src: car.src, alt: car.outline ? `The ${season} car has not been revealed yet` : `${page.name} ${season} car`, width: car.width, height: car.height, photo: car.photo } : null,
       position,
       meta: position ? `P${position} · ${points} pts` : `${season} constructor`,
       /* The drivers the standings place at the team; a season the feed has not placed yet keeps
