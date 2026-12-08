@@ -7,6 +7,7 @@ import { CAR_PLACEHOLDER_SMALL } from '../data/car-placeholder';
 import { bornFacts, displayName, splitName } from '../data/driver-facts';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT, portrait } from '../data/driver-portraits';
+import { seasonNumber } from '../data/driver-numbers';
 import { driverWorldTitles } from '../data/driver-world-titles';
 import { flagHtml } from '../data/flags';
 import { pastDriverHref } from '../data/past-driver-seasons';
@@ -58,7 +59,10 @@ export function paintFuture(slug: string, year: number): void {
   setText('dpCrumb', fullName);
   const nameNode = $('dpName');
   if (nameNode) nameNode.innerHTML = `<span class="dp-first">${esc(first)}</span><span class="dp-last">${esc(last)}</span>`;
-  setText('dpNumber', '');
+  /* The number the site knows for this season; the feed's record of the driver holds the number
+     he is known by today, so it only fills a number the site has none for. */
+  const number = seasonNumber(year, driver.driverId);
+  setText('dpNumber', number);
   const flag = NATIONALITY_FLAG[driver.nationality] ?? '';
   show('dpTags', [
     flag ? `${flagHtml(flag)}<span>${esc(driver.nationality)}</span>` : '',
@@ -89,7 +93,7 @@ export function paintFuture(slug: string, year: number): void {
     .then((data: { MRData?: { DriverTable?: { Drivers?: Array<{ permanentNumber?: string; code?: string; dateOfBirth?: string }> } } } | null) => {
       const record = data?.MRData?.DriverTable?.Drivers?.[0];
       if (!record) return;
-      setText('dpNumber', record.permanentNumber ?? record.code ?? '');
+      setText('dpNumber', number || (record.permanentNumber ?? record.code ?? ''));
       const born = bornFacts(record.dateOfBirth);
       if (born) setText('factBorn', `${born.label}${born.age !== null ? ` (${born.age})` : ''}`);
     })

@@ -311,7 +311,7 @@ async function paint(): Promise<void> {
   const titles = driverWorldTitles(driver.driverId);
   setText('factTitles', titles === null ? '—' : String(titles));
   const titlesNode = $('factTitles');
-  if (titlesNode) titlesNode.title = 'Completed championships through 2025';
+  if (titlesNode) titlesNode.title = 'Completed championships through 2026';
   setText('factCountry', driver.nationality ?? '—');
   const born = bornFacts(driver.dateOfBirth);
   setText('factBorn', born ? `${born.label}${born.age !== null ? ` (${born.age})` : ''}` : '—');

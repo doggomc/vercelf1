@@ -4,6 +4,7 @@
 import { displayName } from '../data/driver-facts';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT, portrait } from '../data/driver-portraits';
+import { seasonNumber } from '../data/driver-numbers';
 import { PORTRAIT_ALIAS, portraitOfSeason } from '../data/portraits';
 import { teamSeasonCar, teamSeasonColor, teamSeasonLogo } from '../data/team-look';
 import { SITE_SEASON } from '../config';
@@ -143,8 +144,8 @@ function paintFuture(page: TeamPage, index: TeamIndex, entry: Entry): void {
       givenName: driver.givenName,
       familyName: driver.familyName,
       nationality: driver.nationality,
-      /* The season's own number is not published until the entry list is; the plate stays empty. */
-      number: '',
+      /* The season's own number where the site knows it; the plate stays empty for the rest. */
+      number: seasonNumber(page.season, driver.driverId),
       standing: `${page.season} driver`,
       label: `${page.season} driver`,
       flag: NATIONALITY_FLAG[driver.nationality] ?? '',

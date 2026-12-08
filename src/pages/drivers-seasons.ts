@@ -14,6 +14,7 @@
 import { SITE_SEASON } from '../config';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT } from '../data/driver-portraits';
+import { seasonNumber } from '../data/driver-numbers';
 import { constructorColor } from '../data/past-teams';
 import { nationalityFlag } from '../data/past-driver-flags';
 import { PORTRAIT_ALIAS, portraitOfSeason } from '../data/portraits';
@@ -98,20 +99,26 @@ async function showFuture(season: number, card: CardRenderer): Promise<boolean> 
      never wrote. */
   const hrefOf = (driver: { givenName: string; familyName: string }) =>
     pastDriverHref(`${driver.givenName} ${driver.familyName}`, season);
+  /* The feed names a driver by the number he is known by today; where the site knows the number
+     he races under in this season, that is the one the card shows. */
+  const numbered = (row: StandingRow): StandingRow => {
+    const number = seasonNumber(season, row.Driver.driverId);
+    return number ? { ...row, Driver: { ...row.Driver, permanentNumber: number } } : row;
+  };
   const standings = await loadStandings(season).catch(() => null);
   let ids: string[];
   if (standings) {
     const { rows, round } = standings;
     ids = rows.map((row) => row.Driver.driverId);
     const rounds = SEASON_FLAGS[season]?.length;
-    grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
+    grid.innerHTML = rows.map((row, index) => card(numbered(row), index, constructorColor(row.Constructors?.[0]?.name),
       hrefOf(row.Driver), NATIONALITY_FLAG[row.Driver.nationality ?? ''] ?? '')).join('');
     put('driversStatus', `${rows.length} drivers · after round ${round}${rounds ? ` of ${rounds}` : ''} · ordered by championship position`);
   } else {
     const entered = teamSeasonPages(season).flatMap((page) => (page.drivers ?? []).map((driver) => ({ page, driver })));
     ids = entered.map(({ driver }) => driver.driverId);
     grid.innerHTML = entered.map(({ page, driver }, index) => card(
-      { position: '', points: '', wins: '0', Driver: driver, Constructors: [{ name: page.name, constructorId: page.constructorId }] },
+      numbered({ position: '', points: '', wins: '0', Driver: driver, Constructors: [{ name: page.name, constructorId: page.constructorId }] }),
       index, teamSeasonColor(page), hrefOf(driver), NATIONALITY_FLAG[driver.nationality ?? ''] ?? '', `${season} driver`)).join('');
     put('driversStatus', `${entered.length} drivers · ${season} entry list · the standings appear after the first round`);
   }
