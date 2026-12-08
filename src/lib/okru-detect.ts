@@ -88,13 +88,20 @@ function providerFromCaption(before: string): string {
   return normalizeProvider(strongs[strongs.length - 1][1].replace(/<[^>]*>/g, ' '));
 }
 
+/* ok.ru videos that fullraces pasted onto the page of another race as well: the 2018 Italian Grand
+   Prix race sits on the 2018 Singapore page, the 2020 Belgian Grand Prix race on the 2020 Italian
+   page. The crawl keeps such a video only on the page that owns it (scripts/fetch-replays.mjs);
+   a page read here cannot tell the owner from the borrower, so it is never offered. */
+const BORROWED = new Set(['3579919206945', '2607898888941']);
+const isBorrowed = (url: string) => BORROWED.has(new URL(url).pathname.split('/').pop() || '');
+
 /** Every ok.ru embed of a fullraces page, in page order, labelled by the caption above it. */
 export function okruPlayersFromPage(html: string): OkruPlayer[] {
   const players: OkruPlayer[] = [], seen = new Set<string>();
   for (const match of html.matchAll(/<(?:iframe[^>]*?src|a[^>]*?href)=["']([^"']+)["']/gi)) {
     const raw = match[1].trim().replace(/&amp;/gi, '&');
     const url = safeSource(raw.startsWith('//') ? `https:${raw}` : raw);
-    if (!url || new URL(url).hostname !== 'ok.ru' || seen.has(url)) continue;
+    if (!url || new URL(url).hostname !== 'ok.ru' || seen.has(url) || isBorrowed(url)) continue;
     seen.add(url);
     players.push({ label: providerFromCaption(html.slice(Math.max(0, match.index - 700), match.index)) || 'OK.ru', url });
   }
@@ -120,7 +127,7 @@ function trustedPlayers(value: unknown): OkruPlayer[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 20).flatMap(player => {
     const url = typeof player?.url === 'string' ? safeSource(player.url) : null;
-    return url && new URL(url).hostname === 'ok.ru' ? [{ label: String(player.label || 'OK.ru').slice(0, 80), url }] : [];
+    return url && new URL(url).hostname === 'ok.ru' && !isBorrowed(url) ? [{ label: String(player.label || 'OK.ru').slice(0, 80), url }] : [];
   });
 }
 const fresh = (at: unknown, ttl: number) => typeof at === 'number' && Number.isFinite(at) && Date.now() - at >= 0 && Date.now() - at < ttl;

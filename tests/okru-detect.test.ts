@@ -62,6 +62,11 @@ describe('ok.ru detection', () => {
     expect(okruPlayersFromPage('<p>no players here</p>')).toEqual([]);
   });
 
+  it('leaves out a video fullraces pasted on another race\'s page', () => {
+    const borrowed = '<p><strong>OK&nbsp;- F1TV</strong></p><iframe src="//ok.ru/videoembed/3579919206945?autoplay=1"></iframe><a href="https://ok.ru/videoembed/2607898888941">Watch</a><iframe src="//ok.ru/videoembed/16456485243539"></iframe>';
+    expect(okruPlayersFromPage(borrowed)).toEqual([{ label: 'F1TV', url: 'https://ok.ru/videoembed/16456485243539?nochat=1' }]);
+  });
+
   it('reads the F1 session slugs out of a sitemap, whatever markup it arrives in', () => {
     expect(fullRacesSlugs(sitemap)).toEqual([RACE_SLUG, QUALI_SLUG, ...filler]);
     expect(fullRacesSlugs('https://fullraces.com/race-f1-2025-mexico-grand-prix-full-race-replay-october-26-2025-formula1')).toEqual(['race-f1-2025-mexico-grand-prix-full-race-replay-october-26-2025-formula1']);
