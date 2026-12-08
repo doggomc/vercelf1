@@ -5565,17 +5565,18 @@ body[data-page="cockpit"] footer.footer { margin-top: 0; }
 .side-link svg { width: 16px; height: 16px; color: var(--rr-fg-3); flex: none; transition: transform .2s var(--ease); }
 .side-link:hover svg { transform: translate(2px, -2px); }
 
-/* ═══════════════ THEATER MODE ═══════════════ */
+/* ═══════════════ PRIVATE & REPLAY COCKPIT THEATER ═══════════════ */
 
-/* Everything stays: the window, the action row, the session pickers and the whole source list. The
-   page's own chrome steps out and the watch section animates up to fill the screen. */
-body.theater { overflow: hidden; }
+/* These two pages are always in theater: the window, the action row, the session pickers and the
+   whole source list stay, the page's own chrome steps out and the watch section fills the screen.
+   The main cockpit has its own theater, built on the multiviewer, further down this file. */
+body[data-page="private-cockpit"].theater { overflow: hidden; }
 
-body.theater .view.is-active > section:not(#watch),
-body.theater .nav,
-body.theater .ticker { display: none; }
+body[data-page="private-cockpit"].theater .view.is-active > section:not(#watch),
+body[data-page="private-cockpit"].theater .nav,
+body[data-page="private-cockpit"].theater .ticker { display: none; }
 
-body.theater #watch {
+body[data-page="private-cockpit"].theater #watch {
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -5589,9 +5590,9 @@ body.theater #watch {
   to { opacity: 1; transform: none; }
 }
 
-body.theater .watch-sec { padding: 0; }
+body[data-page="private-cockpit"].theater .watch-sec { padding: 0; }
 
-body.theater .wrap.watch-grid {
+body[data-page="private-cockpit"].theater .wrap.watch-grid {
   display: block;
   width: 100%;
   max-width: none;
@@ -5599,10 +5600,10 @@ body.theater .wrap.watch-grid {
   padding: 12px 16px;
 }
 
-body.theater .watch-head { display: none; }
+body[data-page="private-cockpit"].theater .watch-head { display: none; }
 
 /* The window and its controls are centred in what space is left of the source rail. */
-body.theater .watch-main {
+body[data-page="private-cockpit"].theater .watch-main {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5612,7 +5613,7 @@ body.theater .watch-main {
   padding-right: 348px;
 }
 
-body.theater .wplayer {
+body[data-page="private-cockpit"].theater .wplayer {
   width: min(100%, calc((100vh - 200px) * 16 / 9));
   transition: width .34s var(--ease);
   border-radius: 12px;
@@ -5625,10 +5626,10 @@ body.theater .wplayer {
   to { opacity: 1; transform: none; }
 }
 
-body.theater .wplayer-bar { background: #0b0c0e; }
+body[data-page="private-cockpit"].theater .wplayer-bar { background: #0b0c0e; }
 
 /* Single bar in theater: active/next session on the left, controls on the right. */
-body.theater .wplayer-actions {
+body[data-page="private-cockpit"].theater .wplayer-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5640,27 +5641,24 @@ body.theater .wplayer-actions {
 }
 
 @media (min-width: 1101px) {
-  body.theater .wplayer-actions-main { flex-wrap: nowrap; flex: none; }
+  body[data-page="private-cockpit"].theater .wplayer-actions-main { flex-wrap: nowrap; flex: none; }
 }
 
 /* Theater is for watching: livery and race times stay on the main cockpit view. */
 /* Sources hidden: the rail leaves and the window and controls take the full width back. */
-body.theater.theater-no-sources .wsources { display: none; }
-body.theater.theater-no-sources .watch-main { padding-right: 0; }
-body.theater.theater-no-sources .wplayer { width: min(100%, calc((100vh - 150px) * 16 / 9)); }
-body.theater.theater-no-sources .wplayer-actions { width: min(100%, calc((100vh - 150px) * 16 / 9)); }
+body[data-page="private-cockpit"].theater.theater-no-sources .wsources { display: none; }
+body[data-page="private-cockpit"].theater.theater-no-sources .watch-main { padding-right: 0; }
+body[data-page="private-cockpit"].theater.theater-no-sources .wplayer { width: min(100%, calc((100vh - 150px) * 16 / 9)); }
+body[data-page="private-cockpit"].theater.theater-no-sources .wplayer-actions { width: min(100%, calc((100vh - 150px) * 16 / 9)); }
 
-body.theater #sessionsBtn,
-body.theater #teamSelectBtn,
-body.theater #raceTimesBtn,
-body.theater #radioRcBtn { display: none; }
-
-/* Only in theater. The rule sits after the generic .btn rules, so it wins on its own. */
-body:not(.theater) #sourcesToggle { display: none; }
+body[data-page="private-cockpit"].theater #sessionsBtn,
+body[data-page="private-cockpit"].theater #teamSelectBtn,
+body[data-page="private-cockpit"].theater #raceTimesBtn,
+body[data-page="private-cockpit"].theater #radioRcBtn { display: none; }
 
 /* Every source stays, in a rail pinned to the right edge of the theater. It is out of the flow, so
    a long list can never push the window or the controls off the screen. */
-body.theater .wsources {
+body[data-page="private-cockpit"].theater .wsources {
   position: absolute;
   top: 12px;
   right: 16px;
@@ -5672,37 +5670,35 @@ body.theater .wsources {
   scrollbar-width: thin;
 }
 
-body.theater .wsources-head h2 { font-size: 16px; }
+body[data-page="private-cockpit"].theater .wsources-head h2 { font-size: 16px; }
 
-body.theater .watch-side { display: none; }
+body[data-page="private-cockpit"].theater .watch-side { display: none; }
 
 /* A phone has no room for a side rail: one column, the window first, the sources under it. */
 @media (max-width: 1100px) {
-  body.theater .wrap.watch-grid { overflow: auto; }
+  body[data-page="private-cockpit"].theater .wrap.watch-grid { overflow: auto; }
 
-  body.theater .watch-main {
+  body[data-page="private-cockpit"].theater .watch-main {
     height: auto;
     padding-right: 0;
     justify-content: flex-start;
   }
 
-  body.theater .wplayer { width: 100%; }
+  body[data-page="private-cockpit"].theater .wplayer { width: 100%; }
 
   /* Full-width control rows, like the rest of the page's phone layout; the row itself must be free
      to take the column's width first. */
-  body.theater .wplayer-actions { width: 100%; }
-  body.theater .watch-selects { width: 100%; }
-  body.theater .wplayer-actions-main { flex: none; flex-direction: column; align-items: stretch; }
-  body.theater .wplayer-actions-main .btn { width: 100%; }
+  body[data-page="private-cockpit"].theater .wplayer-actions { width: 100%; }
+  body[data-page="private-cockpit"].theater .watch-selects { width: 100%; }
+  body[data-page="private-cockpit"].theater .wplayer-actions-main { flex: none; flex-direction: column; align-items: stretch; }
+  body[data-page="private-cockpit"].theater .wplayer-actions-main .btn { width: 100%; }
 
-  body.theater .wsources {
+  body[data-page="private-cockpit"].theater .wsources {
     position: static;
     width: auto;
     overflow: visible;
   }
 }
-
-body.theater #theaterBtn { background: #1c2b42; box-shadow: inset 0 0 0 2px #669df1; }
 
 /* One column below 1100px. The rail must drop its grid-column too: left at "2" it created an
    implicit second column, which squeezed the player to 114px and pushed the rail on top of it. */
@@ -5722,7 +5718,7 @@ body.theater #theaterBtn { background: #1c2b42; box-shadow: inset 0 0 0 2px #669
   .wsources-head h2 { font-size: 18px; }
   .wtabs { min-width: 0; width: 100%; }
   .wtabs .chip { padding: 0 8px; }
-  body.theater .wplayer { width: 100vw; border-radius: 0; }
+  body[data-page="private-cockpit"].theater .wplayer { width: 100vw; border-radius: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6937,23 +6933,6 @@ body[data-page="cockpit"]:not(.theater) #watch .wsources { animation: cockpitRis
   body[data-page="cockpit"] #watch .src-pill-sub { min-width: 0; overflow-wrap: anywhere; }
 }
 
-/* Theater's narrow source rail needs multi-line names and provider details;
-   otherwise a long PPV session title clips its broadcaster/language label. */
-body[data-page="cockpit"].theater #watch .wsource-list > button.chip,
-body[data-page="cockpit"].theater #watch .wsource-list .special-row button.chip {
-  max-width: 100%;
-  min-width: 0;
-  flex-wrap: wrap;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-body[data-page="cockpit"].theater #watch .src-pill-title,
-body[data-page="cockpit"].theater #watch .src-pill-sub {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
 /* Use actual elements for special tags so the provider badge stays first. */
 .wsource-list .special-row button.chip.chip-special::before { content: none; }
 
@@ -6983,8 +6962,8 @@ body[data-page="cockpit"].theater #watch .src-pill-sub {
 .compact-timing-tyre[data-tyre="S"] { border-color:#e63338; } .compact-timing-tyre[data-tyre="M"] { border-color:#f3cf38; } .compact-timing-tyre[data-tyre="H"] { border-color:#eee; } .compact-timing-tyre[data-tyre="I"] { border-color:#38c77c; } .compact-timing-tyre[data-tyre="W"] { border-color:#4aa8f2; }
 .compact-timing-gap { text-align:right; font:600 11px 'JetBrains Mono',monospace; white-space:nowrap; }
 .compact-timing-more { display:block; margin-top:13px; color:#b7bdc7; font-size:11px; text-decoration:none; } .compact-timing-more:hover { color:white; }
-body.theater #compactTimingToggle { display:none; }
-body.theater .compact-timing { display:none; }
+body[data-page="private-cockpit"].theater #compactTimingToggle { display:none; }
+body[data-page="private-cockpit"].theater .compact-timing { display:none; }
 @media(max-width: 1100px) { .compact-timing { grid-column:1; position:static; } .compact-timing-scroll { max-height:500px; } }
 
 /* RacingLap intro is a temporary, non-interactive overlay; the player loads unchanged behind it. */
@@ -7011,15 +6990,6 @@ body[data-page="cockpit"] #watch .side-timing-enable { justify-self:start; borde
 body[data-page="cockpit"] #watch .side-timing-enable:hover { background:#ffffff19; border-color:#ffffff54; }
 body[data-page="cockpit"] #watch .side-timing-enable:focus-visible { outline:2px solid white; outline-offset:3px; }
 @media (prefers-reduced-motion:reduce) { body[data-page="cockpit"] #watch .side-timing-enable { transition:none; } }
-
-/* Preserve full player geometry in theater; scroll on short or zoomed screens
-   instead of flex-shrinking the window and clipping embedded controls. */
-body[data-page="cockpit"].theater #watch .wrap.watch-grid { overflow-y:auto; }
-body[data-page="cockpit"].theater #watch .watch-main { height:auto; min-height:calc(100vh - 24px); }
-body[data-page="cockpit"].theater #watch .wplayer { flex:0 0 auto; }
-@media (max-width:1100px) {
-  body[data-page="cockpit"].theater #watch .watch-main { min-height:0; }
-}
 
 /* A compact session summary and controls, without a second status panel. */
 body[data-page="cockpit"] #watch .wplayer-actions {
@@ -7348,3 +7318,96 @@ body[data-page="cockpit"] #watch .side-timing-enable:focus-visible::after {
 @media (max-width: 420px) { .mvx-brand-title, .mvx-count { display:none; } .mvx-top { gap:4px; } .mvx-seg button { padding-inline:8px; } }
 @media (prefers-reduced-motion: reduce) { .mvx-top, .mvx.is-idle .mvx-top, .mvx-tile-bar, .mvx.is-idle .mvx-tile-bar, .mvx-switch, .mvx-switch::after { transition:none; } }
 
+/* ════════════════════════════════════════════════════════════════════════════════
+   THEATER — the multiviewer with one tile (cockpit only)
+   body.theater turns the watch section into a .mvx container: the multiviewer's own
+   bar, tile and drawer classes, with the live player as the only tile. The player never
+   moves in the document, so the stream keeps playing through the switch.
+   ════════════════════════════════════════════════════════════════════════════════ */
+
+/* The page is locked exactly as the multiviewer locks it, scrollbar channel and all. */
+html.has-theater,
+html.has-theater body { overflow: hidden; }
+
+body[data-page="cockpit"].theater .view.is-active > section:not(#watch),
+body[data-page="cockpit"].theater .nav,
+body[data-page="cockpit"].theater .ticker { display: none; }
+
+/* The container is .mvx itself; only the page's own spacing has to go. The size container
+   lets the tile measure the overlay rather than the window, which differs on a phone. */
+body[data-page="cockpit"].theater #watch {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  z-index: 2147483000;
+  container-type: size;
+}
+
+/* The wrappers stop drawing boxes, so the bar, the tile and the drawers become grid items. */
+body[data-page="cockpit"].theater #watch .wrap.watch-grid,
+body[data-page="cockpit"].theater #watch .watch-main,
+body[data-page="cockpit"].theater #watch .wplayer { display: contents; }
+
+body[data-page="cockpit"].theater #watch .watch-head,
+body[data-page="cockpit"].theater #watch .wplayer-bar,
+body[data-page="cockpit"].theater #watch .wplayer-actions,
+body[data-page="cockpit"].theater #watch .wsources,
+body[data-page="cockpit"].theater #watch .watch-side,
+body[data-page="cockpit"].theater #watch #compactTimingPanel { display: none; }
+
+body[data-page="cockpit"]:not(.theater) #theaterBar,
+body[data-page="cockpit"]:not(.theater) #theaterSources,
+body[data-page="cockpit"]:not(.theater) #theaterTiming { display: none; }
+
+/* The stage is the tile: the largest 16:9 box under the bar, centred like a grid tile. */
+body[data-page="cockpit"].theater #watch .wplayer-stage {
+  grid-area: 2 / 1;
+  place-self: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 8px 8px;
+  width: min(calc(100% - 16px), calc((100vh - 64px) * 16 / 9));
+  width: min(calc(100% - 16px), calc((100cqh - 64px) * 16 / 9));
+  border-radius: 12px;
+  background: #0b0c10;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+  transition: width .32s cubic-bezier(.22, 1, .36, 1), border-radius .2s ease, box-shadow .2s ease;
+}
+
+/* Idle: the bar collapses and the tile takes the viewport, as the multiviewer does. */
+body[data-page="cockpit"].theater #watch.is-idle .wplayer-stage {
+  margin: 0;
+  width: min(100%, calc((100vh - 4px) * 16 / 9));
+  width: min(100%, calc((100cqh - 4px) * 16 / 9));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  body[data-page="cockpit"].theater #watch .wplayer-stage {
+    margin: 0 6px 6px;
+    width: min(calc(100% - 12px), calc((100vh - 56px) * 16 / 9));
+    width: min(calc(100% - 12px), calc((100cqh - 56px) * 16 / 9));
+  }
+
+  body[data-page="cockpit"].theater #watch.is-idle .wplayer-stage {
+    margin: 0;
+    width: min(100%, calc((100vh - 4px) * 16 / 9));
+    width: min(100%, calc((100cqh - 4px) * 16 / 9));
+  }
+
+  /* Labels go and icons stay, as on the multiviewer's bar. */
+  body[data-page="cockpit"].theater #theaterBar .mvx-btn span { display: none; }
+}
+
+/* The timing table inside the library card. */
+#theaterTiming .compact-timing-status { margin: 0; }
+#theaterTiming .compact-timing-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+#theaterTiming .compact-timing-more { margin-top: 0; flex: none; }
+
+/* An open toggle on a plain bar button reads like the open "Add feed" button. */
+.mvx-btn.is-open { background: rgba(255, 255, 255, .16); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="cockpit"].theater #watch .wplayer-stage { transition: none; }
+}

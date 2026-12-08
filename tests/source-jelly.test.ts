@@ -24,7 +24,11 @@ describe('source jelly controls', () => {
   });
   it('connects the animation to both cockpit source selectors', () => {
     const read = (p:string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-    expect(read('src/app.ts')).toContain('bounceSelectedSource(click.detail === 0)');
+    const app = read('src/app.ts');
+    /* The chip hands its click detail to the shared chooser, which bounces on every branch. */
+    expect(app).toContain('b.onclick = (click) => { void chooseSource(i, click.detail); };');
+    const chooser = app.slice(app.indexOf('async function chooseSource('), app.indexOf('function renderTabBar()'));
+    expect(chooser.match(/bounceSelectedSource\(detail === 0\)/g)).toHaveLength(3);
     expect(read('src/pages/replay-cockpit.ts')).toMatch(/display\('session',\s*click\.detail\s*===\s*0\)/);
     expect(read('src/pages/replay-cockpit.ts')).toMatch(/display\('feed',\s*click\.detail\s*===\s*0\)/);
     const css = read('src/styles/source-jelly.css');

@@ -78,6 +78,50 @@
 <!-- ══ WATCH ══ -->
 <section class="sec watch-sec" id="watch">
   <div class="wrap wrap-wide watch-grid">
+    <!-- Theater mode. The watch section takes the multiviewer's own classes (mvx-*) and the live
+         player becomes its only tile; the player keeps its place, so the stream never reloads.
+         Hidden unless body.theater. -->
+    <header class="mvx-top mvx-bar" id="theaterBar" aria-label="Theater">
+      <div class="mvx-brand">
+        <span class="mvx-live-dot" aria-hidden="true"></span>
+        <span class="mvx-brand-title">Theater</span>
+        <span class="mvx-count" id="theaterNow"></span>
+        <span class="mvx-online" id="theaterOnline" hidden><i aria-hidden="true"></i><b id="theaterOnlineCount">—</b> watching</span>
+      </div>
+      <div class="mvx-actions">
+        <button type="button" class="mvx-btn mvx-add" id="theaterSourcesBtn" aria-expanded="false" aria-controls="theaterSources" title="Switch source"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A24,24,0,0,0,16,88V200a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V88A24,24,0,0,0,216,64Zm8,136a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8Z"/></svg><span>Switch source</span></button>
+        <button type="button" class="mvx-btn" id="theaterTimingBtn" aria-pressed="false" aria-controls="theaterTiming" title="Live timing"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M200,164a36.07,36.07,0,0,0-33.94,24H72a28,28,0,0,1,0-56h96a44,44,0,0,0,0-88H72a12,12,0,0,0,0,24h96a20,20,0,0,1,0,40H72a52,52,0,0,0,0,104h94.06A36,36,0,1,0,200,164Zm0,48a12,12,0,1,1,12-12A12,12,0,0,1,200,212Z"/></svg><span>Live timing</span></button>
+        <button type="button" class="mvx-btn mvx-icon-btn" id="theaterFullBtn" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg></button>
+        <button type="button" class="mvx-btn mvx-icon-btn mvx-close" id="theaterCloseBtn" aria-label="Close theater" title="Close (Esc)"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+      </div>
+    </header>
+    <aside class="mvx-library" id="theaterSources" aria-label="Switch source" hidden>
+      <div class="mvx-lib-top">
+        <div class="mvx-lib-head">
+          <p class="mvx-lib-title">Switch source</p>
+          <button type="button" class="mvx-btn mvx-icon-btn" id="theaterSourcesClose" aria-label="Close source list" title="Close"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+        </div>
+        <label class="mvx-search">
+          <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></svg>
+          <input type="search" id="theaterSearch" placeholder="Drivers, broadcasts, pit wall…" autocomplete="off" spellcheck="false">
+          <button type="button" class="mvx-search-clear" id="theaterSearchClear" aria-label="Clear search" hidden><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+        </label>
+        <div class="mvx-filters" role="tablist" aria-label="Filter streams" id="theaterFilters"></div>
+      </div>
+      <div class="mvx-lib-body">
+        <div id="theaterList"></div>
+      </div>
+    </aside>
+    <aside class="mvx-library" id="theaterTiming" aria-label="Live timing" hidden>
+      <div class="mvx-lib-top">
+        <div class="mvx-lib-head">
+          <p class="mvx-lib-title">Live timing</p>
+          <button type="button" class="mvx-btn mvx-icon-btn" id="theaterTimingClose" aria-label="Close live timing" title="Close"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+        </div>
+      </div>
+      <div class="mvx-lib-body" id="theaterTimingBody"></div>
+    </aside>
+
     <div class="watch-head">
       <span class="eyebrow">Broadcast Control</span>
       <h2>The <span class="accent">Cockpit</span></h2>
@@ -104,6 +148,7 @@
               <button class="btn sm" id="nsStayBtn" type="button" hidden>Stay on this page</button>
             </div>
           </div>
+          <div class="mvx-wake" id="theaterWake" aria-hidden="true"></div>
         </div>
       </div>
 
@@ -122,8 +167,6 @@
           <button class="btn sm" id="mvToggle" type="button" title="Watch multiple live feeds at once" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Multiview</span></button>
           <button class="btn sm" id="compactTimingToggle" type="button" aria-pressed="false" aria-controls="compactTimingPanel">Live Timing</button>
           <button class="btn sm" id="theaterBtn" type="button" title="Fill the window with the stream" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg><span>Theater</span></button>
-          <button class="btn sm" id="sourcesToggle" type="button" title="Show or hide the stream sources in theater" aria-pressed="true" hidden>Sources</button>
-          <span class="btn sm theater-online mono" id="theaterOnline" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><b id="theaterOnlineCount">—</b> online</span>
           <button class="btn sm" id="raceTimesBtn" type="button">Race Times</button>
           <button class="btn sm" id="teamSelectBtn" type="button">Team Livery</button>
         </div>

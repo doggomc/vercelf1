@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 const html = readFileSync('cockpit.html', 'utf8');
 const css = readFileSync('src/styles/app.css', 'utf8');
-const refresh = css.slice(css.indexOf('/* Cockpit / Race Control:'));
+/* The Race Control restyle only: the theater that follows it is its own block. */
+const refresh = css.slice(css.indexOf('/* Cockpit / Race Control:'), css.indexOf('   THEATER — the multiviewer with one tile'));
 describe('cockpit Race Control styling', () => {
   it('preserves the original cockpit heading and adopts the outage card language', () => {
     expect(html).toContain('<span class="eyebrow">Broadcast Control</span>');
@@ -34,6 +35,9 @@ describe('cockpit Race Control styling', () => {
   it('does not modify the player stage or theater layout and keeps the existing controls', () => {
     expect(refresh).not.toMatch(/\.wplayer-stage\s*\{/);
     expect(refresh).not.toMatch(/\.watch-grid\s*\{/);
-    for (const id of ['player', 'loader', 'noStream', 'stageActions', 'mvToggle', 'compactTimingToggle', 'theaterBtn', 'sourcesToggle', 'raceTimesBtn', 'teamSelectBtn', 'feedTabs', 'links']) expect(html).toContain(`id="${id}"`);
+    for (const id of ['player', 'loader', 'noStream', 'stageActions', 'mvToggle', 'compactTimingToggle', 'theaterBtn', 'raceTimesBtn', 'teamSelectBtn', 'feedTabs', 'links']) expect(html).toContain(`id="${id}"`);
+    /* Theater's own controls: the bar and its two drawers. */
+    for (const id of ['theaterBar', 'theaterSourcesBtn', 'theaterTimingBtn', 'theaterFullBtn', 'theaterCloseBtn', 'theaterSources', 'theaterTiming']) expect(html).toContain(`id="${id}"`);
+    expect(html).not.toContain('id="sourcesToggle"');
   });
 });

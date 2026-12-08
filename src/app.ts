@@ -27,6 +27,12 @@ import { SPECIALS } from './data/feeds';
 import { mapPool } from './services/pool';
 import type { Catalogues } from './features/catalogues';
 import { staleSession, canonicalSessionSlug, autoPpvMatchesSession, autoRacingLapMatchesSession } from './features/session-guard';
+import { mountCockpitViewerCount } from './features/cockpit-viewers';
+import { describeFeed, emptyMultiviewMessage, escapeText, feedIcon, renderAvatar, type FeedCategory } from './features/feed-meta';
+
+/* Theater mode's state. It is declared before anything can repaint the source row or the header,
+   so those can tell the theater when they do. */
+const theater = { on: false, drawer: null as 'sources' | 'timing' | null, query: '', filter: 'all' as 'all' | FeedCategory, idle: 0 };
 /* ═══════════════════════════════════════════════════════════════════════════
    FreeF1 - Formula 1 Live Companion
    Client Application Logic
@@ -1368,6 +1374,8 @@ function updateHeader() {
   }
   if (badgeEl) badgeEl.style.display = isStreamAvailable(currentSession) ? "inline-flex" : "none";
   updateWatchSessionState();
+  if (theater.on && theater.drawer === 'sources') renderTheaterSources();
+  syncTheaterChrome();
 }
 
 /* ═══ 4K join nudge ═══
@@ -1597,6 +1605,51 @@ function displaySource(s: StreamSource) {
   return sourceChipDisplay({...s, embDisplayName});
 }
 
+/** Choosing a source, from the source row or from theater's source drawer. */
+async function chooseSource(i: number, detail: number): Promise<void> {
+  const s = sources[i];
+  if (!s) return;
+  const display = displaySource(s);
+  const pill = describeSourcePill(s);
+  audience.track('chip', `${display.provider}|${display.title}`);
+  if (i === currentSource) {
+    /* Already selected: a fallback moved the selection here, or this feed never came up.
+       Retry it instead of dropping the click. */
+    if (shouldRetrySelectedSource({ clicked: i, current: currentSource, playing: playingSource, onStage: isStreamPlayingOnStage(), fallbackMoved: fallbackMovedSelection })) {
+      fallbackMovedSelection = false;
+      bounceSelectedSource(detail === 0);
+      load();
+    }
+    return;
+  }
+  if (!isPasted(s) && s.special && weeloSourceUrls(s).length === 0) {
+    currentSource = i;
+    fallbackMovedSelection = false;
+    syncSourceSelection(linksEl, currentSource);
+    bounceSelectedSource(detail === 0);
+    updateHeader();
+    if (!isStreamAvailable(currentSession)) {
+      showNoStream({ blocked: false });
+      return;
+    }
+    showNoStream({
+      title: 'Link pending on weellz.live',
+      text: `${pill.title} has not published its live stream link yet. Links refresh automatically every 3 minutes.`,
+    });
+    return;
+  }
+  /* The 4K chip asks once whether they want session alerts before playing. */
+  if (s.gated && !isPasted(s) && !isCustom(i)) { chooseFourK(i); return; }
+  currentSource = i;
+  fallbackMovedSelection = false;
+  syncSourceSelection(linksEl, currentSource);
+  bounceSelectedSource(detail === 0);
+  updateHeader();
+  /* load() mints the token and opens the player in the same tick. Prefetching first would spend
+     the credential before the iframe asked for it, and these tokens die in seconds. */
+  load();
+}
+
 function renderTabBar() {
   /* Language tabs only: the multi-viewer is a button beside the player, in its own lazy chunk.
      The sliding ink under the active tab is a ::before on the bar, moved by :has() in CSS. */
@@ -1709,43 +1762,7 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
       b.appendChild(subSpan);
     }
 
-    b.onclick = async (click) => {
-      audience.track('chip', `${display.provider}|${display.title}`);
-      if (i === currentSource) {
-        /* Already selected: a fallback moved the selection here, or this feed never came up.
-           Retry it instead of dropping the click. */
-        if (shouldRetrySelectedSource({ clicked: i, current: currentSource, playing: playingSource, onStage: isStreamPlayingOnStage(), fallbackMoved: fallbackMovedSelection })) {
-          fallbackMovedSelection = false;
-          bounceSelectedSource(click.detail === 0);
-          load();
-        }
-        return;
-      }
-      if (!isPasted(s) && s.special && weeloSourceUrls(s).length === 0) {
-        currentSource = i;
-        fallbackMovedSelection = false;
-        syncSourceSelection(linksEl, currentSource);
-        bounceSelectedSource(click.detail === 0);
-        updateHeader();
-        if (!isStreamAvailable(currentSession)) {
-          return showNoStream({ blocked: false });
-        }
-        return showNoStream({
-          title: 'Link pending on weellz.live',
-          text: `${pill.title} has not published its live stream link yet. Links refresh automatically every 3 minutes.`,
-        });
-      }
-      /* The 4K chip asks once whether they want session alerts before playing. */
-      if (s.gated && !isPasted(s) && !isCustom(i)) return chooseFourK(i);
-      currentSource = i;
-      fallbackMovedSelection = false;
-      syncSourceSelection(linksEl, currentSource);
-      bounceSelectedSource(click.detail === 0);
-      updateHeader();
-      /* load() mints the token and opens the player in the same tick. Prefetching first would spend
-         the credential before the iframe asked for it, and these tokens die in seconds. */
-      load();
-    };
+    b.onclick = (click) => { void chooseSource(i, click.detail); };
     return b;
   };
 
@@ -1815,6 +1832,8 @@ function renderButtons({ quiet = false }: { quiet?: boolean } = {}) {
   }
   if (custom.length) { addHeading('Custom streams'); custom.forEach(i => linksEl.appendChild(chipFor(sources[i], i))); }
   if (backups.length) { addHeading('Backup streams'); backups.forEach(i => linksEl.appendChild(chipFor(sources[i], i))); }
+  if (theater.on && theater.drawer === 'sources') renderTheaterSources();
+  syncTheaterChrome();
 }
 
 let multiviewer: Promise<any> | undefined;
@@ -1858,15 +1877,20 @@ async function setCompactTiming(open: boolean) {
   if (panel) panel.hidden = !open;
   if (rail) rail.hidden = open;
   if (compactTimingToggle) compactTimingToggle.setAttribute('aria-pressed', String(open));
-  if (!open) { compactTimingController?.close(); return; }
   try {
-    const mod = await import('./features/compact-timing');
-    if (!compactTimingWanted) return;
-    compactTimingController ||= mod.createCompactTiming();
-    compactTimingController.open();
-  } catch {
-    const status = $('compactTimingStatus');
-    if (status) status.textContent = 'Live timing unavailable. Please try again.';
+    if (!open) { compactTimingController?.close(); return; }
+    try {
+      const mod = await import('./features/compact-timing');
+      if (!compactTimingWanted) return;
+      compactTimingController ||= mod.createCompactTiming();
+      compactTimingController.open();
+    } catch {
+      const status = $('compactTimingStatus');
+      if (status) status.textContent = 'Live timing unavailable. Please try again.';
+    }
+  } finally {
+    /* In theater it is the drawer, not the page's panel, that shows this state. */
+    syncTheaterChrome();
   }
 }
 compactTimingToggle?.addEventListener('click', () => { void setCompactTiming(!compactTimingWanted); });
@@ -1874,39 +1898,328 @@ document.getElementById('sideTimingEnable')?.addEventListener('click', () => { v
 $('compactTimingClose')?.addEventListener('click', () => { void setCompactTiming(false); compactTimingToggle?.focus(); });
 
 const theaterBtn = $('theaterBtn');
-const sourcesBtn = $('sourcesToggle');
-/* Theater hides the nav, and the nav is where the connection count lives. The count comes with it
-   into the action row so the pit wall still shows how many people are watching. */
-const theaterOnline = $('theaterOnline');
-const theaterOnlineCount = $('theaterOnlineCount');
-let onlineMirror = 0;
-const mirrorOnline = () => {
-  const src = document.getElementById('viewerCount');
-  if (src && theaterOnlineCount && theaterOnlineCount.textContent !== src.textContent) theaterOnlineCount.textContent = src.textContent || '—';
+const watchEl = $('watch');
+
+/* Theater mode: the watch section becomes a multiviewer with a single tile. It carries the
+   multiviewer's own container, bar, tile and drawer classes and the live player is the tile.
+   The player keeps its place in the document, so entering and leaving never reloads the stream.
+   Four controls only: switch source, live timing, full screen and close. */
+
+const theaterSourcesEl = $('theaterSources');
+const theaterTimingEl = $('theaterTiming');
+const theaterSourcesBtn = $('theaterSourcesBtn');
+const theaterTimingBtn = $('theaterTimingBtn');
+const theaterFullBtn = $('theaterFullBtn');
+const theaterCloseBtn = $('theaterCloseBtn');
+const theaterSearch = document.getElementById('theaterSearch') as HTMLInputElement | null;
+const theaterSearchClear = $('theaterSearchClear');
+const compactTimingPanel = $('compactTimingPanel');
+const compactTimingStatus = $('compactTimingStatus');
+const compactTimingScroll = compactTimingPanel?.querySelector<HTMLElement>('.compact-timing-scroll') ?? null;
+const compactTimingMore = compactTimingPanel?.querySelector<HTMLElement>('.compact-timing-more') ?? null;
+
+const timingNodes = () => [compactTimingStatus, compactTimingScroll, compactTimingMore].filter((node): node is HTMLElement => Boolean(node));
+
+/* The multiviewer's own preference: a visitor who keeps its bar on screen keeps this one too. */
+const theaterAutoHide = () => {
+  try { return localStorage.getItem('freef1_mvx_auto_hide_v1') !== 'false'; } catch { return true; }
 };
+
+/** The bar comes back on any pointer or key activity and leaves again after a few idle seconds. */
+function theaterShowControls() {
+  window.clearTimeout(theater.idle);
+  theater.idle = 0;
+  watchEl?.classList.remove('is-idle');
+  if (!theater.on || !theaterAutoHide()) return;
+  theater.idle = window.setTimeout(() => {
+    theater.idle = 0;
+    if (!theater.on || theater.drawer || !theaterAutoHide()) return;
+    /* Never remove the bar while a keyboard user is operating it. */
+    const focused = document.activeElement as HTMLElement | null;
+    if (focused && watchEl?.contains(focused) && focused.matches(':focus-visible')) return;
+    watchEl?.classList.add('is-idle');
+  }, 3500);
+}
+
+type TheaterFeed = ReturnType<typeof describeFeed> & { index: number; label: string; live: boolean; stripped: boolean };
+/* The drawer's content is rebuilt only when it would look different, so a redraw of the page
+   behind it cannot throw away the visitor's scroll position. */
+let theaterListKey = '';
+
+/** The source drawer: the multiviewer's "Add streams" library, row for row, holding every feed the
+ *  cockpit offers. A row is a switch here: it puts that feed on the one tile and closes the drawer. */
+function renderTheaterSources() {
+  const list = $('theaterList');
+  const filters = $('theaterFilters');
+  if (!list || !filters) return;
+
+  const feeds: TheaterFeed[] = sources.map((s, i) => ({ s, i }))
+    .filter(({ s }) => sourceEnabled(s))
+    .map(({ s, i }) => {
+      const meta = describeFeed(s);
+      /* Feeds the multiviewer's own library lists keep its naming to the letter. The rest — relays,
+         PPV and custom feeds it never shows — are named the way the source row names them. */
+      const own = s.weelo || s.weellzUrls?.length ? null : displaySource(s);
+      /* The same stand-by cue the source row gives a chip that is not on air. */
+      const down = s.special ? specialDown(s)
+        : Boolean(s.embdlol && !s.custom && Object.keys(catalogues.embdlol).length > 0 && !catalogues.embdlol[s.embdlol]);
+      return {
+        ...meta,
+        title: own?.title ?? meta.title,
+        subtitle: own ? [own.provider, own.is4k ? '4K' : own.quality].filter(Boolean).join(' · ') || meta.subtitle : meta.subtitle,
+        index: i,
+        label: String(s.label || meta.title),
+        live: !down,
+        stripped: Boolean(s.stripped),
+      };
+    });
+
+  const present = new Set(feeds.map((f) => f.category));
+  const tabs: { id: 'all' | FeedCategory; label: string }[] = [{ id: 'all', label: 'All' }];
+  if (present.has('broadcast')) tabs.push({ id: 'broadcast', label: 'Broadcast' });
+  if (present.has('onboard')) tabs.push({ id: 'onboard', label: 'Onboards' });
+  if (present.has('data')) tabs.push({ id: 'data', label: 'Data & timing' });
+  if (!tabs.some((tab) => tab.id === theater.filter)) theater.filter = 'all';
+
+  const key = JSON.stringify([theater.filter, theater.query, currentSource, feeds.map((f) => [f.index, f.title, f.subtitle, f.live, f.stripped])]);
+  if (key === theaterListKey) return;
+  theaterListKey = key;
+
+  filters.innerHTML = tabs
+    .map((tab) => `<button type="button" role="tab" aria-selected="${String(theater.filter === tab.id)}" data-theater-filter="${tab.id}">${escapeText(tab.label)}</button>`)
+    .join('');
+
+  const q = theater.query.trim().toLowerCase();
+  const filtered = feeds.filter((f) => {
+    if (theater.filter !== 'all' && f.category !== theater.filter) return false;
+    if (!q) return true;
+    return `${f.title} ${f.subtitle} ${f.label} ${f.category}`.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    const text = !feeds.length
+      ? emptyMultiviewMessage(sourceConfigKnown, autoStreamsActive, autoWindowState, autoWindowStart, Date.now(), 'theater')
+      : q ? `Nothing found for “${theater.query.trim()}”.` : 'No streams available in this category.';
+    list.innerHTML = `<p class="mvx-lib-empty">${escapeText(text)}</p>`;
+    return;
+  }
+
+  const evName = currentEvent?.name
+    ? `${currentEvent.name}${currentSession?.name ? ` · ${currentSession.name}` : ''}`
+    : 'Formula 1 Championship';
+  const anyLive = feeds.some((f) => f.live);
+
+  const rowFor = (f: TheaterFeed, faceCard: boolean) => {
+    const active = f.index === currentSource;
+    const stateCls = `${active ? ' is-on is-in' : ''}${!f.live ? ' is-off' : ''}${f.stripped ? ' is-stripped' : ''}`;
+    const statusText = active ? 'on screen' : f.live ? 'switch' : 'off air';
+    const strippedBadge = f.stripped ? '<span class="mvx-feed-strip">Stripped</span>' : '';
+    const mark = `<span class="mvx-feed-ic" aria-hidden="true">${feedIcon(active ? 'check' : 'plus')}</span>`;
+    if (faceCard) {
+      const surname = f.title.split(/\s+/).slice(-1)[0] || f.title;
+      return `<li>
+          <button type="button" class="mvx-feed mvx-feed-face mvx-lib-row${stateCls}" data-theater-source="${f.index}" aria-pressed="${String(active)}" title="${escapeText(f.title)}${f.stripped ? ' · Stripped' : ''}${!f.live ? ' · Off air' : ''}">
+            ${renderAvatar(f, true)}
+            <span class="mvx-feed-t">${escapeText(surname)}</span>
+            ${strippedBadge}
+            ${!f.live ? '<span class="mvx-feed-off">off air</span>' : ''}
+            <span class="mvx-sr">${escapeText(f.label)}${f.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+            ${mark}
+          </button>
+        </li>`;
+    }
+    const sub = !f.live ? `${escapeText(f.subtitle)} · <span class="mvx-feed-off">off air</span>` : escapeText(f.subtitle);
+    return `<li>
+          <button type="button" class="mvx-feed mvx-lib-row${stateCls}" data-theater-source="${f.index}" aria-pressed="${String(active)}">
+            ${renderAvatar(f, false)}
+            <span class="mvx-feed-copy">
+              <span class="mvx-feed-t">${escapeText(f.title)} ${strippedBadge}</span>
+              <span class="mvx-feed-s">${sub}</span>
+            </span>
+            <span class="mvx-sr">${escapeText(f.label)}${f.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+            ${mark}
+          </button>
+        </li>`;
+  };
+
+  const groups = [
+    { id: 'broadcast' as FeedCategory, label: 'Broadcast', items: filtered.filter((f) => f.category === 'broadcast') },
+    { id: 'onboard' as FeedCategory, label: 'Onboard cameras', items: filtered.filter((f) => f.category === 'onboard') },
+    { id: 'data' as FeedCategory, label: 'Data & timing', items: filtered.filter((f) => f.category === 'data') },
+  ].filter((group) => group.items.length > 0);
+
+  list.innerHTML = `
+      <section class="mvx-lib-ev">
+        <p class="mvx-lib-evh">
+          <span class="mvx-series-chip">F1</span>
+          <span class="mvx-lib-evname">${escapeText(evName)}</span>
+          ${anyLive ? '<span class="mvx-live-dot" aria-hidden="true"></span>' : ''}
+        </p>
+        ${groups
+          .map(
+            (g) => `
+          <p class="mvx-lib-gh">${escapeText(g.label)}</p>
+          <ul class="${g.id === 'onboard' ? 'mvx-lib-faces' : 'mvx-lib-list'}">
+            ${g.items.map((item) => rowFor(item, g.id === 'onboard')).join('')}
+          </ul>
+        `,
+          )
+          .join('')}
+      </section>
+    `;
+}
+
+/** Bar, buttons and drawers follow the state: which drawer is open, which feed is on. */
+function syncTheaterChrome() {
+  if (!theater.on) return;
+  if (theater.drawer === 'sources') renderTheaterSources();
+  const timing = theater.drawer === 'timing' && compactTimingWanted;
+  if (theaterSourcesEl) theaterSourcesEl.hidden = theater.drawer !== 'sources';
+  if (theaterTimingEl) theaterTimingEl.hidden = !timing;
+  theaterSourcesBtn?.classList.toggle('is-open', theater.drawer === 'sources');
+  theaterSourcesBtn?.setAttribute('aria-expanded', String(theater.drawer === 'sources'));
+  theaterTimingBtn?.classList.toggle('is-open', timing);
+  theaterTimingBtn?.setAttribute('aria-pressed', String(timing));
+  const src = sources[currentSource];
+  const now = $('theaterNow');
+  if (src && now) {
+    /* Named as the drawer names it, so the bar and the list never disagree. */
+    const text = src.weelo || src.weellzUrls?.length ? describeFeed(src).title : displaySource(src).title;
+    if (now.textContent !== text) now.textContent = text;
+  }
+}
+
+function showTheaterDrawer(which: 'sources' | 'timing' | null) {
+  theater.drawer = which;
+  if (which === 'sources') {
+    renderTheaterSources();
+    /* As the multiviewer does: on a mouse or trackpad the search field is ready to type in. */
+    if (window.matchMedia?.('(pointer: fine)').matches && !theater.query) {
+      window.setTimeout(() => { if (theater.drawer === 'sources') theaterSearch?.focus({ preventScroll: true }); }, 40);
+    }
+  }
+  syncTheaterChrome();
+  theaterShowControls();
+}
+
+/** Full screen on the overlay itself. Where the browser has no Fullscreen API the button does nothing. */
+function toggleTheaterFullscreen() {
+  if (document.fullscreenElement) {
+    leaveTheaterFullscreen();
+  } else if (watchEl) {
+    const entering = watchEl.requestFullscreen?.();
+    if (entering) void entering.catch(() => {});
+  }
+}
+
+function leaveTheaterFullscreen() {
+  if (!document.fullscreenElement) return;
+  const leaving = document.exitFullscreen?.();
+  if (leaving) void leaving.catch(() => {});
+}
+
+function syncTheaterFullscreen() {
+  if (!theaterFullBtn) return;
+  const isFs = Boolean(document.fullscreenElement);
+  theaterFullBtn.innerHTML = feedIcon(isFs ? 'minimize' : 'maximize');
+  theaterFullBtn.title = isFs ? 'Exit full screen (F)' : 'Full screen (F)';
+}
 
 const setTheater = (on: boolean) => {
-  if (on && compactTimingWanted) void setCompactTiming(false);
+  if (on === theater.on) return;
+  theater.on = on;
   document.body.classList.toggle('theater', on);
-  if (theaterOnline) theaterOnline.hidden = !on;
-  window.clearInterval(onlineMirror);
-  if (on) { mirrorOnline(); onlineMirror = window.setInterval(mirrorOnline, 5000); }
+  /* The page is locked the way the multiviewer locks it, gutter included. */
+  document.documentElement.classList.toggle('has-theater', on);
+  watchEl?.classList.toggle('mvx', on);
   if (theaterBtn) theaterBtn.ariaPressed = String(on);
-  /* The sources switch only exists in theater; leaving theater always brings the rail back. */
-  if (sourcesBtn) sourcesBtn.hidden = !on;
-  if (!on) {
-    document.body.classList.remove('theater-no-sources');
-    if (sourcesBtn) sourcesBtn.ariaPressed = 'true';
+  if (on) {
+    /* The section is the dialog while it covers the page. */
+    watchEl?.setAttribute('role', 'dialog');
+    watchEl?.setAttribute('aria-modal', 'true');
+    watchEl?.setAttribute('aria-label', 'Theater');
+    /* Timing stays as the visitor left it: open on the page, it opens here. */
+    theater.drawer = compactTimingWanted ? 'timing' : null;
+    /* The timing table moves into the drawer and back; nothing about it is rebuilt. */
+    $('theaterTimingBody')?.append(...timingNodes());
+    syncTheaterChrome();
+    theaterCloseBtn?.focus({ preventScroll: true });
+    theaterShowControls();
+  } else {
+    watchEl?.removeAttribute('role');
+    watchEl?.removeAttribute('aria-modal');
+    watchEl?.removeAttribute('aria-label');
+    theater.drawer = null;
+    window.clearTimeout(theater.idle);
+    theater.idle = 0;
+    watchEl?.classList.remove('is-idle');
+    leaveTheaterFullscreen();
+    compactTimingPanel?.append(...timingNodes());
+    theaterBtn?.focus({ preventScroll: true });
   }
 };
-if (theaterBtn) theaterBtn.onclick = () => setTheater(!document.body.classList.contains('theater'));
 
-/* Hide the sources in theater and the window takes the whole width back. */
-if (sourcesBtn) sourcesBtn.onclick = () => {
-  const off = document.body.classList.toggle('theater-no-sources');
-  sourcesBtn.ariaPressed = String(!off);
-};
-document.onkeydown = () => setTheater(false);
+if (theaterBtn) theaterBtn.onclick = () => setTheater(!theater.on);
+theaterSourcesBtn?.addEventListener('click', () => showTheaterDrawer(theater.drawer === 'sources' ? null : 'sources'));
+$('theaterSourcesClose')?.addEventListener('click', () => showTheaterDrawer(null));
+theaterTimingBtn?.addEventListener('click', () => {
+  const open = !(theater.drawer === 'timing' && compactTimingWanted);
+  theater.drawer = open ? 'timing' : null;
+  void setCompactTiming(open);
+});
+$('theaterTimingClose')?.addEventListener('click', () => { theater.drawer = null; void setCompactTiming(false); });
+theaterFullBtn?.addEventListener('click', toggleTheaterFullscreen);
+theaterCloseBtn?.addEventListener('click', () => setTheater(false));
+theaterSearch?.addEventListener('input', () => {
+  theater.query = theaterSearch.value;
+  if (theaterSearchClear) theaterSearchClear.hidden = !theater.query;
+  renderTheaterSources();
+});
+theaterSearchClear?.addEventListener('click', () => {
+  theater.query = '';
+  if (theaterSearch) { theaterSearch.value = ''; theaterSearch.focus(); }
+  theaterSearchClear.hidden = true;
+  renderTheaterSources();
+});
+$('theaterFilters')?.addEventListener('click', (e) => {
+  const tab = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-theater-filter]');
+  if (!tab) return;
+  theater.filter = tab.dataset.theaterFilter as 'all' | FeedCategory;
+  renderTheaterSources();
+  /* The tab was replaced by the redraw: keep the keyboard where the visitor left it. */
+  $('theaterFilters')?.querySelector<HTMLElement>(`[data-theater-filter="${theater.filter}"]`)?.focus({ preventScroll: true });
+});
+$('theaterList')?.addEventListener('click', (e) => {
+  const row = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-theater-source]');
+  if (!row) return;
+  void chooseSource(Number(row.dataset.theaterSource), 1);
+  showTheaterDrawer(null);
+});
+for (const event of ['pointermove', 'pointerdown', 'touchstart', 'focusin'] as const) {
+  watchEl?.addEventListener(event, theaterShowControls, { passive: true });
+}
+document.addEventListener('fullscreenchange', syncTheaterFullscreen);
+document.addEventListener('keydown', (e) => {
+  if (!theater.on) return;
+  theaterShowControls();
+  const field = (e.target as HTMLElement | null)?.closest?.('input, textarea, select');
+  if (field) {
+    if (e.key === 'Escape') (field as HTMLElement).blur();
+    return;
+  }
+  if (e.key === 'Escape') {
+    /* Escape backs out one step at a time, as it does in the multiviewer. */
+    if (theater.drawer === 'sources') { showTheaterDrawer(null); return; }
+    if (theater.drawer === 'timing') { theater.drawer = null; void setCompactTiming(false); return; }
+    if (!document.fullscreenElement) setTheater(false);
+    return;
+  }
+  if (e.key === 'f' || e.key === 'F') toggleTheaterFullscreen();
+});
+syncTheaterFullscreen();
+/* The nav is hidden in theater, and the nav is where the connection count lives. The bar carries it. */
+mountCockpitViewerCount();
+
 /* A ?mv=1 address opens the grid once the first config has landed. */
 setTimeout(() => location.search.includes('mv=1') && openMultiViewer(), 900);
 

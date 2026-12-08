@@ -52,8 +52,10 @@ describe('chip retry wiring', () => {
 
   it('clears the fallback mark on every choice the visitor makes themselves', () => {
     const between = (from: string, to: string) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
-    // the chip itself (retry, link-pending and normal branches)
-    expect(between('    b.onclick = async (click) => {', '      /* load() mints the token and opens the player').match(/fallbackMovedSelection = false;/g)).toHaveLength(3);
+    // the shared chooser behind the chip and theater's source drawer (retry, link-pending and normal branches)
+    expect(between('async function chooseSource(', 'function renderTabBar()').match(/fallbackMovedSelection = false;/g)).toHaveLength(3);
+    expect(app).toContain('b.onclick = (click) => { void chooseSource(i, click.detail); };');
+    expect(app).toContain('void chooseSource(Number(row.dataset.theaterSource), 1);');
     expect(between('async function playFourK(', '/* Clicking the 4K chip: nudge')).toContain('fallbackMovedSelection = false;');
     expect(between('      button.onclick = () => {', '      group.appendChild(button);')).toContain('fallbackMovedSelection = false;');
     expect(between('function switchToNextSource() {', 'function showNoStream(')).toContain('fallbackMovedSelection = false;');
@@ -63,7 +65,8 @@ describe('chip retry wiring', () => {
   });
 
   it('routes the already-selected click through the retry rule instead of returning early', () => {
-    const handler = app.slice(app.indexOf('    b.onclick = async (click) => {'), app.indexOf('    b.onclick = async (click) => {') + 900);
+    const start = app.indexOf('async function chooseSource(');
+    const handler = app.slice(start, start + 900);
     expect(handler).toContain('shouldRetrySelectedSource({');
     expect(handler).toContain('fallbackMoved: fallbackMovedSelection');
     expect(handler).not.toContain('if (i === currentSource) return;');
