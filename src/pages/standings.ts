@@ -175,10 +175,10 @@ async function paintLeaders(forSeason: number): Promise<void> {
     }
     const car = $('leaderTeamCar') as HTMLImageElement | null;
     if (car && slug) {
-      /* A season that has not raced has no car of its own: the grey outline stands in. */
-      const outline = forSeason !== SITE_SEASON ? (await import('../data/car-outline')).CAR_OUTLINE : '';
-      car.src = outline || TEAM_CAR(slug, 480);
-      car.alt = outline ? `The ${forSeason} car has not been revealed yet` : `${team} ${SITE_SEASON} car`;
+      /* A season that has not raced has no car of its own: the solid grey car stands in. */
+      const placeholder = forSeason > SITE_SEASON ? (await import('../data/car-placeholder')).CAR_PLACEHOLDER_SMALL : '';
+      car.src = placeholder || TEAM_CAR(slug, 480);
+      car.alt = placeholder ? `The ${forSeason} car has not been revealed yet` : `${team} ${SITE_SEASON} car`;
     }
     set('leaderTeamName', team);
     set('leaderTeamPoints', top.points);

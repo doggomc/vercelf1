@@ -45,7 +45,7 @@ function entryOf(page: TeamPage): Entry {
     color: teamSeasonColor(page),
     logo: teamSeasonLogo(page, 160),
     /* The season's own car: the library's render where that season has a folder, a photograph of
-       the car where it has none, and a grey outline for a season that has not raced. */
+       the car where it has none, and a solid grey car for a season that has not raced. */
     car: teamSeasonCar(page),
   };
 }

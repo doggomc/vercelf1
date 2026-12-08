@@ -2,7 +2,7 @@
    of another season and the teams list of another season both draw from this, so a card and a
    profile never disagree. Loaded only by the pages that show a season other than the one on show. */
 import { SITE_SEASON } from '../config';
-import { CAR_OUTLINE } from './car-outline';
+import { CAR_PLACEHOLDER, CAR_PLACEHOLDER_SMALL, CAR_PLACEHOLDER_SRCSET } from './car-placeholder';
 import { constructorColor } from './past-teams';
 import { pastCar } from './past-photos';
 import { teamLineagePages, type TeamPage } from './past-team-seasons';
@@ -38,15 +38,22 @@ export function teamSeasonColor(page: TeamPage): string {
   return current?.color ?? '#7e8188';
 }
 
-export type SeasonCar = { src: string; srcset: string; width: number; height: number; photo: boolean; outline?: boolean };
+export type SeasonCar = { src: string; srcset: string; width: number; height: number; photo: boolean; placeholder?: boolean };
 
 /** The car of that season: the library's render where that season has a folder for the team, a
  *  photograph of the car where it has none, and null when the site has neither. A season that
  *  has not raced has no car of its own and the library's folder for it holds the car of the
- *  season before, so a grey outline stands in (`outline`). */
+ *  season before, so a solid grey car in the shape of the renders stands in (`placeholder`). */
 export function teamSeasonCar(page: TeamPage, width: 480 | 960 = 960): SeasonCar | null {
   if (page.season > SITE_SEASON) {
-    return { src: CAR_OUTLINE, srcset: '', width, height: width === 480 ? 106 : 211, photo: false, outline: true };
+    return {
+      src: width === 480 ? CAR_PLACEHOLDER_SMALL : CAR_PLACEHOLDER,
+      srcset: CAR_PLACEHOLDER_SRCSET,
+      width,
+      height: width === 480 ? 106 : 211,
+      photo: false,
+      placeholder: true,
+    };
   }
   if (page.cdn) {
     return {

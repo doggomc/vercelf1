@@ -301,6 +301,11 @@ for (const [key] of Object.entries(manifest)) {
   }
 }
 assert(existsSync('dist/assets/flags/it-40.png'), 'flags are self-hosted; assets/flags is missing from dist');
+/* The grey car that stands in for a season whose car has not been revealed is published at both
+   widths the pages ask for. */
+for (const width of [480, 960]) {
+  assert(existsSync(`dist/assets/car-placeholder-${width}.webp`), `the grey car that stands in for an unrevealed season is missing from dist: assets/car-placeholder-${width}.webp`);
+}
 /* Every past-season photograph the maps name is published, and no page fetches the maps or the
    credits before a visitor asks for a past season or opens the credits page. */
 const photoMaps = readFileSync('src/data/past-photos.ts', 'utf8');

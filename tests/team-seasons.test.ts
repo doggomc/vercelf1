@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JOLPI, SITE_SEASON } from '../src/config';
@@ -7,7 +7,7 @@ import {
 } from '../src/data/past-team-seasons';
 import { FIRST_SEASON } from '../src/data/seasons';
 import { teamCarOf, teamLogoOf } from '../src/data/team-art';
-import { CAR_OUTLINE } from '../src/data/car-outline';
+import { CAR_PLACEHOLDER, CAR_PLACEHOLDER_SMALL, CAR_PLACEHOLDER_SRCSET } from '../src/data/car-placeholder';
 import { TEAM_PROFILES } from '../src/data/team-facts';
 import { loadTeamSeason } from '../src/pages/team-season';
 import { driverCardHtml, miniRowsHtml, type CardDriver } from '../src/pages/team-view';
@@ -330,8 +330,8 @@ describe('the teams list of another season', () => {
     expect(cards).toHaveLength(11);
     expect(cards.every((card) => /^\/teams\/[a-z0-9-]+\/2027\/$/.test(card.href) && findTeamPage(card.href.split('/')[2], 2027))).toBe(true);
     expect(cards.every((card) => card.position === '' && card.meta === '2027 constructor' && card.drivers.length === 2)).toBe(true);
-    /* The library's 2027 folder holds the 2026 car, so the grid shows a grey outline instead. */
-    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.car?.src === CAR_OUTLINE && !card.car.photo)).toBe(true);
+    /* The library's 2027 folder holds the 2026 car, so the grid shows a solid grey car instead. */
+    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.car?.src === CAR_PLACEHOLDER_SMALL && !card.car.photo)).toBe(true);
     expect(cards.every((card) => card.car?.alt === 'The 2027 car has not been revealed yet')).toBe(true);
     expect(cards.map((card) => card.name)).toContain('Audi');
     /* A driver the grid's portrait map holds is shown from the season's own folder. */
@@ -339,6 +339,23 @@ describe('the teams list of another season', () => {
       { name: 'Gabriel Bortoleto', face: 'https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:2027:fallback:driver:2027fallbackdriverright.webp/v1740000001/common/f1/2027/audi/gabbor01/2027audigabbor01right.webp' },
       { name: 'Nico Hülkenberg', face: 'https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,w_64,h_64/q_auto/d_common:f1:2027:fallback:driver:2027fallbackdriverright.webp/v1740000001/common/f1/2027/audi/nichul01/2027audinichul01right.webp' },
     ]);
+  });
+
+  it('ships the grey car that stands in for a season that has not raced', () => {
+    /* The two files the placeholder names are published, at the sizes the site lays out for. */
+    for (const [width, height] of [[480, 106], [960, 211]]) {
+      const file = new URL(`../assets/car-placeholder-${width}.webp`, import.meta.url);
+      expect(existsSync(file)).toBe(true);
+      const bytes = readFileSync(file);
+      const chunk = bytes.toString('latin1', 12, 16);
+      /* WebP keeps its size in the header of the first chunk: a 24-bit canvas for the extended
+         format, 14 bits per side for a plain lossy frame, 14 bits per side after the signature
+         byte for a lossless one. */
+      const size = chunk === 'VP8X' ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1]
+        : chunk === 'VP8L' ? [(bytes.readUInt32LE(21) & 0x3fff) + 1, ((bytes.readUInt32LE(21) >> 14) & 0x3fff) + 1]
+          : [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+      expect(size).toEqual([width, height]);
+    }
   });
 
   it('refuses a season the index has no constructors for', () => {
@@ -361,9 +378,9 @@ describe('the teams list of another season', () => {
       src: expect.stringContaining('/common/f1/2024/kicksauber/2024kicksaubercarright.webp'),
       srcset: expect.stringContaining('480w'), width: 960, height: 211, photo: false,
     });
-    /* A season that has not raced has no car of its own: a grey outline stands in, at both sizes. */
-    expect(teamSeasonCar(audi, 480)).toEqual({ src: CAR_OUTLINE, srcset: '', width: 480, height: 106, photo: false, outline: true });
-    expect(teamSeasonCar(audi, 960)).toEqual({ src: CAR_OUTLINE, srcset: '', width: 960, height: 211, photo: false, outline: true });
+    /* A season that has not raced has no car of its own: a solid grey car stands in, at both sizes. */
+    expect(teamSeasonCar(audi, 480)).toEqual({ src: CAR_PLACEHOLDER_SMALL, srcset: CAR_PLACEHOLDER_SRCSET, width: 480, height: 106, photo: false, placeholder: true });
+    expect(teamSeasonCar(audi, 960)).toEqual({ src: CAR_PLACEHOLDER, srcset: CAR_PLACEHOLDER_SRCSET, width: 960, height: 211, photo: false, placeholder: true });
     /* A name the maps do not hold wears the colour of the team it has become. */
     expect(teamSeasonColor(findTeamPage('lotus-f1', 2015)!)).toBe('#C9A227');
     expect(teamSeasonColor(findTeamPage('renault', 2020)!)).toBe('#FFD500');
