@@ -396,8 +396,11 @@ export function sessionFromCaption(raw, series) {
   return { key: words.replace(/\s+/g, '-').slice(0, 24) || 'session', name: name.slice(0, 40) || 'Session', date, known: false };
 }
 
+/** "Part 2" — a long race is published in parts, each with a player of its own. */
+const partOf = (text) => /^(?:part|pt)\s*(\d{1,2})$/i.exec(String(text || '').trim());
+
 /** Every ok.ru player of a page, in page order, with the caption above it split into the session
- *  it belongs to and the provider it is. */
+ *  it belongs to, the part it is and the provider it is. */
 export function playersFromPage(html) {
   const start = html.indexOf('fullstory block_elem');
   const content = start >= 0 ? html.slice(start) : html;
@@ -415,16 +418,30 @@ export function playersFromPage(html) {
     seen.add(parsed.pathname);
     const before = captions.filter((caption) => caption.at < match.index);
     const last = before[before.length - 1];
-    let provider = '', session = '';
+    let provider = '', session = '', part = '';
     if (last) {
-      if (isProviderCaption(last.text)) {
-        provider = last.text;
-        for (let i = before.length - 2; i >= 0; i--) if (!isProviderCaption(before[i].text)) { session = before[i].text; break; }
-      } else session = last.text;
+      /* The caption nearest above a player is its provider when it names one, then its part when
+         the page numbers its parts, then the session: the nearest caption that names neither. */
+      let i = before.length - 1;
+      if (isProviderCaption(before[i].text)) { provider = before[i].text; i -= 1; }
+      if (i >= 0 && partOf(before[i].text)) { part = `Part ${partOf(before[i].text)[1]}`; i -= 1; }
+      for (; i >= 0; i--) if (!isProviderCaption(before[i].text) && !partOf(before[i].text)) { session = before[i].text; break; }
     }
-    players.push({ provider: normalizeProvider(provider), url: parsed.href, session });
+    players.push({ provider: normalizeProvider(provider), url: parsed.href, session, part, at: match.index });
   }
-  return players;
+  /* A part the page links to instead of embedding it — the "Race Link" above the parts. When one
+     player sits above the parts and one part has no player under it, that player is that part. */
+  const numbered = captions.filter((caption) => partOf(caption.text));
+  const firstPart = numbered[0];
+  const carried = players.filter((player) => player.part);
+  if (firstPart && carried.length) {
+    const firstCarried = Math.min(...carried.map((player) => player.at));
+    const carriedParts = new Set(carried.map((player) => player.part));
+    const open = numbered.filter((caption) => caption.at < firstCarried && !carriedParts.has(`Part ${partOf(caption.text)[1]}`)).map((caption) => `Part ${partOf(caption.text)[1]}`);
+    const linked = players.filter((player) => !player.part && player.at < firstPart.at);
+    if (linked.length && linked.length === open.length) linked.forEach((player, index) => { player.part = open[index]; });
+  }
+  return players.map(({ at, ...player }) => player);
 }
 
 /** The date a page states in words, in a caption or in its title. A slug's figures can be read
@@ -437,7 +454,7 @@ export function pageDate(html) {
     const date = dateFromText(decodeEntities(match[1].replace(/<[^>]*>/g, ' ')));
     if (date) return date;
   }
-  return dateFromText(decodeEntities((html.match(/<title>([^<]*)<\/title>/) || [])[1]));
+  return dateFromText(decodeEntities((html.match(/<title>([^<]*)<\/title>/) || [])[1] || ''));
 }
 
 /** The session a player's caption names on a given page. "January 22" on a page of 2026 is the
@@ -463,13 +480,18 @@ export function itemsFromPlayers(base, players, fetchedAt, stated = null) {
   for (const player of players) {
     // Formula 1 publishes what its slug names; the other categories publish whatever their page
     // names, even when the slug names a session too ("race-motogp-…" holds three classes' races).
-    const caption = (base.series !== 'f1' || !base.named) && player.session ? captionSession(player.session, base) : null;
+    const read = (base.series !== 'f1' || !base.named) && player.session ? captionSession(player.session, base) : null;
+    /* A part is another player of the session the page names above it; when that is not a session
+       the table knows, the page is publishing parts of the session its slug names. */
+    const caption = player.part && read && !read.known ? { key: base.sessionKey, name: base.session, date: null, known: true } : read;
     const key = caption ? caption.key : base.sessionKey;
     // Players under one caption are one session; two captions that read alike are kept apart by
     // their own words until the page is known to name no session at all.
     const id = caption && !caption.known ? `${key}|${player.session}` : key;
     if (!items.has(id)) items.set(id, { ...item(caption ? caption.name : base.session, key, caption?.date || date, []), known: caption ? caption.known : true, caption: caption ? player.session : '' });
-    items.get(id).players.push({ provider: player.provider, url: player.url });
+    // The part is what tells the players of this session apart, so it leads the label.
+    const label = player.part ? (player.provider && player.provider !== 'OK.ru' ? `${player.provider} · ${player.part}` : player.part) : player.provider;
+    items.get(id).players.push({ provider: label, url: player.url });
   }
   let list = [...items.values()];
   /* A page that names no session in words the table knows is naming its own: the slug's session,
@@ -570,7 +592,8 @@ async function main() {
     let changed = 0;
     for (const item of (existing.items || [])) {
       for (const player of item.players || []) {
-        const next = normalizeProvider(player.provider);
+        // "Part 2" (or "Sky Sports · Part 2") names the part, not a broadcaster: leave it be.
+        const next = /(?:^|\s·\s)Part\s\d{1,2}$/.test(String(player.provider || '')) ? player.provider : normalizeProvider(player.provider);
         if (next !== player.provider) { player.provider = next; changed += 1; }
       }
     }

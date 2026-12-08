@@ -19,6 +19,18 @@ describe('replays feed', () => {
     expect(safeSource('https://ok.ru.evil.test/videoembed/123')).toBeNull();
     expect(safeSource('https://ok.ru/videoembed/123/other')).toBeNull();
   });
+  it('names each player of a race published in parts by its part', () => {
+    const items = [{slug:'nascar-2021-yellawood-500-full-race-replay',series:'nascar' as Series,season:2021,session:'Race',sessionKey:'race',event:'Yellawood 500',date:null,players:[
+      {provider:'Part 1',url:'https://ok.ru/videoembed/2487045589540?autoplay=1'},{provider:'Part 2',url:'https://ok.ru/videoembed/2487045392932'},{provider:'Part 3',url:'https://ok.ru/videoembed/2487045458468'}]}];
+    const [e] = fullRacesEvents(items);
+    expect(e.sessions).toHaveLength(1);
+    expect(e.sessions[0].replay.sources.map(x=>x.label)).toEqual(['Part 1','Part 2','Part 3']);
+    // The archive itself keeps the two races it holds in parts as one session each.
+    const parts = Object.fromEntries(archive.items.filter(item => item.slug.startsWith('nascar-2021-') && /yellawood|coke-zero/.test(item.slug)).map(item => [item.slug, item]));
+    expect(Object.keys(parts).sort()).toEqual(['nascar-2021-coke-zero-sugar-400-full-race-replay','nascar-2021-yellawood-500-full-race-replay']);
+    expect(Object.values(parts).map(item => item.sessionKey)).toEqual(['race','race']);
+    expect(Object.values(parts).map(item => item.players.map(p => p.provider))).toEqual([['Part 1','Part 2'],['Part 1','Part 2','Part 3']]);
+  });
   it('places every Formula 1 page of the archive on a round of its own season', () => {
     const events = fullRacesEvents(archive.items);
     const f1 = events.filter(e => e.series === 'f1');

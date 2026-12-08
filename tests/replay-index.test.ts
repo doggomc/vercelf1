@@ -135,6 +135,34 @@ describe('replay index script', () => {
     expect(items.every((item: any) => item.series === 'f2' && item.season === 2026 && item.event === 'Abu Dhabi Grand Prix')).toBe(true);
   });
 
+  it('keeps a race published in parts as one session, each player named by its part', () => {
+    const page = `<div class="fullstory block_elem">
+  <p><strong>Race</strong><br /><a href="//ok.ru/videoembed/1?autoplay=1">Link</a></p>
+  <p><strong>2001 NASCAR YellaWood 500 Full Race Replay</strong></p>
+  <p><strong>Part 1</strong></p>
+  <p><strong>Part 2</strong></p>
+  <div class="video-responsive"><iframe src="//ok.ru/videoembed/2"></iframe></div>
+  <p><strong>Part 3</strong></p><p><strong>SkySports</strong></p>
+  <div class="video-responsive"><iframe src="//ok.ru/videoembed/3"></iframe></div>
+  <p><strong>Race details</strong></p>
+</div>`;
+    const base = metaFromSlug('nascar-2021-yellawood-500-full-race-replay');
+    const items = itemsFromPlayers(base, playersFromPage(page), '2026-12-08T00:00:00Z', pageDate(page));
+    // The page links to part 1 instead of embedding it, and the heading above the parts is not a
+    // session the table knows: the parts are the race the slug names.
+    expect(items.map((item: any) => [item.sessionKey, item.session, item.players.map((p: any) => [p.provider, p.url])])).toEqual([
+      ['race', 'Race', [['Part 1', 'https://ok.ru/videoembed/1?autoplay=1'], ['Part 2', 'https://ok.ru/videoembed/2'], ['SkySports · Part 3', 'https://ok.ru/videoembed/3']]],
+    ]);
+    // A part under a session the table knows joins that session, whatever the slug says.
+    const practice = itemsFromPlayers(base, [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/4', session: 'Practice', part: 'Part 2' }], 'now', null);
+    expect(practice.map((item: any) => [item.sessionKey, item.session, item.players.map((p: any) => p.provider)])).toEqual([['fp1', 'Practice 1', ['Part 2']]]);
+    // Two players above the parts and one part with none under it: nothing is guessed.
+    const two = `<div class="fullstory block_elem"><p><strong>Race</strong></p>
+  <a href="//ok.ru/videoembed/5">One</a><a href="//ok.ru/videoembed/6">Two</a>
+  <p><strong>Part 1</strong></p><p><strong>Part 2</strong></p><iframe src="//ok.ru/videoembed/7"></iframe></div>`;
+    expect(playersFromPage(two).map((player: any) => player.part)).toEqual(['', '', 'Part 2']);
+  });
+
   it('keeps the session a Formula 1 slug names, whatever its captions say', () => {
     const base = metaFromSlug('race-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-6-2026-formula-1');
     const items = itemsFromPlayers(base, [
