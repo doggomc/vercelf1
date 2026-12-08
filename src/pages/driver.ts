@@ -184,12 +184,13 @@ async function paint(): Promise<void> {
   /* A past season's links, colours and photographs are fetched with the season; the season on
      show asks for none of them and links every driver and team of its own grid, as it always
      has. */
-  const [photos, eraColors, pastPortraits, flags, teamPages] = await Promise.all([
+  const [photos, eraColors, pastPortraits, flags, teamPages, numbers] = await Promise.all([
     past ? import('../data/past-photos').catch(() => null) : null,
     past ? import('../data/past-teams').catch(() => null) : null,
     past ? import('../data/past-portraits').catch(() => null) : null,
     past ? import('../data/past-driver-flags').catch(() => null) : null,
     past ? import('../data/past-team-seasons').catch(() => null) : null,
+    past ? import('../data/driver-numbers').catch(() => null) : null,
   ]);
   const flag = past ? flags?.nationalityFlag(driver.nationality) ?? '' : NATIONALITY_FLAG[driver.nationality ?? ''] ?? '';
   const driverHref = (full: string): string | null => (past ? index.pastDriverHref(full, year) : `/drivers/${slugify(full)}/`);
@@ -275,7 +276,9 @@ async function paint(): Promise<void> {
 
   const nameNode = $('dpName');
   if (nameNode) nameNode.innerHTML = `<span class="dp-first">${esc(first)}</span><span class="dp-last">${esc(last)}</span>`;
-  setText('dpNumber', driver.permanentNumber ?? driver.code ?? '');
+  /* The feed's record of a driver holds the number he is known by today, so a past season shows
+     the number he raced under then. */
+  setText('dpNumber', (past ? numbers?.seasonNumber(year, driver.driverId) : driver.permanentNumber) || driver.code || '');
 
   const photo = $('dpPhoto') as HTMLImageElement | null;
   const well = $('dpPortrait');

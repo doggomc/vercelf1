@@ -14,7 +14,6 @@
 import { SITE_SEASON } from '../config';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT } from '../data/driver-portraits';
-import { seasonNumber } from '../data/driver-numbers';
 import { constructorColor } from '../data/past-teams';
 import { nationalityFlag } from '../data/past-driver-flags';
 import { PORTRAIT_ALIAS, portraitOfSeason } from '../data/portraits';
@@ -92,15 +91,16 @@ function paintCars(season: number, rows: StandingRow[], car: (season: number, id
 async function showFuture(season: number, card: CardRenderer): Promise<boolean> {
   const grid = $('driverGrid');
   if (!grid) return false;
-  const [{ pastDriverHref }, { teamSeasonPages }, { teamSeasonColor }] = await Promise.all([
-    import('../data/past-driver-seasons'), import('../data/past-team-seasons'), import('../data/team-look'),
+  const [{ pastDriverHref }, { teamSeasonPages }, { teamSeasonColor }, { seasonNumber }] = await Promise.all([
+    import('../data/past-driver-seasons'), import('../data/past-team-seasons'), import('../data/team-look'), import('../data/driver-numbers'),
   ]);
   /* A driver the index has no page of that season for is a card, not a link to a page the build
      never wrote. */
   const hrefOf = (driver: { givenName: string; familyName: string }) =>
     pastDriverHref(`${driver.givenName} ${driver.familyName}`, season);
   /* The feed names a driver by the number he is known by today; where the site knows the number
-     he races under in this season, that is the one the card shows. */
+     he races under in this season, that is the one the card shows, and the feed's own stands
+     for the rest once the season has started. */
   const numbered = (row: StandingRow): StandingRow => {
     const number = seasonNumber(season, row.Driver.driverId);
     return number ? { ...row, Driver: { ...row.Driver, permanentNumber: number } } : row;
@@ -154,12 +154,12 @@ export async function showSeason(season: number, showCurrent: () => void | Promi
       /* A season that has not raced has no cars of its own to show. */
       paintCars(season, [], () => null);
     } else {
-      const [{ rows, round }, { pastCar, pastDriverPhoto, pastDriverHref, paintPortraits }] = await Promise.all([
+      const [{ rows, round }, { numberedRows, pastCar, pastDriverPhoto, pastDriverHref, paintPortraits }] = await Promise.all([
         loadStandings(season), import('./drivers-past'),
       ]);
       await gone;
       /* Every driver of a past season has a page of his own for that season, so every card is a link. */
-      grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
+      grid.innerHTML = numberedRows(rows, season).map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
         pastDriverHref(`${row.Driver.givenName} ${row.Driver.familyName}`, season), nationalityFlag(row.Driver.nationality))).join('');
       paintPortraits(grid, rows, season, pastDriverPhoto);
       paintCars(season, rows, pastCar);

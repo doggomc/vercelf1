@@ -112,7 +112,8 @@ async function paintPast(page: TeamPage, index: TeamIndex, entry: Entry): Promis
       givenName: driver.givenName,
       familyName: driver.familyName,
       nationality: driver.nationality,
-      number: driver.permanentNumber ?? driver.code ?? '',
+      /* The number he carried for this team that season, not the one the feed knows him by today. */
+      number: seasonNumber(page.season, driver.driverId, page.constructorId) || driver.code || '',
       standing: `P${row.position} · ${row.points} pts`,
       label: `P${row.position}, ${row.points} points`,
       flag: nationalityFlag(driver.nationality),

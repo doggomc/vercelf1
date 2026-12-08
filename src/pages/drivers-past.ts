@@ -4,12 +4,19 @@
    that season. The page's own card renderer knows one kind of portrait, so the picture is
    swapped into the card it already drew rather than taught to every caller, and a driver with
    neither picture keeps the portrait the card was drawn with. */
+import { seasonNumber } from '../data/driver-numbers';
 import { pastDriverHref } from '../data/past-driver-seasons';
 import { pastCar, pastDriverPhoto } from '../data/past-photos';
 import { pastPortraitOf } from '../data/past-portraits';
 import type { StandingRow } from './driver-core';
 
 export { pastCar, pastDriverPhoto, pastDriverHref };
+
+/** The season's rows with the number each driver raced under in it. The feed's record of a
+ *  driver holds the number he is known by today, so every season of his would show that one. */
+export function numberedRows(rows: StandingRow[], season: number): StandingRow[] {
+  return rows.map((row) => ({ ...row, Driver: { ...row.Driver, permanentNumber: seasonNumber(season, row.Driver.driverId) } }));
+}
 
 export function paintPortraits(grid: HTMLElement, rows: StandingRow[], season: number,
   photo: (id: string | null | undefined) => string | null): void {
