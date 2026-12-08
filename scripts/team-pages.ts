@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { finalizeHtml } from './finalize-html';
 import { TEAM_PROFILES } from '../src/data/team-facts';
 import { SCHEDULE_SEASON } from '../src/data/schedule';
 
@@ -106,6 +107,7 @@ export function teamPages(): Plugin {
             writeFileSync(sitemapPath, sitemap.replace('</urlset>', `${entries.join('\n')}\n</urlset>`));
           }
         }
+        finalizeHtml();
       },
     },
   };

@@ -160,7 +160,10 @@ for (const name of ['schedule.html', 'drivers.html', 'teams.html', 'standings.ht
    two live tables: it fetches both championships, caches each, paints the two
    leader cards, and has an error state. That is a page of work, so it gets its
    own allowance rather than forcing the shell budget up for everyone else. */
-const STANDINGS_BUDGET = 8 * 1024 + 768;
+/* Raised by 64 B, once: the preload helper in the shared shell now resolves a lazy chunk's
+   stylesheet against the module's own URL rather than the page, so an offloaded asset origin is
+   not asked for it through the document's host. Every page that imports the shell pays it. */
+const STANDINGS_BUDGET = 8 * 1024 + 832;
 const standingsSize = pageGzip('standings.html');
 console.log(`standings gzip: ${standingsSize} B of ${STANDINGS_BUDGET}`);
 assert(standingsSize < STANDINGS_BUDGET, `standings.html ships ${standingsSize} B gzip — over the ${STANDINGS_BUDGET} B budget`);
@@ -363,14 +366,19 @@ console.log(`studio portraits: ${studioFiles.length / 2} cut-outs with their hea
 assert(existsSync('dist/assets/fonts/ZenDots-latin.woff2'), 'the Zen Dots face for racing numbers is missing from dist');
 assert(readFileSync('dist/fonts.css', 'utf8').includes("font-family: 'Zen Dots'"), 'fonts.css no longer declares Zen Dots');
 // Every preloaded font must exactly match a CSS URL to avoid a second download.
-for (const page of ['index.html', 'schedule.html', 'grand-prix.html', 'cockpit.html', 'drivers.html', 'teams.html']) {
-  const html = readFileSync(`dist/${page}`, 'utf8');
+const htmlFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const path = `${dir}/${entry.name}`;
+  if (entry.isDirectory()) return ['assets', 'bundles', 'font-cache'].includes(entry.name) ? [] : htmlFiles(path);
+  return entry.name.endsWith('.html') ? [path] : [];
+});
+for (const file of htmlFiles('dist')) {
+  const html = readFileSync(file, 'utf8');
   const css = html.match(/<style data-freef1-fonts>([\s\S]*?)<\/style>/)?.[1];
-  assert(css, `${page} is missing its inline font declarations`);
-  assert(html.includes('href="data:image/svg+xml;base64,'), `${page} is missing its inline favicon`);
+  assert(css, `${file} is missing its inline font declarations`);
+  assert(html.includes('href="data:image/svg+xml;base64,'), `${file} is missing its inline favicon`);
   for (const match of html.matchAll(/href="(\/font-cache\/[^" ]+\.woff2)"/g)) {
-    assert(existsSync(`dist${match[1]}`), `${page} has a missing preloaded font`);
-    assert(css.includes(match[1]), `${page} font preload and stylesheet disagree`);
+    assert(existsSync(`dist${match[1]}`), `${file} has a missing preloaded font`);
+    assert(css.includes(match[1]), `${file} font preload and stylesheet disagree`);
   }
 }
 
@@ -381,6 +389,21 @@ for (const page of PAGES) {
     const path = match[1];
     if (/\.(js|css|woff2|png|svg|jpg|webp|html)$/.test(path)) assert(existsSync(`dist${path}`), `Missing local asset ${path}`);
   }
+}
+/* A page fetches nothing from its own origin but itself: fonts, icons and the seasonal layer are
+   inlined or content-addressed by scripts/finalize-html.ts, and every other asset is one the
+   static offload can point at another origin. */
+for (const file of htmlFiles('dist')) {
+  const html = readFileSync(file, 'utf8');
+  for (const ref of ['/fonts.css', '/seasonal-brand.js', '/christmas-theme.css', '/christmas-hat.svg', '/assets/fonts/']) {
+    assert(!html.includes(ref), `${file} still loads ${ref} from its own origin`);
+  }
+  /* The seasonal layer is in the stylesheet the page loads, or inline where it loads none. */
+  const seasonal = html.includes('data-freef1-seasonal') || [...html.matchAll(/<link\b[^>]*>/g)].some((match) => {
+    const href = /rel="stylesheet"/.test(match[0]) && /href="(\/bundles\/[^"]+\.css)"/.exec(match[0])?.[1];
+    return href && readFileSync(`dist${href}`, 'utf8').includes('/* freef1-seasonal */');
+  });
+  assert(seasonal, `${file} has no seasonal layer`);
 }
 const vercelCfg = JSON.parse(readFileSync('vercel.json', 'utf8'));
 assert(vercelCfg.outputDirectory === 'dist' && vercelCfg.cleanUrls === true, 'vercel.json must serve clean URLs');

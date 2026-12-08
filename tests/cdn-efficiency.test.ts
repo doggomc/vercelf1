@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { ROUND_FLAGS } from '../src/pages/schedule-format';
 
 describe('CDN request efficiency', () => {
@@ -25,6 +25,40 @@ describe('CDN request efficiency', () => {
     for (const code of ROUND_FLAGS) expect(map).toMatch(new RegExp(`\\b${code}:`));
     expect(source).toContain('data-circuit-src');
     expect(source).toContain("rootMargin: '1000px 0px'");
+  });
+  it('leaves a page with nothing to fetch from its own origin but itself', () => {
+    /* Fonts, icons and the seasonal layer are inlined or content-addressed by the final pass,
+       so the source tags it replaces are still there and the built pages no longer have them. */
+    for (const file of ['index.html', 'driver.html', 'team.html', 'grand-prix.html', 'src/templates/driver.html', 'src/templates/team.html']) {
+      const html = readFileSync(file, 'utf8');
+      expect(html, file).toContain('<link rel="stylesheet" href="/fonts.css">');
+      expect(html, file).toContain('<script src="/seasonal-brand.js"></script>');
+      expect(html, file).toContain('<link rel="stylesheet" href="/christmas-theme.css">');
+    }
+    const finalPass = readFileSync('scripts/finalize-html.ts', 'utf8');
+    for (const tag of ['<link rel="stylesheet" href="/fonts.css">', '<script src="/seasonal-brand.js"></script>', '<link rel="stylesheet" href="/christmas-theme.css">']) {
+      expect(finalPass).toContain(tag);
+    }
+    if (existsSync('dist/index.html')) {
+      const built = readFileSync('dist/index.html', 'utf8');
+      for (const ref of ['href="/fonts.css"', '/seasonal-brand.js', '/christmas-theme.css', '/christmas-hat.svg']) expect(built).not.toContain(ref);
+      expect(built).toContain('data-freef1-fonts');
+    }
+    /* Lazy chunk stylesheets are listed for the preload helper without a leading slash, and the
+       helper used to answer "/" + path, which resolves against the page rather than the asset. */
+    const config = readFileSync('vite.config.ts', 'utf8');
+    expect(config).toContain('preloadFromModuleUrl()');
+    expect(config).toContain('return\\s+"\\/"\\+dep');
+    expect(config).toContain('import.meta.url');
+    if (existsSync('dist/bundles')) {
+      const helpers = readdirSync('dist/bundles').filter(file => file.endsWith('.js'))
+        .map(file => readFileSync(`dist/bundles/${file}`, 'utf8')).filter(code => code.includes('modulepreload'));
+      expect(helpers.length).toBeGreaterThan(0);
+      for (const code of helpers) {
+        expect(code).not.toMatch(/return\s*"\/"\+\w+\s*\}/);
+        expect(code).toMatch(/new URL\([^)]*import\.meta\.url\)/);
+      }
+    }
   });
   it('bundles notice and outage styles into one on-demand stylesheet', () => {
     expect(readFileSync('src/styles/notice.css', 'utf8')).toContain("@import './outage.css'");

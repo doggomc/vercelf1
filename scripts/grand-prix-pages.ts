@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import type { Plugin } from 'vite';
+import { finalizeHtml } from './finalize-html';
 import { SCHEDULE_SEASON } from '../src/data/schedule';
 import { loadSchedules, scheduleFor, SEASONS } from '../src/data/schedules';
 import { PAST_SEASONS } from '../src/data/past-seasons';
@@ -47,5 +48,6 @@ export function grandPrixPages(): Plugin {
       console.log(`grand prix pages: ${used.size} written for ${season}`);
     }
     if (sitemap && !sitemap.includes(`/grand-prix/${SCHEDULE_SEASON}/`)) writeFileSync(sitemapPath, sitemap.replace('</urlset>', `${entries.join('\n')}\n</urlset>`));
+    finalizeHtml();
   }}};
 }

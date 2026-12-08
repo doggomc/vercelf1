@@ -3,10 +3,11 @@ import { driverPages } from './scripts/driver-pages';
 import { teamPages } from './scripts/team-pages';
 import { grandPrixPages } from './scripts/grand-prix-pages';
 import { seasonHtml } from './scripts/season-html';
+import { finalizeHtml } from './scripts/finalize-html';
 import { resolve, extname, join, relative, sep } from 'node:path';
 import { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, cpSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, cpSync, writeFileSync, unlinkSync } from 'node:fs';
 
 /* Static files live in the repo root, not in a public/ folder:
    - assets/      photos, fonts, icons — served at /assets/*
@@ -324,57 +325,38 @@ function dedupeRootAssets(): Plugin {
   };
 }
 
+/** Vite's preload helper resolves the stylesheet of a lazy chunk against the page ("/" + path),
+ *  so a build whose assets are served from another origin still asks the page's host for it. The
+ *  chunk always sits beside the assets it preloads, so resolve against the module's own URL. */
+function preloadFromModuleUrl(): Plugin {
+  const helper = /function\(dep\)\s*\{\s*return\s+"\/"\+dep\s*\}/;
+  let patched = 0;
+  return {
+    name: 'freef1-preload-from-module-url',
+    apply: 'build',
+    renderChunk(code) {
+      if (!helper.test(code)) return null;
+      patched++;
+      return { code: code.replace(helper, 'function(dep) { return new URL(dep[0] === "/" ? dep : "/"+dep, import.meta.url).href }'), map: null };
+    },
+    closeBundle() {
+      if (!patched) throw new Error('The Vite preload helper was not found in any chunk; update preloadFromModuleUrl() in vite.config.ts');
+    },
+  };
+}
+
 /** Publish content-addressed fonts and inline their small declarations and favicon.
  * HTML preloads and font-face rules share exactly the same URLs, allowing safe
- * long-lived browser caching without making changed font files stale. */
+ * long-lived browser caching without making changed font files stale. The work is in
+ * scripts/finalize-html.ts, which every page generator runs as well: Rollup runs closeBundle
+ * hooks in parallel, so a page written after this one would keep its unversioned fonts. */
 function versionedFonts(): Plugin {
-  return { name: 'freef1-versioned-fonts', apply: 'build', closeBundle: { order: 'post', handler() {
-    const fontDir = join(DIST_DIR, 'assets/fonts');
-    const output = join(DIST_DIR, 'font-cache');
-    const cssFile = join(DIST_DIR, 'fonts.css');
-    if (!existsSync(cssFile)) throw new Error('Missing fonts.css');
-    const versions = new Map<string, string>();
-    for (const file of readdirSync(fontDir)) {
-      if (!/\.woff2$/i.test(file)) continue;
-      const data = readFileSync(join(fontDir, file));
-      const hash = createHash('sha256').update(data).digest('hex').slice(0, 16);
-      const version = file.replace(/\.woff2$/i, `-${hash}.woff2`);
-      versions.set(`/assets/fonts/${file}`, `/font-cache/${version}`);
-    }
-    // Only files referenced by CSS are included; missing references fail the build.
-    let css = readFileSync(cssFile, 'utf8').replace(/\/assets\/fonts\/[a-z0-9.-]+\.woff2/gi, (path) => {
-      const versioned = versions.get(path);
-      if (!versioned) throw new Error(`Missing font: ${path}`);
-      return versioned;
-    });
-    mkdirSync(output, { recursive: true });
-    for (const [original, versioned] of versions) cpSync(join(DIST_DIR, original.slice(1)), join(DIST_DIR, versioned.slice(1)));
-    const icon = readFileSync(join(DIST_DIR, 'assets/favicon.svg'));
-    const favicon = `data:image/svg+xml;base64,${icon.toString('base64')}`;
-    const apple = readFileSync(join(DIST_DIR, 'assets/apple-touch-icon.png'));
-    const appleHash = createHash('sha256').update(apple).digest('hex').slice(0, 16);
-    const appleUrl = `/font-cache/apple-touch-icon-${appleHash}.png`;
-    writeFileSync(join(DIST_DIR, appleUrl.slice(1)), apple);
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const path = join(dir, entry.name);
-        if (entry.isDirectory()) { if (entry.name !== 'assets' && entry.name !== 'bundles' && entry.name !== 'font-cache') walk(path); continue; }
-        if (!entry.name.endsWith('.html')) continue;
-        const original = readFileSync(path, 'utf8');
-        let html = original.replace('<link rel="stylesheet" href="/fonts.css">', `<style data-freef1-fonts>${css}</style>`)
-          .replaceAll('href="/assets/favicon.svg"', `href="${favicon}"`)
-          .replaceAll('href="/assets/apple-touch-icon.png"', `href="${appleUrl}"`);
-        for (const [from, to] of versions) html = html.replaceAll(`href="${from}"`, `href="${to}"`);
-        if (html !== original) writeFileSync(path, html);
-      }
-    };
-    walk(DIST_DIR);
-  }}};
+  return { name: 'freef1-versioned-fonts', apply: 'build', closeBundle: { order: 'post', handler() { finalizeHtml(); } } };
 }
 
 export default defineConfig({
   publicDir: false,
-  plugins: [configuredBackend(), seasonHtml(), serveStaticFolders(), dedupeRootAssets(), driverPages(), teamPages(), grandPrixPages(), versionedFonts()],
+  plugins: [configuredBackend(), seasonHtml(), serveStaticFolders(), dedupeRootAssets(), driverPages(), teamPages(), grandPrixPages(), preloadFromModuleUrl(), versionedFonts()],
   server: {
     host: '0.0.0.0', port: 4173,
     allowedHosts: ['.e2b.app', 'localhost'],

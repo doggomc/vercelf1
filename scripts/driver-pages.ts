@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { finalizeHtml } from './finalize-html';
 import { SCHEDULE_SEASON } from '../src/data/schedule';
 
 const ROOT = import.meta.dirname ? resolve(import.meta.dirname, '..') : resolve('.');
@@ -165,6 +166,7 @@ export function driverPages(): Plugin {
         drivers: grid,
       }, null, 2) + '\n');
       console.log(`driver pages: ${slugs.length} written from the ${source} grid`);
+      finalizeHtml();
     } },
   };
 }

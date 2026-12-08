@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 describe('Christmas branding', () => {
@@ -15,10 +17,73 @@ describe('Christmas branding', () => {
     expect(check('2026-12-31T21:59:59Z')).toMatchObject({festive:true,links:{manifest:{href:'/manifest-christmas.webmanifest'},icon:{href:'/assets/christmas-icon-192.png'}}});
     expect(check('2026-12-31T22:00:00Z')).toMatchObject({festive:false,links:{manifest:{href:'/manifest.webmanifest'},icon:{href:'/assets/favicon.svg'}}});
   });
-  it('loads seasonal branding on every page and preserves the app identity', () => {
+  it('loads seasonal branding on every page and preserves the app identity', async () => {
+    /* The source pages carry the two tags; the build inlines what they load, so a built page
+       asks its own origin for neither the script nor the stylesheet, nor for the hat it draws. */
     for (const file of readdirSync('.').filter(file => file.endsWith('.html'))) {
-      expect(readFileSync(file,'utf8'), file).toContain('/seasonal-brand.js');
-      expect(readFileSync(file,'utf8'), file).toContain('/christmas-theme.css');
+      const html = readFileSync(file,'utf8');
+      expect(html, file).toContain('<script src="/seasonal-brand.js"></script>');
+      expect(html, file).toContain('<link rel="stylesheet" href="/christmas-theme.css">');
+    }
+    /* Run the build's final pass on pages of its own, with the files it needs beside them. */
+    const { finalizeHtml } = await import('../scripts/finalize-html');
+    const root = mkdtempSync(join(tmpdir(), 'freef1-seasonal-'));
+    try {
+      const dist = join(root, 'dist');
+      mkdirSync(join(dist, 'assets/fonts'), { recursive: true });
+      mkdirSync(join(dist, 'bundles'), { recursive: true });
+      cpSync('site-assets/fonts.css', join(dist, 'fonts.css'));
+      cpSync('assets/favicon.svg', join(dist, 'assets/favicon.svg'));
+      cpSync('assets/apple-touch-icon.png', join(dist, 'assets/apple-touch-icon.png'));
+      cpSync('assets/fonts', join(dist, 'assets/fonts'), { recursive: true });
+      const chrome = join(dist, 'bundles/layout-test.css');
+      writeFileSync(chrome, '.brand-mark { width: 28px }');
+      const head = [
+        '<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">',
+        '<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">',
+        '<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/ZenDots-latin.woff2" crossorigin>',
+        '<link rel="stylesheet" href="/fonts.css">',
+        '<script src="/seasonal-brand.js"></script>',
+        '<link rel="stylesheet" href="/christmas-theme.css">',
+      ];
+      /* One page loads the chrome stylesheet; the other loads none, as the cockpits do. */
+      const withChrome = join(dist, 'index.html');
+      const without = join(dist, 'cockpit.html');
+      writeFileSync(withChrome, `<link rel="stylesheet" crossorigin href="/bundles/layout-test.css">${head.join('')}`);
+      writeFileSync(without, head.join(''));
+      finalizeHtml(dist);
+      const html = readFileSync(withChrome, 'utf8');
+      const bare = readFileSync(without, 'utf8');
+      const stylesheet = readFileSync(chrome, 'utf8');
+      for (const page of [html, bare]) {
+        expect(page).not.toContain('/seasonal-brand.js');
+        expect(page).not.toContain('/christmas-theme.css');
+        expect(page).toContain('data:image/svg+xml;base64,');
+        /* Fonts, favicon and touch icon are inlined or content-addressed as well. */
+        expect(page).toContain('<style data-freef1-fonts>');
+        expect(page).not.toContain('href="/fonts.css"');
+        expect(page).not.toContain('href="/assets/favicon.svg"');
+        const versioned = page.match(/href="(\/font-cache\/ZenDots-latin-[a-f0-9]{16}\.woff2)"/)?.[1];
+        expect(versioned && existsSync(join(dist, versioned.slice(1)))).toBeTruthy();
+        expect(page).toMatch(new RegExp(`url\\(['"]?${versioned!.replaceAll('/', '\\/')}['"]?\\)`));
+        expect(page).toMatch(/href="\/font-cache\/apple-touch-icon-[a-f0-9]{16}\.png"/);
+      }
+      /* The layer rides in the stylesheet the page already loads, hat and all. */
+      expect(stylesheet.startsWith('.brand-mark { width: 28px }/* freef1-seasonal */')).toBe(true);
+      expect(stylesheet).toContain('data:image/svg+xml;base64,');
+      expect(stylesheet).not.toContain('/christmas-hat.svg');
+      expect(html).not.toContain('data-freef1-seasonal');
+      expect(html).not.toContain('/christmas-hat.svg');
+      /* A page with no chrome stylesheet carries it inline. */
+      expect(bare).toContain('<style data-freef1-seasonal>/* freef1-seasonal */');
+      expect(bare).not.toContain('/christmas-hat.svg');
+      /* The pass is idempotent: the page generators and the plugin all run it. */
+      finalizeHtml(dist);
+      expect(readFileSync(withChrome, 'utf8')).toBe(html);
+      expect(readFileSync(without, 'utf8')).toBe(bare);
+      expect(readFileSync(chrome, 'utf8')).toBe(stylesheet);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
     const normal = JSON.parse(readFileSync('site-assets/manifest.webmanifest','utf8'));
     const christmas = JSON.parse(readFileSync('site-assets/manifest-christmas.webmanifest','utf8'));
