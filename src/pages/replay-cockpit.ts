@@ -6,42 +6,34 @@ import { initPageGate } from '../features/page-gate';
 import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
-import { replayRailWidth } from '../features/replay-rail-layout';
-import { fetchWeekends, safeSource, seriesNames, weekendTitle, type Weekend, type Event, type Session } from '../lib/replays-feed';
+import { fetchWeekends, safeSource, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
 initShell({ nav:false, transitions:false });
 mountCockpitViewerCount();
 const gateReady = initPageGate();
 const $ = (id:string) => document.getElementById(id)!;
-// Match the Other Streams player exactly. Only use the unused space to its
-// right; on tighter screens the controls remain in the document below it.
-const rail = document.querySelector<HTMLElement>('.replay-rail')!;
-const player = $('player');
-const railContainer = $('watch');
-// Both the theater and player have entrance transforms. Measuring while they
-// are scaled down underestimates the player's final width and can overlap it.
-let railReady = false;
-function fitReplayRail() {
-  if (!railReady) return;
-  const width = replayRailWidth(player.getBoundingClientRect().right, railContainer.getBoundingClientRect().right, window.innerWidth);
-  const beside = width > 0;
-  rail.classList.toggle('is-beside', beside);
-  if (beside) rail.style.setProperty('--rail-width', `${width}px`);
-  else rail.style.removeProperty('--rail-width');
-}
-window.addEventListener('resize', fitReplayRail);
-player.addEventListener('transitionend', fitReplayRail);
-if ('ResizeObserver' in window) new ResizeObserver(fitReplayRail).observe(player);
-// Leave the rail below the player until the 400ms entrance has settled.
-window.setTimeout(() => { railReady = true; fitReplayRail(); }, 500);
+// The sources bar is the replay rail. It stays closed until the Sources button opens it: beside
+// the player, which shrinks to make room, or underneath it on a narrow screen.
+const watch = $('watch');
+const rail = $('replayRail');
+const seriesTabs = $('seriesTabs');
+const sourcesBtn = $('replaySourcesBtn');
+const theaterBtn = $('theaterBtn');
+const theaterSourcesBtn = $('theaterSourcesBtn');
+const theaterFullBtn = $('theaterFullBtn');
+const theaterCloseBtn = $('theaterCloseBtn');
 let weekends: Weekend[]=[]; let event: Event | undefined; let session: Session | undefined; let sourceIndex=0;
 let helpTimer=0;
 let sessionControlsSignature = '';
 let feedControlsSignature = '';
+let seriesTabsSignature = '';
 let feedButtons: HTMLDivElement | null = null;
 let sourceJellyModule: Promise<typeof import('../features/source-jelly')> | undefined;
 let okruModule: Promise<typeof import('../lib/okru-detect')> | undefined;
 let detectToken = 0;
 let feedPicked = false;
+/** The series the sources bar shows. It starts on the series being watched and follows it. */
+let seriesTab: Series | null = null;
+let sourcesOpen = false;
 /** A session the index has no ok.ru player for asks fullraces for one and then leads with it. */
 async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silent = false) {
   if (s.replay.sources.some(source => new URL(source.url).hostname === 'ok.ru')) return;
@@ -59,6 +51,94 @@ async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silen
   } catch { /* RacingLap stays the player for this session. */ }
 }
 const params=new URLSearchParams(location.search);
+const seriesOrder: Series[] = ['f1','f2','f3','general','supercup'];
+/** The slider's ink is as wide as the active chip and sits under it, whatever the labels measure. */
+function syncSeriesInk() {
+  const active = seriesTabs.querySelector<HTMLElement>('.chip.active');
+  if (!active || !seriesTabs.offsetParent) return;
+  seriesTabs.style.setProperty('--series-ink-x', `${active.offsetLeft}px`);
+  seriesTabs.style.setProperty('--series-ink-w', `${active.offsetWidth}px`);
+  // The first measurement lands without a slide; every later one slides like the main cockpit's.
+  if (!seriesTabs.classList.contains('is-ready')) requestAnimationFrame(() => seriesTabs.classList.add('is-ready'));
+}
+function setSources(open: boolean) {
+  sourcesOpen = open;
+  rail.hidden = !open;
+  watch.classList.toggle('has-sources', open);
+  sourcesBtn.setAttribute('aria-expanded', String(open));
+  theaterSourcesBtn.setAttribute('aria-expanded', String(open));
+  theaterSourcesBtn.classList.toggle('is-open', open);
+  if (open) syncSeriesInk();
+  theaterShowControls();
+}
+
+/* Theater mode is the main cockpit's: the watch section becomes a multiviewer with one tile, with
+   the strip (Sources, full screen, close) on top and the sources bar as its drawer. The player keeps
+   its place in the document, so entering and leaving never reloads the stream. */
+const theater = { on: false, idle: 0 };
+/* The multiviewer's own preference: a visitor who keeps its bar on screen keeps this one too. */
+const theaterAutoHide = () => {
+  try { return localStorage.getItem('freef1_mvx_auto_hide_v1') !== 'false'; } catch { return true; }
+};
+/** The strip comes back on any pointer or key activity and leaves again after a few idle seconds. */
+function theaterShowControls() {
+  window.clearTimeout(theater.idle);
+  theater.idle = 0;
+  watch.classList.remove('is-idle');
+  if (!theater.on || !theaterAutoHide()) return;
+  theater.idle = window.setTimeout(() => {
+    theater.idle = 0;
+    if (!theater.on || sourcesOpen || !theaterAutoHide()) return;
+    /* Never remove the strip while a keyboard user is operating it. */
+    const focused = document.activeElement as HTMLElement | null;
+    if (focused && watch.contains(focused) && focused.matches(':focus-visible')) return;
+    watch.classList.add('is-idle');
+  }, 3500);
+}
+/** Full screen on the overlay itself. Where the browser has no Fullscreen API the button does nothing. */
+function toggleTheaterFullscreen() {
+  if (document.fullscreenElement) {
+    const leaving = document.exitFullscreen?.();
+    if (leaving) void leaving.catch(() => {});
+  } else {
+    const entering = watch.requestFullscreen?.();
+    if (entering) void entering.catch(() => {});
+  }
+}
+function syncTheaterFullscreen() {
+  const isFs = Boolean(document.fullscreenElement);
+  theaterFullBtn.classList.toggle('is-fullscreen', isFs);
+  theaterFullBtn.title = isFs ? 'Exit full screen (F)' : 'Full screen (F)';
+  theaterFullBtn.setAttribute('aria-label', isFs ? 'Exit full screen' : 'Full screen');
+}
+function setTheater(on: boolean) {
+  if (on === theater.on) return;
+  theater.on = on;
+  /* The page is locked the way the multiviewer locks it, gutter included. */
+  document.documentElement.classList.toggle('has-theater', on);
+  watch.classList.toggle('mvx', on);
+  theaterBtn.setAttribute('aria-pressed', String(on));
+  /* The player fills the window in theater, so the sources bar starts closed either way. */
+  setSources(false);
+  if (on) {
+    /* The section is the dialog while it covers the page. */
+    watch.setAttribute('role', 'dialog');
+    watch.setAttribute('aria-modal', 'true');
+    watch.setAttribute('aria-label', 'Theater');
+    theaterCloseBtn.focus({ preventScroll: true });
+    theaterShowControls();
+  } else {
+    watch.removeAttribute('role');
+    watch.removeAttribute('aria-modal');
+    watch.removeAttribute('aria-label');
+    window.clearTimeout(theater.idle);
+    theater.idle = 0;
+    watch.classList.remove('is-idle');
+    if (document.fullscreenElement) { const leaving = document.exitFullscreen?.(); if (leaving) void leaving.catch(() => {}); }
+    theaterBtn.focus({ preventScroll: true });
+  }
+}
+
 function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPlayer = false) {
   if (document.getElementById('partialOutageStage')) return;
   if(!event||!session)return;
@@ -68,7 +148,8 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
   setCounterContext({ kind:'replay', key:`${event.season}:${event.round}:${event.series}:${session.key}`.replace(/[^a-zA-Z0-9._:-]/g,'_').slice(0,100), label:`${event.season} ${event.title} · ${session.name}`.replace(/[\x00-\x1f<>]/g,'').slice(0,160) });
   const back = document.querySelector<HTMLAnchorElement>('#backStreamsBtn');
   if (back) back.href = `/replays?season=${event.season}&series=${event.series}#round-${event.season}-${event.round}`;
-  $('watchSessionTitle').textContent=`${weekend ? weekendTitle(weekend) : event.title} · ${session.name}`;
+  const sessionTitle=`${weekend ? weekendTitle(weekend) : event.title} · ${session.name}`;
+  $('watchSessionTitle').textContent=sessionTitle; $('theaterNow').textContent=sessionTitle;
   $('watchSessionCountdown').textContent=seriesNames[event.series]; $('watchSessionMeta').textContent=`${event.season} · ${event.circuit}`;
   $('loader').hidden=true; $('noStream').classList.remove('visible');
   // keepPlayer only redraws the controls: the player that is already running stays untouched.
@@ -81,17 +162,37 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
     const buttons = document.createElement('div'); buttons.className = 'replay-buttons';
     div.append(h, buttons); controls.append(div); return buttons;
   };
-  const signature = JSON.stringify((weekend?.events || []).map(e => [e.id, e.series, e.sessions.map(s => [s.key, s.name])]));
+  // The slider holds only the series this weekend has, and never an All tab.
+  const present = seriesOrder.filter(id => weekend?.events.some(e => e.series === id));
+  if (!seriesTab || !present.includes(seriesTab)) seriesTab = event.series;
+  const tabs = $('seriesTabs');
+  const tabsSignature = JSON.stringify(present);
+  if (tabsSignature !== seriesTabsSignature) {
+    seriesTabsSignature = tabsSignature;
+    tabs.replaceChildren(...present.map(id => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('role', 'tab');
+      b.dataset.replaySeries = id; b.textContent = seriesNames[id];
+      // Switching a series redraws the sessions under it; the player is untouched.
+      b.onclick = () => { if (seriesTab === id) return; seriesTab = id; display(undefined, false, true); };
+      return b;
+    }));
+  }
+  tabs.querySelectorAll<HTMLButtonElement>('button[data-replay-series]').forEach(b => {
+    const on = b.dataset.replaySeries === seriesTab;
+    b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
+  });
+  syncSeriesInk();
+  const signature = JSON.stringify([seriesTab, (weekend?.events || []).map(e => [e.id, e.series, e.sessions.map(s => [s.key, s.name])])]);
   if (signature !== sessionControlsSignature || !feedButtons) {
     sessionControlsSignature = signature; feedControlsSignature = ''; feedButtons = null; controls.replaceChildren();
-    for (const e of weekend?.events || []) {
+    for (const e of (weekend?.events || []).filter(e => e.series === seriesTab)) {
       const buttons = makeGroup(`${seriesNames[e.series]} sessions`);
       for (const s of e.sessions) {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name;
         b.dataset.replayEvent = e.id; b.dataset.replaySession = s.key;
         b.onclick = (click) => {
           if (event?.id === e.id && session?.key === s.key) return;
-          event = e; session = s; sourceIndex = 0; feedPicked = false;
+          event = e; session = s; sourceIndex = 0; feedPicked = false; seriesTab = e.series;
           history.replaceState(null, '', `?${new URLSearchParams({ e: e.id, s: s.key })}`);
           display('session', click.detail === 0);
           void detectOkruFeeds(e, s);
@@ -99,7 +200,7 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
         buttons.append(b);
       }
     }
-    feedButtons = makeGroup('Broadcast feed');
+    feedButtons = makeGroup('Stream sources');
   }
   controls.querySelectorAll<HTMLButtonElement>('button[data-replay-session]').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.replayEvent === event!.id && b.dataset.replaySession === session!.key));
@@ -129,6 +230,33 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
   }
 }
 $('reloadFeedBtn').addEventListener('click',()=>display());
+$('replaySourcesBtn').addEventListener('click', () => setSources(!sourcesOpen));
+$('theaterSourcesBtn').addEventListener('click', () => setSources(!sourcesOpen));
+$('replayRailClose').addEventListener('click', () => { setSources(false); (theater.on ? theaterSourcesBtn : sourcesBtn).focus({ preventScroll: true }); });
+$('theaterBtn').addEventListener('click', () => setTheater(!theater.on));
+$('theaterFullBtn').addEventListener('click', toggleTheaterFullscreen);
+$('theaterCloseBtn').addEventListener('click', () => setTheater(false));
+for (const type of ['pointermove', 'pointerdown', 'touchstart', 'focusin'] as const) watch.addEventListener(type, theaterShowControls, { passive: true });
+document.addEventListener('fullscreenchange', syncTheaterFullscreen);
+document.addEventListener('keydown', (e) => {
+  const field = (e.target as HTMLElement | null)?.closest?.('input, textarea, select');
+  if (field) {
+    if (e.key === 'Escape') (field as HTMLElement).blur();
+    return;
+  }
+  if (e.key === 'Escape') {
+    /* Escape backs out one step at a time: the sources bar first, then theater. */
+    if (sourcesOpen) { setSources(false); return; }
+    if (theater.on && !document.fullscreenElement) setTheater(false);
+    return;
+  }
+  if (!theater.on) return;
+  theaterShowControls();
+  if (e.key === 'f' || e.key === 'F') toggleTheaterFullscreen();
+});
+window.addEventListener('resize', syncSeriesInk);
+document.fonts?.ready.then(syncSeriesInk);
+syncTheaterFullscreen();
 $('nsRetryBtn').addEventListener('click',()=>location.reload());
 const feedController=new AbortController();
 const feedTimeout=window.setTimeout(()=>feedController.abort(),15000);

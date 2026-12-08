@@ -16,11 +16,13 @@ describe('private cockpit viewer count', () => {
   });
   it('shows formatted counts in the cockpit badge and hides unavailable counts', () => {
     const source: any = { textContent: '—' }, badge: any = { hidden: false }, count: any = { textContent: '' };
+    const barBadge: any = { hidden: false }, barCount: any = { textContent: '' };
     let update: () => void = () => {};
-    vi.stubGlobal('document', { getElementById: (id: string) => ({ viewerCount:source, theaterOnline:badge, theaterOnlineCount:count } as any)[id] });
+    vi.stubGlobal('document', { getElementById: (id: string) => ({ viewerCount:source, theaterOnline:badge, theaterOnlineCount:count, theaterBarOnline:barBadge, theaterBarOnlineCount:barCount } as any)[id] });
     vi.stubGlobal('MutationObserver', class { constructor(fn: () => void) { update = fn; } observe() {} });
-    mountCockpitViewerCount(); expect(badge.hidden).toBe(true);
+    mountCockpitViewerCount(); expect(badge.hidden).toBe(true); expect(barBadge.hidden).toBe(true);
     source.textContent='1,234'; update(); expect(count.textContent).toBe('1,234'); expect(badge.hidden).toBe(false);
-    source.textContent='—'; update(); expect(badge.hidden).toBe(true);
+    expect(barCount.textContent).toBe('1,234'); expect(barBadge.hidden).toBe(false);
+    source.textContent='—'; update(); expect(badge.hidden).toBe(true); expect(barBadge.hidden).toBe(true);
   });
 });

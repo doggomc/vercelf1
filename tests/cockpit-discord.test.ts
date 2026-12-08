@@ -30,23 +30,30 @@ describe('Discord link in private cockpit controls', () => {
   });
 });
 
-describe('replay cockpit session rail', () => {
-  it('places session and feed controls in a responsive right-hand rail', () => {
-    const html = readFileSync(new URL('../replay-cockpit.html', import.meta.url), 'utf8');
-    expect(html).toMatch(/<aside class="replay-rail"[\s\S]*id="replayControls"[\s\S]*<\/aside>/);
-    expect(html).toContain('.replay-rail.is-beside');
+describe('replay cockpit sources bar', () => {
+  const html = readFileSync(new URL('../replay-cockpit.html', import.meta.url), 'utf8');
+  const script = readFileSync(new URL('../src/pages/replay-cockpit.ts', import.meta.url), 'utf8');
+  it('keeps the sessions and feeds in a bar that the Sources button opens', () => {
+    expect(html).toMatch(/<aside class="replay-rail" id="replayRail"[^>]*hidden>/);
+    expect(html).toMatch(/id="seriesTabs"[\s\S]*id="replayControls"[\s\S]*<\/aside>/);
+    expect(html).toContain('.replay-rail[hidden] { display: none !important; }');
+    expect(html).toMatch(/id="replaySourcesBtn"[^>]*aria-expanded="false"[^>]*aria-controls="replayRail"/);
+    expect(script).toContain('rail.hidden = !open');
+    expect(script).toContain("watch.classList.toggle('has-sources', open)");
+  });
+  it('puts the bar beside the player on a wide screen and underneath on a narrow one', () => {
+    expect(html).toMatch(/@media \(min-width: 1101px\)[\s\S]*?#watch\.has-sources \.wrap\.watch-grid \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 360px;/);
+    expect(html).toMatch(/@media \(max-width: 1100px\)[\s\S]*?\.replay-rail, \.replay-help \{ width: 100%; \}/);
+    // The player keeps the private cockpit's own sizing, so it shrinks with its column rather than by a width of its own.
     expect(html).toMatch(/replay-page \.wplayer\s*\{\s*flex-shrink:\s*0/);
+    expect(html).not.toMatch(/replay-page \.wplayer\s*\{[^}]*\bwidth\s*:/);
+    expect(script).not.toContain('fitReplayRail');
+  });
+  it('keeps the page scrollable when the bar sits underneath', () => {
     // The bundled stylesheet is moved behind this block by the build: the overrides must outrank
-    // the theater rules of the same weight, or the page is pinned and the rail can fall off-screen.
+    // the theater rules of the same weight, or the page is pinned and the bar can fall off-screen.
     expect(html).not.toMatch(/(?<![\w\]"=])body\.theater\.replay-page/);
     expect(html).toMatch(/body\[data-page="private-cockpit"\]\.theater\.replay-page \{ overflow-x: hidden; overflow-y: auto; \}/);
-    expect(html).not.toMatch(/replay-page \.wplayer\s*\{[^}]*\bwidth\s*:/);
-    const script = readFileSync(new URL('../src/pages/replay-cockpit.ts', import.meta.url), 'utf8');
-    expect(script).toContain('player.getBoundingClientRect().right');
-    expect(script).toContain('railContainer.getBoundingClientRect().right');
-    expect(script).toContain('if (!railReady) return');
-    expect(script).toContain('railReady = true; fitReplayRail()');
-    expect(script).toContain("rail.classList.toggle('is-beside', beside)");
     expect(html).toContain('overflow-y: auto');
   });
 });

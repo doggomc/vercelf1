@@ -41,6 +41,9 @@
     transform: translate3d(0, 0, 0) scale(.98);
   }
   #backStreamsBtn svg { display: block; flex: none; }
+  #replaySourcesBtn svg, #theaterBtn svg { width: 15px; height: 15px; flex: none; }
+  /* An open Sources button reads as a switch, like the other pressed toggles. */
+  #replaySourcesBtn[aria-expanded="true"] { background: #1c2b42; color: #fff; box-shadow: inset 0 0 0 2px #669df1; }
   body[data-page="private-cockpit"] .wplayer-stage iframe {
     background: #000;
     color-scheme: dark;
@@ -57,38 +60,154 @@
     }
   }
   /* Keep the private cockpit's player sizing and centering unchanged. The
-     session rail uses only the space left beside it, or flows underneath.
+     sources bar uses only the space beside it, or flows underneath.
      The build moves the bundled stylesheet behind this block, so these carry the page
      attribute as well: without it they tie with the theater rules and lose, which pins the
-     page and leaves a rail that cannot fit beside the player out of reach. */
+     page and leaves a bar that cannot fit beside the player out of reach. */
   body[data-page="private-cockpit"].theater.replay-page { overflow-x: hidden; overflow-y: auto; }
   body[data-page="private-cockpit"].theater.replay-page #watch { position: relative; inset: auto; min-height: 100vh; }
   body[data-page="private-cockpit"].theater.replay-page .wrap.watch-grid { height: auto; min-height: 100vh; overflow: visible; }
   /* Never let the flex column compress the player below its 16:9 stage:
      on short screens that cuts off OK.ru's bottom controls. Scroll instead. */
-  body[data-page="private-cockpit"].theater.replay-page .watch-main { height: auto; min-height: calc(100vh - 24px); }
+  /* The column starts at the top rather than centring: the player's top edge then stays level with the
+     sources bar beside it, at every height, and opening the bar only ever resizes the player. */
+  body[data-page="private-cockpit"].theater.replay-page .watch-main { height: auto; min-height: calc(100vh - 24px); justify-content: flex-start; }
   body[data-page="private-cockpit"].theater.replay-page .wplayer { flex-shrink: 0; }
+  /* The controls wrap instead of squeezing the session title when the sources bar takes a share. */
+  @media (min-width: 1101px) {
+    body[data-page="private-cockpit"].theater.replay-page .wplayer-actions-main { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+  }
   @media (max-width: 1100px) {
     body[data-page="private-cockpit"].theater.replay-page .watch-main { min-height: 0; }
   }
   .replay-help { width: min(100%, calc((100vh - 150px) * 16 / 9)); margin: 0; color: var(--rr-fg-3); font: 400 13px/1.5 'Inter', system-ui, sans-serif; }
-  .replay-rail { width: min(100%, calc((100vh - 150px) * 16 / 9)); margin: 0 auto 18px; padding: 18px; border: 1px solid #ffffff17; border-radius: 18px; background: #151619; box-shadow: 0 14px 35px #0002; }
-  .replay-rail.is-beside { position: absolute; top: 12px; right: 16px; width: var(--rail-width); max-height: calc(100vh - 24px); margin: 0; overflow-y: auto; scrollbar-width: thin; }
-  .replay-rail-header { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; }
+  /* The sources bar is closed until the Sources button opens it. */
+  .replay-rail[hidden] { display: none !important; }
+  .replay-rail { display: flex; flex-direction: column; gap: 16px; width: min(100%, calc((100vh - 150px) * 16 / 9)); margin: 0 auto 18px; padding: 18px; border: 1px solid #ffffff17; border-radius: 18px; background: #151619; box-shadow: 0 14px 35px #0002; }
+  .replay-rail-header { display: flex; align-items: center; gap: 9px; flex: none; }
   .replay-rail-header i { width: 7px; height: 7px; border-radius: 50%; background: #e10600; flex: none; }
-  .replay-rail-header h2 { margin: 0; color: #fff; font: 700 16px/1.3 'Inter', system-ui, sans-serif; letter-spacing: -.01em; }
-  .replay-controls { display: grid; gap: 20px; }
+  .replay-rail-header h2 { margin: 0; flex: 1 1 auto; color: #fff; font: 700 16px/1.3 'Inter', system-ui, sans-serif; letter-spacing: -.01em; }
+  .replay-rail-close { width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--rr-fg-3); cursor: pointer; transition: background-color .18s var(--ease), color .18s var(--ease); }
+  .replay-rail-close:hover { background: #ffffff14; color: #fff; }
+  .replay-rail-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .replay-rail-close svg { width: 14px; height: 14px; flex: none; }
+  /* The series slider is the main cockpit's language slider: the same .wtabs track and .chip tabs.
+     Its ink is measured to the active chip, because these labels differ in width. */
+  html body[data-page="private-cockpit"] .wtabs.replay-series { width: max-content; max-width: 100%; grid-auto-columns: max-content; justify-content: start; flex: none; }
+  html body[data-page="private-cockpit"] .wtabs.replay-series::before { left: 0; width: var(--series-ink-w, 0px); transform: translateX(var(--series-ink-x, 0px)); transition: none; }
+  html body[data-page="private-cockpit"] .wtabs.replay-series.is-ready::before { transition: transform .42s var(--rr-spring), width .42s var(--rr-spring); }
+  html body[data-page="private-cockpit"] .wtabs.replay-series .chip { padding: 0 11px; }
+  .replay-controls { display: grid; gap: 20px; align-content: start; min-height: 0; }
   .replay-controls h2 { margin: 0 0 9px; color: var(--rr-fg-3); font: 600 11px/1.4 'Inter', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
   .replay-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
   .replay-buttons button { min-width: 0; max-width: 100%; min-height: 36px; padding: 7px 13px; border: 0; border-radius: 999px; background: #ffffff0b; box-shadow: inset 0 0 0 1px #ffffff16; color: var(--rr-fg); text-align: left; overflow-wrap: anywhere; cursor: pointer; font: 600 13px/1.2 'Inter', system-ui, sans-serif; transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease); }
   .replay-buttons button:hover { background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff2b; color: #fff; transform: translateY(-1px); }
   .replay-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--team, #e10600) 17%, #1a1c22); color: #fff; box-shadow: inset 0 0 0 1.5px var(--team, #e10600); }
   .replay-buttons button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media (min-width: 1101px) {
+    /* Open: the bar sits beside the player, which shrinks to make room, and scrolls inside itself. */
+    body[data-page="private-cockpit"].theater.replay-page #watch.has-sources .wrap.watch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+    body[data-page="private-cockpit"].theater.replay-page #watch.has-sources .replay-rail { position: sticky; top: 12px; width: 360px; max-height: calc(100vh - 24px); margin: 0; overflow: hidden; }
+    body[data-page="private-cockpit"].theater.replay-page #watch.has-sources .replay-controls { overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  }
   @media (max-width: 1100px) {
     .replay-rail, .replay-help { width: 100%; }
     .replay-rail { margin-top: 18px; }
   }
-  @media (prefers-reduced-motion: reduce) { .replay-buttons button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .replay-buttons button, .replay-rail-close { transition: none; } }
+
+  /* ── Theater: the main cockpit's overlay — the strip on top, the player as the only tile and the
+     sources bar as its drawer. The player never moves in the document, so the stream keeps playing. ── */
+  html:not(.has-theater) body[data-page="private-cockpit"] #theaterBar { display: none; }
+  #theaterFullBtn .is-exit, #theaterFullBtn.is-fullscreen .is-enter { display: none; }
+  #theaterFullBtn.is-fullscreen .is-exit { display: block; }
+  #theaterBar .mvx-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    z-index: 2147483000;
+    container-type: size;
+  }
+  /* The wrappers stop drawing boxes, so the strip, the stage and the drawer become grid items. */
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wrap.watch-grid,
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .watch-main,
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer { display: contents; }
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer-bar,
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer-actions,
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .replay-help { display: none; }
+  /* The stage is the tile: the largest 16:9 box under the strip, centred like a grid tile. */
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer-stage {
+    grid-area: 2 / 1;
+    place-self: center;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 8px 8px;
+    width: min(calc(100% - 16px), calc((100cqh - 64px) * 16 / 9));
+    border-radius: 12px;
+    background: #0b0c10;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+    transition: width .32s cubic-bezier(.22, 1, .36, 1), border-radius .2s ease, box-shadow .2s ease;
+  }
+  /* Idle: the strip collapses and the tile takes the viewport, as the multiviewer does. */
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch.is-idle .wplayer-stage {
+    margin: 0;
+    width: min(100%, calc((100cqh - 4px) * 16 / 9));
+    border-radius: 0;
+    box-shadow: none;
+  }
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .replay-rail {
+    grid-area: 2 / 2;
+    /* A grid item, not the page's sticky column: the page's scroll position must not move it. */
+    position: static;
+    top: auto;
+    width: 360px;
+    max-height: none;
+    min-height: 0;
+    margin: 0 8px 8px 0;
+    padding: 16px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 16px;
+    background: #111216;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+    animation: mvx-lib-in .22s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .replay-controls { flex: 1 1 auto; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  @media (max-width: 767px) {
+    html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer-stage {
+      margin: 0 6px 6px;
+      width: min(calc(100% - 12px), calc((100cqh - 56px) * 16 / 9));
+    }
+    html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch.is-idle .wplayer-stage {
+      margin: 0;
+      width: min(100%, calc((100cqh - 4px) * 16 / 9));
+    }
+    /* A phone has no room beside the player: the drawer is a bottom sheet. Labels go, icons stay. */
+    html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .replay-rail {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      grid-area: auto;
+      width: 100%;
+      height: min(78vh, 620px);
+      margin: 0;
+      border-radius: 20px 20px 0 0;
+      z-index: 12;
+      box-shadow: 0 -24px 64px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .1);
+      animation: mvx-sheet-in .22s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    html.has-theater body[data-page="private-cockpit"] #theaterBar .mvx-btn span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .wplayer-stage,
+    html.has-theater body[data-page="private-cockpit"].theater.replay-page #watch .replay-rail { transition: none; animation: none; }
+  }
 </style>
 </head>
 <body class="theater theater-no-sources replay-page" data-page="private-cockpit">
@@ -102,6 +221,19 @@
 
 <main id="cockpit">
   <section class="sec watch-sec" id="watch" aria-label="Replay Cockpit">
+    <header class="mvx-top mvx-bar" id="theaterBar" aria-label="Theater">
+      <div class="mvx-brand">
+        <span class="mvx-live-dot" aria-hidden="true"></span>
+        <span class="mvx-brand-title">Theater</span>
+        <span class="mvx-count" id="theaterNow"></span>
+        <span class="mvx-online" id="theaterBarOnline" hidden><i aria-hidden="true"></i><b id="theaterBarOnlineCount">—</b> watching</span>
+      </div>
+      <div class="mvx-actions">
+        <button type="button" class="mvx-btn mvx-add" id="theaterSourcesBtn" aria-expanded="false" aria-controls="replayRail" title="Sources"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A24,24,0,0,0,16,88V200a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V88A24,24,0,0,0,216,64Zm8,136a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8Z"/></svg><span>Sources</span></button>
+        <button type="button" class="mvx-btn mvx-icon-btn" id="theaterFullBtn" aria-label="Full screen" title="Full screen (F)"><svg class="is-enter" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg><svg class="is-exit" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M148,96V48a12,12,0,0,1,24,0V84h36a12,12,0,0,1,0,24H160A12,12,0,0,1,148,96ZM96,148H48a12,12,0,0,0,0,24H84v36a12,12,0,0,0,24,0V160A12,12,0,0,0,96,148Zm112,0H160a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V172h36a12,12,0,0,0,0-24ZM96,36A12,12,0,0,0,84,48V84H48a12,12,0,0,0,0,24H96a12,12,0,0,0,12-12V48A12,12,0,0,0,96,36Z"/></svg></button>
+        <button type="button" class="mvx-btn mvx-icon-btn mvx-close" id="theaterCloseBtn" aria-label="Close theater" title="Close (Esc)"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button>
+      </div>
+    </header>
     <div class="wrap wrap-wide watch-grid">
       <div class="watch-main">
         <div class="wplayer" id="player">
@@ -123,6 +255,7 @@
                 <a class="btn sm" href="/replays">Replays</a>
               </div>
             </div>
+            <div class="mvx-wake" id="theaterWake" aria-hidden="true"></div>
           </div>
         </div>
 
@@ -142,15 +275,18 @@
           <div class="wplayer-actions-main" id="stageActions">
             <span class="btn sm theater-online mono" id="theaterOnline" role="status" aria-live="polite" hidden><i aria-hidden="true"></i><b id="theaterOnlineCount">—</b> online</span>
             <button class="btn sm" id="reloadFeedBtn" type="button">Reload</button>
-            <a class="stream-help-link" href="/help#streams-help">Streams not working? <span aria-hidden="true">↗</span></a>
+            <button class="btn sm" id="replaySourcesBtn" type="button" aria-expanded="false" aria-controls="replayRail" title="Show sessions and stream sources"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A24,24,0,0,0,16,88V200a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V88A24,24,0,0,0,216,64Zm8,136a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8Z"/></svg><span>Sources</span></button>
+            <button class="btn sm" id="theaterBtn" type="button" title="Fill the window with the stream" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg><span>Theater</span></button>
             <a class="btn sm" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer" aria-label="Join FreeF1 on Discord"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3A19.7 19.7 0 0 0 3.7 4.4C.5 9-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.7-.2-1.3-.5-1.9-.9l.4-.3c3.9 1.8 8.2 1.8 12.1 0l.4.3c-.6.4-1.2.7-1.9.9.4.7.8 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.3-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a>
             <a class="btn sm" id="backStreamsBtn" href="/replays"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg><span>Replays</span></a>
+            <a class="stream-help-link" href="/help#streams-help">Streams not working? <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <p class="replay-help" id="replayHelp" hidden>If the player is still loading, try another feed or reload. Playback depends on the provider.</p>
       </div>
-      <aside class="replay-rail" aria-labelledby="replayRailTitle">
-        <div class="replay-rail-header"><i aria-hidden="true"></i><h2 id="replayRailTitle">Replay sessions</h2></div>
+      <aside class="replay-rail" id="replayRail" aria-labelledby="replayRailTitle" hidden>
+        <div class="replay-rail-header"><i aria-hidden="true"></i><h2 id="replayRailTitle">Sources</h2><button type="button" class="replay-rail-close" id="replayRailClose" aria-label="Close sources" title="Close"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></div>
+        <div class="wtabs replay-series" id="seriesTabs" role="tablist" aria-label="Series"></div>
         <div class="replay-controls" id="replayControls"></div>
       </aside>
     </div>
