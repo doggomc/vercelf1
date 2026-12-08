@@ -2,169 +2,125 @@ import { initShell } from '../ui/shell';
 import { haasBrazilLineup } from '../data/driver-lineup';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
-import { CIRCUIT_COUNTRY, displayName, shortRaceName, splitName } from '../data/driver-facts';
+import { displayName } from '../data/driver-facts';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
-import { flagHtml } from '../data/flags';
 import { portrait } from '../data/driver-portraits';
 import { TEAM_CAR, TEAM_HEX, TEAM_LOGO } from '../data/teams';
-import { TEAM_PROFILES, findTeamByConstructorId, findTeamBySlug } from '../data/team-facts';
-import { JOLPI, SITE_SEASON } from '../config';
-import { driverSlug, esc, loadStandings, ordinal, teamName, teamSlug, type StandingRow } from './driver-core';
-import { loadTeamSeason, teamRoundRows, teamSeasonStats, type TeamRoundRow } from './team-season';
+import { TEAM_PROFILES, findTeamByConstructorId, findTeamBySlug, type TeamProfileFacts } from '../data/team-facts';
+import { SITE_SEASON } from '../config';
+import { FIRST_SEASON } from '../data/seasons';
+import { driverSlug, loadStandings, teamName, teamSlug, type StandingRow } from './driver-core';
+import { loadTeamSeason } from './team-season';
+import {
+  $, driverCardHtml, lineupLine, loadConstructorStandings, miniRowsHtml, paintIdentity, paintSeasonData,
+  setText, show, type CardDriver, type Entry,
+} from './team-view';
 
 initShell();
+/* The season switcher as the branded dropdown: a chunk of its own, fetched at once. The native
+   list it replaces is kept out of sight until it is in place. */
+import('../ui/season-select');
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
-const setText = (id: string, value: string) => { const node = $(id); if (node) node.textContent = value; };
-const show = (id: string, value: string) => { const node = $(id); if (node) node.innerHTML = value; };
+type TeamIndex = typeof import('./team-seasons');
 
-type ConstructorStandingRow = {
-  position: string;
-  points: string;
-  wins: string;
-  Constructor: { name: string; constructorId: string };
-};
-
-function slugFromLocation(): string {
+/* The URL is the only input: /teams/mercedes/ is that team in the season on show,
+   /teams/sauber/2015/ is that team under the name it raced under in 2015. A third part that is
+   not a year is no page at all, so it gets year 0. */
+function routeFromLocation(): { slug: string; year: number; named: boolean } {
   const parts = location.pathname.split('/').filter(Boolean);
-  return parts[0] === 'teams' && parts[1] ? decodeURIComponent(parts[1]) : '';
+  if (parts[0] !== 'teams' || !parts[1]) return { slug: '', year: SITE_SEASON, named: false };
+  const slug = decodeURIComponent(parts[1]);
+  if (!parts[2]) return { slug, year: SITE_SEASON, named: false };
+  return { slug, year: /^\d{4}$/.test(parts[2]) ? Number(parts[2]) : 0, named: true };
 }
 
-async function loadConstructorStandings(): Promise<ConstructorStandingRow[]> {
-  const response = await fetch(`${JOLPI}/${SITE_SEASON}/constructorstandings/?limit=20`, { headers: { accept: 'application/json' } });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const data = await response.json() as {
-    MRData?: { StandingsTable?: { StandingsLists?: Array<{ ConstructorStandings?: ConstructorStandingRow[] }> } };
+/* The list of seasons, with the switcher that is filled from it: fetched when the page needs to
+   know whether it exists at all, and on the season on show for the switcher alone. */
+const loadIndex = (): Promise<TeamIndex | null> => import('./team-seasons').catch(() => null);
+
+/** No page of that season matches the address: say so plainly rather than render an empty shell. */
+function notFound(index: TeamIndex | null, slug: string, year: number): void {
+  setText('tpCrumb', 'Constructor not found');
+  setText('tpEntry', year ? `${year} Formula 1 season` : 'Formula 1');
+  setText('tpName', 'Constructor not found');
+  setText('tpAboutName', 'this constructor');
+  /* An address of a season the site does not offer (an old link) is answered the same way. */
+  const gone = year > 0 && year < FIRST_SEASON;
+  setText('tpResultsNote', gone
+    ? `The site has no ${year} constructor pages: it starts at ${FIRST_SEASON}.`
+    : `No ${year ? `${year} ` : ''}constructor matches “${slug}”.`);
+  const car = $('tpCar');
+  if (car) car.hidden = true;
+  const logoBox = $('tpLogoBox');
+  if (logoBox) logoBox.hidden = true;
+  const driversSection = $('tpDriversSection');
+  if (driversSection) driversSection.hidden = true;
+  const grid = $('tpDriversGrid');
+  if (grid) {
+    grid.removeAttribute('aria-busy');
+    grid.innerHTML = '';
+  }
+  const body = $('tpResultsBody');
+  if (body) {
+    body.removeAttribute('aria-busy');
+    body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="/teams">${SITE_SEASON} teams</a>.</td></tr>`;
+  }
+  /* A team the site does have pages for keeps its switcher, so the way back is one choice away. */
+  const lineage = index?.teamLineageOfSlug(slug);
+  if (index && lineage) index.paintTeamSeasons(lineage, null);
+  /* The page itself is a real 404 in spirit even though the host serves the file,
+     so nothing should index it and the title must say what happened. */
+  document.title = 'Constructor not found — FreeF1';
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex';
+  document.head.append(robots);
+}
+
+function entryOfProfile(profile: TeamProfileFacts): Entry {
+  return {
+    slug: profile.slug,
+    season: SITE_SEASON,
+    name: profile.name,
+    constructorId: profile.constructorId,
+    entryName: profile.entryName,
+    powerUnit: profile.powerUnit,
+    base: profile.base,
+    firstSeason: profile.firstSeason,
+    titles: profile.titles,
+    color: profile.color,
+    logo: TEAM_LOGO(profile.logo, 160),
+    logoTile: false,
+    car: {
+      src: TEAM_CAR(profile.logo, 960),
+      srcset: `${TEAM_CAR(profile.logo, 480)} 480w, ${TEAM_CAR(profile.logo, 960)} 960w`,
+      width: 960,
+      height: 211,
+      photo: false,
+    },
   };
-  const rows = data?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings;
-  if (!Array.isArray(rows) || rows.length === 0) throw new Error('Empty constructor standings');
-  return rows;
 }
 
-function driverCardHtml(row: StandingRow, teamDisplay: string, color: string): string {
+function currentCard(row: StandingRow): CardDriver {
   const driver = row.Driver;
-  const flag = NATIONALITY_FLAG[driver.nationality ?? ''] ?? '';
-  const number = driver.permanentNumber ?? driver.code ?? '';
-  const { first, last } = splitName(driver.givenName, driver.familyName);
-  const full = displayName(driver.givenName, driver.familyName);
-  const slug = driverSlug(driver);
-
-  return `<a class="driver-card card card-hover" style="--team:${esc(color)}" href="/drivers/${esc(slug)}/" aria-label="${esc(full)}, ${esc(teamDisplay)}, P${esc(row.position)}, ${esc(row.points)} points">
-    <div class="driver-portrait">
-      <span class="driver-plate" aria-hidden="true">${esc(number)}</span>
-      <img src="${esc(portrait(driver.driverId, 320))}" alt="${esc(full)}" width="320" height="920" loading="lazy" decoding="async">
-      <span class="driver-fade" aria-hidden="true"></span>
-    </div>
-    <div class="driver-body">
-      <div class="driver-meta">
-        ${flag ? flagHtml(flag) : ''}
-        <span class="driver-standing">P${esc(row.position)} · ${esc(row.points)} pts</span>
-      </div>
-      <p class="driver-name"><span class="driver-first">${esc(first)}</span><span class="driver-last">${esc(last)}</span></p>
-      <p class="driver-team"><span class="driver-swatch" aria-hidden="true" style="background:${esc(color)}"></span>${esc(teamDisplay)}</p>
-    </div>
-  </a>`;
+  return {
+    driverId: driver.driverId,
+    givenName: driver.givenName,
+    familyName: driver.familyName,
+    nationality: driver.nationality,
+    number: driver.permanentNumber ?? driver.code ?? '',
+    standing: `P${row.position} · ${row.points} pts`,
+    label: `P${row.position}, ${row.points} points`,
+    flag: NATIONALITY_FLAG[driver.nationality ?? ''] ?? '',
+    href: `/drivers/${driverSlug(driver)}/`,
+    photo: { src: portrait(driver.driverId, 320), width: 320, height: 920, kind: 'cutout' },
+  };
 }
 
-function resultsTableHtml(rows: TeamRoundRow[]): string {
-  return rows.map((row) => {
-    const code = CIRCUIT_COUNTRY[row.circuitId] ?? '';
-    return `<tr>
-      <td class="dp-rnd num">${esc(row.round)}</td>
-      <td>
-        <span class="dp-gp">
-          ${code ? flagHtml(code) : ''}
-          <span>${esc(shortRaceName(row.raceName, code))}</span>
-        </span>
-      </td>
-      <td class="tp-finishes${row.won ? ' is-win' : ''}">${esc(row.finishes)}</td>
-      <td class="t-num dp-points num">${esc(row.points)}</td>
-    </tr>`;
-  }).join('');
-}
-
-function miniStandingsHtml(rows: ConstructorStandingRow[], currentSlug: string): string {
-  return rows.map((row) => {
-    const profile = findTeamByConstructorId(row.Constructor.constructorId, row.Constructor.name);
-    const display = profile?.name ?? teamName(row.Constructor.name);
-    const slug = profile?.slug ?? teamSlug(row.Constructor.name);
-    const color = profile?.color ?? TEAM_HEX[row.Constructor.name] ?? '#7e8188';
-    const logo = profile?.logo ?? '';
-    const active = slug === currentSlug;
-    return `<tr${active ? ' class="is-current"' : ''}>
-      <td class="st-pos num">${esc(row.position)}</td>
-      <td>
-        <a class="tp-mini-who" href="/teams/${esc(slug)}/"${active ? ' aria-current="page"' : ''}>
-          <span class="team-bar" style="--team:${esc(color)}"></span>
-          <span class="st-logotile">${logo ? `<img class="st-logo" src="${esc(TEAM_LOGO(logo, 64))}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}</span>
-          <span class="tp-mini-name">${esc(display)}</span>
-        </a>
-      </td>
-      <td class="t-num dp-points num">${esc(row.points)}</td>
-    </tr>`;
-  }).join('');
-}
-
-
-async function paint(): Promise<void> {
-  const slug = slugFromLocation();
-  if (!slug) { location.replace('/teams'); return; }
-
-  const profile = findTeamBySlug(slug);
-
-  if (!profile) {
-    setText('tpCrumb', 'Constructor not found');
-    setText('tpEntry', `${SITE_SEASON} Formula 1 season`);
-    setText('tpName', 'Constructor not found');
-    setText('tpAboutName', 'this constructor');
-    setText('tpResultsNote', `No ${SITE_SEASON} constructor matches “${slug}”.`);
-    const car = $('tpCar') as HTMLImageElement | null;
-    if (car) car.hidden = true;
-    const logoBox = $('tpLogoBox');
-    if (logoBox) logoBox.hidden = true;
-    const driversSection = $('tpDriversSection');
-    if (driversSection) driversSection.hidden = true;
-    const body = $('tpResultsBody');
-    if (body) {
-      body.removeAttribute('aria-busy');
-      body.innerHTML = `<tr><td colspan="4" class="dp-empty">Pick a constructor from the <a href="/teams">${SITE_SEASON} teams</a>.</td></tr>`;
-    }
-    document.title = 'Constructor not found — FreeF1';
-    const robots = document.createElement('meta');
-    robots.name = 'robots';
-    robots.content = 'noindex';
-    document.head.append(robots);
-    return;
-  }
-
-  /* Paint static constructor identity immediately before network calls settle. */
-  document.title = `${profile.name} — ${SITE_SEASON} drivers, car and results | FreeF1`;
-  const hero = $('tpHero');
-  if (hero) hero.style.setProperty('--team', profile.color);
-  setText('tpCrumb', profile.name);
-  setText('tpEntry', profile.entryName);
-  setText('tpName', profile.name);
-  setText('tpAboutName', profile.name);
-  setText('tpFactBase', profile.base);
-  setText('tpFactPu', profile.powerUnit);
-  setText('tpFactFirst', profile.firstSeason);
-  setText('tpFactTitles', String(profile.titles));
-
-  const logo = $('tpLogo') as HTMLImageElement | null;
-  if (logo) {
-    logo.src = TEAM_LOGO(profile.logo, 160);
-    logo.alt = `${profile.name} logo`;
-  }
-  const car = $('tpCar') as HTMLImageElement | null;
-  if (car) {
-    car.src = TEAM_CAR(profile.logo, 960);
-    car.srcset = `${TEAM_CAR(profile.logo, 480)} 480w, ${TEAM_CAR(profile.logo, 960)} 960w`;
-    car.sizes = '(min-width: 1024px) 896px, 100vw';
-    car.alt = `${profile.name} ${SITE_SEASON} Formula 1 car`;
-  }
-
+/** The season on show: the grid's own roster for identity, the feed for everything that moves. */
+async function paintCurrent(profile: TeamProfileFacts, entry: Entry): Promise<void> {
   const [constructorsRes, driversRes, seasonRes] = await Promise.allSettled([
-    loadConstructorStandings(),
+    loadConstructorStandings(SITE_SEASON),
     loadStandings(),
     loadTeamSeason(profile.constructorId),
   ]);
@@ -172,22 +128,32 @@ async function paint(): Promise<void> {
   const constructors = constructorsRes.status === 'fulfilled' ? constructorsRes.value : null;
   const driverStandings = driversRes.status === 'fulfilled' ? driversRes.value.rows : null;
   const season = seasonRes.status === 'fulfilled' ? seasonRes.value : null;
-
   const standingRow = constructors?.find((row) => row.Constructor.constructorId === profile.constructorId) ?? null;
-  if (standingRow) {
-    setText('tpStatPos', ordinal(Number(standingRow.position)));
-    setText('tpStatPts', standingRow.points);
-    setText('tpStatWins', standingRow.wins);
-  }
 
   if (constructors) {
-    show('tpStandingsMini', miniStandingsHtml(constructors, profile.slug));
+    show('tpStandingsMini', miniRowsHtml(constructors.map((row) => {
+      const team = findTeamByConstructorId(row.Constructor.constructorId, row.Constructor.name);
+      const slug = team?.slug ?? teamSlug(row.Constructor.name);
+      return {
+        position: row.position,
+        points: row.points,
+        active: slug === profile.slug,
+        name: team?.name ?? teamName(row.Constructor.name),
+        href: `/teams/${slug}/`,
+        color: team?.color ?? TEAM_HEX[row.Constructor.name] ?? '#7e8188',
+        logo: team?.logo ? TEAM_LOGO(team.logo, 64) : '',
+      };
+    })));
   } else {
-    show('tpStandingsMini', TEAM_PROFILES.map((t, i) => `<tr${t.slug === profile.slug ? ' class="is-current"' : ''}>
-      <td class="st-pos num">${i + 1}</td>
-      <td><a class="tp-mini-who" href="/teams/${esc(t.slug)}/"><span class="team-bar" style="--team:${esc(t.color)}"></span><span class="st-logotile"><img class="st-logo" src="${esc(TEAM_LOGO(t.logo, 64))}" alt="" width="20" height="20"></span><span class="tp-mini-name">${esc(t.name)}</span></a></td>
-      <td class="t-num dp-points num">—</td>
-    </tr>`).join(''));
+    show('tpStandingsMini', miniRowsHtml(TEAM_PROFILES.map((team, i) => ({
+      position: String(i + 1),
+      points: '—',
+      active: team.slug === profile.slug,
+      name: team.name,
+      href: `/teams/${team.slug}/`,
+      color: team.color,
+      logo: TEAM_LOGO(team.logo, 64),
+    }))));
   }
 
   const eligibleDrivers = (driverStandings ?? []).filter((row) => {
@@ -202,56 +168,50 @@ async function paint(): Promise<void> {
   if (driversGrid) {
     driversGrid.removeAttribute('aria-busy');
     driversGrid.innerHTML = teamDrivers.length
-      ? teamDrivers.map((row) => driverCardHtml(row, profile.name, profile.color)).join('') + (isHaas2026 && teamDrivers.length < 2 ? '<p class="dp-muted">A confirmed driver is not yet available in the standings.</p>' : '')
+      ? teamDrivers.map((row) => driverCardHtml(currentCard(row), profile.name, profile.color)).join('') + (isHaas2026 && teamDrivers.length < 2 ? '<p class="dp-muted">A confirmed driver is not yet available in the standings.</p>' : '')
       : '<p class="dp-muted">Driver standings are unavailable right now.</p>';
   }
 
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-  if (season) {
-    const stats = teamSeasonStats(season);
-    setText('tpStatWins', String(stats.wins));
-    setText('tpStatPodiums', String(stats.podiums));
-    setText('tpStatPoles', String(stats.poles));
-    setText('tpStatOneTwos', String(stats.oneTwos));
-
-    const roundRows = teamRoundRows(season);
-    const body = $('tpResultsBody');
-    if (body) {
-      body.removeAttribute('aria-busy');
-      body.innerHTML = roundRows.length
-        ? resultsTableHtml(roundRows)
-        : '<tr><td colspan="4" class="dp-empty">No rounds completed yet this season.</td></tr>';
-    }
-    setText('tpResultsNote', roundRows.length
-      ? [plural(roundRows.length, 'round', 'rounds'), plural(stats.wins, 'win', 'wins'), plural(stats.podiums, 'podium', 'podiums')].join(' · ')
-      : 'No rounds completed yet this season.');
-
-    const driverNames = teamDrivers.map((r) => displayName(r.Driver.givenName, r.Driver.familyName));
-    const lineupLine = isHaas2026 && driverNames.length === 2
+  const driverNames = teamDrivers.map((r) => displayName(r.Driver.givenName, r.Driver.familyName));
+  paintSeasonData(entry, 'current', {
+    standingRow,
+    season,
+    lineup: isHaas2026 && driverNames.length === 2
       ? `${driverNames[0]} and ${driverNames[1]} were named for the 2026 São Paulo Grand Prix; later rounds may differ.`
-      : driverNames.length === 2
-      ? `${driverNames[0]} and ${driverNames[1]} race for the team in ${SITE_SEASON}.`
-      : driverNames.length === 1 ? `${driverNames[0]} races for the team in ${SITE_SEASON}.` : '';
-    const pts = Number(standingRow?.points ?? 0);
-    const posOrd = standingRow ? ordinal(Number(standingRow.position)) : '';
-    const prose = [
-      `${profile.entryName} competes from ${profile.base} with ${profile.powerUnit} power units, having entered its first Formula 1 championship season in ${profile.firstSeason}${profile.titles > 0 ? ` and won ${plural(profile.titles, 'constructors’ title', 'constructors’ titles')}` : ''}.`,
-      standingRow
-        ? `Across ${plural(stats.rounds, 'round', 'rounds')} in ${SITE_SEASON}, ${profile.name} stands ${posOrd} in the Constructors’ Championship on ${plural(pts, 'point', 'points')}, recording ${plural(stats.wins, 'win', 'wins')}, ${plural(stats.podiums, 'podium', 'podiums')}, ${plural(stats.poles, 'pole', 'poles')} and ${plural(stats.oneTwos, '1-2 finish', '1-2 finishes')}.`
-        : '',
-      lineupLine,
-    ].filter(Boolean);
-    show('tpProse', prose.map((line) => `<p>${esc(line)}</p>`).join(''));
-  } else {
-    const body = $('tpResultsBody');
-    if (body) {
-      body.removeAttribute('aria-busy');
-      body.innerHTML = '<tr><td colspan="4" class="dp-empty">Season results are unavailable right now. Refresh to try again.</td></tr>';
-    }
-    setText('tpResultsNote', 'Season data could not be loaded.');
-    show('tpProse', `<p>${esc(`${profile.entryName} competes from ${profile.base} with ${profile.powerUnit} power units.`)}</p>`);
+      : lineupLine(driverNames, SITE_SEASON, false),
+  });
+}
+
+async function paint(): Promise<void> {
+  const route = routeFromLocation();
+  if (!route.slug) { location.replace('/teams'); return; }
+  const { slug, year } = route;
+
+  /* The season on show paints at once from the roster the site already carries; its switcher
+     arrives with the list of seasons, which nothing else on the page waits for. */
+  const profile = findTeamBySlug(slug);
+  if (profile && year === SITE_SEASON) {
+    /* The season on show has one address: one that names it is corrected in place. (The build
+       writes no page there, so only the dev server serves this; the hosts answer 404.) */
+    if (route.named) history.replaceState(null, '', `/teams/${slug}/`);
+    const entry = entryOfProfile(profile);
+    paintIdentity(entry);
+    void loadIndex().then((index) => {
+      const page = index?.findTeamPage(slug, year);
+      if (index && page) index.paintTeamSeasons(page.lineage, page);
+    });
+    await paintCurrent(profile, entry);
+    return;
   }
+
+  /* Any other season is known only from the index, which says whether the page exists at all. */
+  const index = await loadIndex();
+  const page = index?.findTeamPage(slug, year) ?? null;
+  if (!index || !page) { notFound(index, slug, year); return; }
+  index.paintTeamSeasons(page.lineage, page);
+  const profiles = year > SITE_SEASON ? await import('../data/profiles').catch(() => null) : null;
+  const { paintSeasonPage } = await import('./team-past');
+  await paintSeasonPage(page, index, profiles);
 }
 
 void paint();

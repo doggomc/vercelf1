@@ -28,6 +28,16 @@ function collect(key) {
 collect('index.html');
 const bytes = file => readFileSync(`dist/${file}`);
 const gzip = file => gzipSync(bytes(file)).length;
+/* Every stylesheet a page loads: its own and those of the chunks it imports. A stylesheet shared
+   between entries is listed on the chunk that imports it, not on the entry itself, so reading the
+   entry alone reports nothing for a page whose styles moved into a shared chunk. */
+function collectCss(key, into = new Set()) {
+  const entry = manifest[key];
+  assert(entry, `Missing manifest entry: ${key}`);
+  for (const file of entry.css || []) into.add(file);
+  for (const dependency of entry.imports || []) collectCss(dependency, into);
+  return into;
+}
 const initialJs = [...startup].reduce((sum, file) => sum + gzip(file), 0);
 /* Measured, not guessed: print it so a feature that eats the budget is obvious in the log. */
 const BUDGET = 26 * 1024 + 128;
@@ -243,6 +253,58 @@ for (const slug of TEAM_SLUGS) {
   assert(html.includes(`teams/${slug}/`) && html.includes('rel="canonical"'), `${file} has no canonical URL`);
   assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
   assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; constructor profiles must be indexable`);
+  assert(sitemap.includes(`<loc>${SITE_ORIGIN}/teams/${slug}/</loc>`), `sitemap has no entry for /teams/${slug}/`);
+}
+/* Every team of every season the site offers has a page of its own under
+   dist/teams/<slug>/<season>/, written from the same list the site links from. Each must carry its
+   own title and canonical and name its season, and none may claim the season on show. */
+const teamIndex = JSON.parse(readFileSync('src/data/past-team-seasons.json', 'utf8'));
+const teamPages = teamIndex.pages;
+assert(Array.isArray(teamPages) && teamPages.length > 0, 'the team index is empty');
+const teamSeasons = [...new Set(teamPages.map((page) => page.season))].sort((a, b) => a - b);
+assert.equal(teamSeasons[0], FIRST_SEASON, `the team index starts at ${teamSeasons[0]}, not ${FIRST_SEASON}`);
+assert(teamSeasons.at(-1) <= ACTIVE_SEASON + 1, `the team index reaches ${teamSeasons.at(-1)}: no page may be written for a season more than one ahead of ${ACTIVE_SEASON}`);
+for (let season = FIRST_SEASON; season <= ACTIVE_SEASON; season += 1) {
+  assert(teamPages.filter((page) => page.season === season).length >= 10, `the team index lists fewer than ten teams for ${season}`);
+}
+assert.deepEqual(teamPages.filter((page) => page.season === ACTIVE_SEASON).map((page) => page.slug).sort(), [...TEAM_SLUGS].sort(),
+  `the team index's ${ACTIVE_SEASON} teams are not the grid's: run python3 scripts/past-team-seasons.py`);
+let seasonTeamPages = 0;
+for (const page of teamPages) {
+  if (page.season === ACTIVE_SEASON) continue;
+  const file = `dist/teams/${page.slug}/${page.season}/index.html`;
+  assert(existsSync(file), `missing team page: ${file}`);
+  const html = readFileSync(file, 'utf8');
+  assert(html.includes(`<title>${page.name} — ${page.season} drivers, car and results | FreeF1</title>`), `${file} has no season-specific title`);
+  assert(html.includes(`href="${SITE_ORIGIN}/teams/${page.slug}/${page.season}/"`), `${file} has the wrong canonical`);
+  assert(html.includes(`<span>${page.season} drivers</span>`) && html.includes(`<span>${page.season} results</span>`), `${file} does not name its season`);
+  assert(!html.includes(`<span>${ACTIVE_SEASON} drivers</span>`) && !html.includes(`<span>${ACTIVE_SEASON} results</span>`), `${file} still says ${ACTIVE_SEASON}`);
+  assert(html.includes(`aria-label="${page.season} constructor stats"`), `${file} does not name its season over the stats`);
+  assert(!html.includes('/src/'), `Unbuilt source reference in ${file}`);
+  assert(!/<meta name="robots" content="noindex">/.test(html), `${file} is noindex; team pages must be indexable`);
+  assert(sitemap.includes(`<loc>${SITE_ORIGIN}/teams/${page.slug}/${page.season}/</loc>`), `sitemap has no entry for /teams/${page.slug}/${page.season}/`);
+  seasonTeamPages += 1;
+}
+console.log(`team pages: ${TEAM_SLUGS.length} for ${ACTIVE_SEASON}, ${seasonTeamPages} for the other seasons`);
+/* The lists a page of another season needs — which team has a page in which season, and the page
+   code itself — are fetched only when such a season is asked for. */
+for (const module of ['src/pages/team-seasons.ts', 'src/pages/team-past.ts']) {
+  assert(manifest[module]?.isDynamicEntry, `${module} must be loaded on demand`);
+}
+for (const [key] of Object.entries(manifest)) {
+  if (!key.endsWith('.html')) continue;
+  const seen = new Set();
+  const walk = (name) => { if (seen.has(name)) return; seen.add(name); for (const next of manifest[name]?.imports ?? []) walk(next); };
+  walk(key);
+  for (const module of ['src/pages/team-seasons.ts', 'src/data/past-team-logos.ts', 'src/pages/team-past.ts']) {
+    assert(!seen.has(module), `${key} loads ${module} before a season is asked for`);
+  }
+  /* The archive's logos are a map inside the page code of another season: its addresses must not
+     be in the script a page of the season on show downloads. */
+  for (const name of seen) {
+    const file = manifest[name]?.file;
+    if (file?.endsWith('.js')) assert(!bytes(file).includes('/assets/past-logos/'), `${key} carries the archive's logo map in ${file}`);
+  }
 }
 assert(existsSync('dist/assets/flags/it-40.png'), 'flags are self-hosted; assets/flags is missing from dist');
 /* Every past-season photograph the maps name is published, and no page fetches the maps or the
@@ -333,9 +395,9 @@ const report = {
   baselineAppCssGzipBytes: baseline.appCssGzipBytes,
   startupJsGzipBytes: initialJs,
   startupJsFiles: [...startup],
-  initialCssGzipBytes: (root.css || []).reduce((sum, file) => sum + gzip(file), 0),
+  initialCssGzipBytes: [...collectCss('index.html')].reduce((sum, file) => sum + gzip(file), 0),
   cockpitJsGzipBytes: gzip(cockpit.file),
-  cockpitCssGzipBytes: (cockpit.css || []).reduce((sum, file) => sum + gzip(file), 0),
+  cockpitCssGzipBytes: [...collectCss('cockpit.html')].reduce((sum, file) => sum + gzip(file), 0),
   lazyFeatures: Object.fromEntries(optional.map(name => [name, { gzipBytes: gzip(manifest[`src/features/${name}.ts`].file) }])),
 };
 writeFileSync('performance.json', JSON.stringify(report, null, 2) + '\n');

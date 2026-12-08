@@ -1,6 +1,6 @@
-/* Season results and statistics for one constructor: wins, podiums, poles,
+/* Season results and statistics for one constructor in one season: wins, podiums, poles,
    1-2 finishes and per-round weekend points (race + sprint). Loaded only on
-   /teams/<slug>/ so the /teams grid stays lightweight. */
+   /teams/<slug>/ and /teams/<slug>/<season>/ so the /teams grid stays lightweight. */
 
 import { JOLPI, SITE_SEASON } from '../config';
 import { fetchJson } from '../services/api';
@@ -50,6 +50,7 @@ type RawRace = {
 
 type RawRacesResponse = { MRData?: { RaceTable?: { Races?: RawRace[] } } };
 
+/* One entry per constructor and season, so a page that switches season asks again. */
 const cache = new Map<string, Promise<TeamSeason>>();
 
 function mapEntries(items: RawDriverResult[] | undefined): CarEntryResult[] {
@@ -77,19 +78,23 @@ function mapRaces(data: RawRacesResponse | null, kind: 'Results' | 'SprintResult
     .sort((a, b) => Number(a.round) - Number(b.round));
 }
 
-export function loadTeamSeason(constructorId: string): Promise<TeamSeason> {
-  const hit = cache.get(constructorId);
+export function loadTeamSeason(constructorId: string, season: number = SITE_SEASON): Promise<TeamSeason> {
+  const key = `${season}/${constructorId}`;
+  const hit = cache.get(key);
   if (hit) return hit;
-  /* Two cars across 24 rounds = up to 48 result rows; limit=80 avoids default-30 truncation. */
-  const racesReq = fetchJson<RawRacesResponse>(`${JOLPI}/${SITE_SEASON}/constructors/${constructorId}/results.json?limit=80`).catch(() => null);
-  const sprintsReq = fetchJson<RawRacesResponse>(`${JOLPI}/${SITE_SEASON}/constructors/${constructorId}/sprint.json?limit=40`).catch(() => null);
+  /* Two cars across 24 rounds = up to 48 result rows; limit=80 avoids default-30 truncation.
+     A season whose races cannot be read is a failed season, not a season without rounds: the
+     page says so rather than count zero podiums. A season whose sprints cannot be read is a
+     season without sprint rows, which is what most seasons are anyway. */
+  const racesReq = fetchJson<RawRacesResponse>(`${JOLPI}/${season}/constructors/${constructorId}/results.json?limit=80`);
+  const sprintsReq = fetchJson<RawRacesResponse>(`${JOLPI}/${season}/constructors/${constructorId}/sprint.json?limit=40`).catch(() => null);
   const promise = Promise.all([racesReq, sprintsReq]).then(([raceData, sprintData]) => {
     const races = mapRaces(raceData, 'Results');
     const sprints = mapRaces(sprintData, 'SprintResults');
     const lastRound = Math.max(0, ...races.map((r) => Number(r.round)), ...sprints.map((r) => Number(r.round)));
     return { races, sprints, round: String(lastRound) };
-  }).catch((error) => { cache.delete(constructorId); throw error; });
-  cache.set(constructorId, promise);
+  }).catch((error) => { cache.delete(key); throw error; });
+  cache.set(key, promise);
   return promise;
 }
 

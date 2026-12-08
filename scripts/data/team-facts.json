@@ -1,0 +1,953 @@
+{
+ "lineages": {
+  "mercedes": {
+   "base": "Brackley, United Kingdom",
+   "firstSeason": "1970",
+   "titles": 1
+  },
+  "ferrari": {
+   "base": "Maranello, Italy",
+   "firstSeason": "1950",
+   "titles": 16
+  },
+  "red-bull-racing": {
+   "base": "Milton Keynes, United Kingdom",
+   "firstSeason": "1997",
+   "titles": 4
+  },
+  "mclaren": {
+   "base": "Woking, United Kingdom",
+   "firstSeason": "1966",
+   "titles": 8
+  },
+  "williams": {
+   "base": "Grove, United Kingdom",
+   "firstSeason": "1977",
+   "titles": 9
+  },
+  "aston-martin": {
+   "base": "Silverstone, United Kingdom",
+   "firstSeason": "1991",
+   "titles": 0
+  },
+  "alpine": {
+   "base": "Enstone, United Kingdom",
+   "firstSeason": "1981",
+   "titles": 1
+  },
+  "racing-bulls": {
+   "base": "Faenza, Italy",
+   "firstSeason": "1985",
+   "titles": 0
+  },
+  "audi": {
+   "base": "Hinwil, Switzerland",
+   "firstSeason": "1993",
+   "titles": 0
+  },
+  "haas": {
+   "base": "Kannapolis, United States",
+   "firstSeason": "2016",
+   "titles": 0
+  },
+  "manor": {
+   "base": "Banbury, United Kingdom",
+   "firstSeason": "2015",
+   "titles": 0
+  },
+  "cadillac": {
+   "base": "Fishers, United States",
+   "firstSeason": "2026",
+   "titles": 0
+  }
+ },
+ "seasons": {
+  "2015": {
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "force-india": {
+    "lineage": "aston-martin",
+    "entry": "Sahara Force India F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "lotus-f1": {
+    "lineage": "alpine",
+    "entry": "Lotus F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "manor-marussia": {
+    "lineage": "manor",
+    "entry": "Manor Marussia F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Honda",
+    "powerUnit": "Honda"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Infiniti Red Bull Racing",
+    "powerUnit": "Renault"
+   },
+   "sauber": {
+    "lineage": "audi",
+    "entry": "Sauber F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "toro-rosso": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia Toro Rosso",
+    "powerUnit": "Renault"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Martini Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2016": {
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "force-india": {
+    "lineage": "aston-martin",
+    "entry": "Sahara Force India F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Honda Formula 1 Team",
+    "powerUnit": "Honda"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "manor": {
+    "lineage": "manor",
+    "entry": "Manor Racing MRT",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Red Bull Racing",
+    "powerUnit": "TAG Heuer (Renault)"
+   },
+   "renault": {
+    "lineage": "alpine",
+    "entry": "Renault Sport Formula One Team",
+    "powerUnit": "Renault"
+   },
+   "sauber": {
+    "lineage": "audi",
+    "entry": "Sauber F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "toro-rosso": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia Toro Rosso",
+    "powerUnit": "Ferrari"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Martini Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2017": {
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "force-india": {
+    "lineage": "aston-martin",
+    "entry": "Sahara Force India F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Honda Formula 1 Team",
+    "powerUnit": "Honda"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Red Bull Racing",
+    "powerUnit": "TAG Heuer (Renault)"
+   },
+   "renault": {
+    "lineage": "alpine",
+    "entry": "Renault Sport Formula One Team",
+    "powerUnit": "Renault"
+   },
+   "sauber": {
+    "lineage": "audi",
+    "entry": "Sauber F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "toro-rosso": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia Toro Rosso",
+    "powerUnit": "Ferrari"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Martini Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2018": {
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "force-india": {
+    "lineage": "aston-martin",
+    "entry": "Sahara Force India F1 Team · Racing Point Force India F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren F1 Team",
+    "powerUnit": "Renault"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes AMG Petronas Motorsport",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Aston Martin Red Bull Racing",
+    "powerUnit": "TAG Heuer (Renault)"
+   },
+   "renault": {
+    "lineage": "alpine",
+    "entry": "Renault Sport Formula One Team",
+    "powerUnit": "Renault"
+   },
+   "sauber": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo Sauber F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "toro-rosso": {
+    "lineage": "racing-bulls",
+    "entry": "Red Bull Toro Rosso Honda",
+    "powerUnit": "Honda"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Martini Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2019": {
+   "alfa-romeo": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo Racing",
+    "powerUnit": "Ferrari"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren F1 Team",
+    "powerUnit": "Renault"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes AMG Petronas Motorsport",
+    "powerUnit": "Mercedes"
+   },
+   "racing-point": {
+    "lineage": "aston-martin",
+    "entry": "SportPesa Racing Point F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Aston Martin Red Bull Racing",
+    "powerUnit": "Honda"
+   },
+   "renault": {
+    "lineage": "alpine",
+    "entry": "Renault F1 Team",
+    "powerUnit": "Renault"
+   },
+   "toro-rosso": {
+    "lineage": "racing-bulls",
+    "entry": "Red Bull Toro Rosso Honda",
+    "powerUnit": "Honda"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "ROKiT Williams Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2020": {
+   "alfa-romeo": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo Racing Orlen",
+    "powerUnit": "Ferrari"
+   },
+   "alphatauri": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia AlphaTauri Honda",
+    "powerUnit": "Honda"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren F1 Team",
+    "powerUnit": "Renault"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "racing-point": {
+    "lineage": "aston-martin",
+    "entry": "BWT Racing Point F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Aston Martin Red Bull Racing",
+    "powerUnit": "Honda"
+   },
+   "renault": {
+    "lineage": "alpine",
+    "entry": "Renault DP World F1 Team",
+    "powerUnit": "Renault"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2021": {
+   "alfa-romeo": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo Racing Orlen",
+    "powerUnit": "Ferrari"
+   },
+   "alphatauri": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia AlphaTauri Honda",
+    "powerUnit": "Honda"
+   },
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "Alpine F1 Team",
+    "powerUnit": "Renault"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Cognizant F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari Mission Winnow",
+    "powerUnit": "Ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Uralkali Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Red Bull Racing",
+    "powerUnit": "Honda"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2022": {
+   "alfa-romeo": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo F1 Team Orlen",
+    "powerUnit": "Ferrari"
+   },
+   "alphatauri": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia AlphaTauri",
+    "powerUnit": "Red Bull Powertrains"
+   },
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "BWT Alpine F1 Team",
+    "powerUnit": "Renault"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco Cognizant F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Red Bull Powertrains"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2023": {
+   "alfa-romeo": {
+    "lineage": "audi",
+    "entry": "Alfa Romeo F1 Team Stake",
+    "powerUnit": "Ferrari"
+   },
+   "alphatauri": {
+    "lineage": "racing-bulls",
+    "entry": "Scuderia AlphaTauri",
+    "powerUnit": "Honda RBPT"
+   },
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "BWT Alpine F1 Team",
+    "powerUnit": "Renault"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco Cognizant F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "MoneyGram Haas F1 Team",
+    "powerUnit": "Ferrari"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Formula 1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Honda RBPT"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Racing",
+    "powerUnit": "Mercedes"
+   }
+  },
+  "2024": {
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "BWT Alpine F1 Team",
+    "powerUnit": "Renault",
+    "cdn": "alpine"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "astonmartin"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari",
+    "powerUnit": "Ferrari",
+    "cdn": "ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "MoneyGram Haas F1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "haas"
+   },
+   "kick-sauber": {
+    "lineage": "audi",
+    "entry": "Stake F1 Team Kick Sauber",
+    "powerUnit": "Ferrari",
+    "cdn": "kicksauber"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Formula 1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mclaren"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mercedes"
+   },
+   "rb": {
+    "lineage": "racing-bulls",
+    "entry": "Visa Cash App RB F1 Team",
+    "powerUnit": "Honda RBPT",
+    "cdn": "rb"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Honda RBPT",
+    "cdn": "redbullracing"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Williams Racing",
+    "powerUnit": "Mercedes",
+    "cdn": "williams"
+   }
+  },
+  "2025": {
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "BWT Alpine F1 Team",
+    "powerUnit": "Renault",
+    "cdn": "alpine"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "astonmartin"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari HP",
+    "powerUnit": "Ferrari",
+    "cdn": "ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "MoneyGram Haas F1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "haasf1team"
+   },
+   "kick-sauber": {
+    "lineage": "audi",
+    "entry": "Stake F1 Team Kick Sauber",
+    "powerUnit": "Ferrari",
+    "cdn": "kicksauber"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Formula 1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mclaren"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mercedes"
+   },
+   "racing-bulls": {
+    "lineage": "racing-bulls",
+    "entry": "Visa Cash App Racing Bulls F1 Team",
+    "powerUnit": "Honda RBPT",
+    "cdn": "racingbulls"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Honda RBPT",
+    "cdn": "redbullracing"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Atlassian Williams Racing",
+    "powerUnit": "Mercedes",
+    "cdn": "williams"
+   }
+  },
+  "2026": {
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "BWT Alpine F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "alpine"
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco F1 Team",
+    "powerUnit": "Honda",
+    "cdn": "astonmartin"
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Atlassian Williams F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "williams"
+   },
+   "audi": {
+    "lineage": "audi",
+    "entry": "Audi Revolut F1 Team",
+    "powerUnit": "Audi",
+    "cdn": "audi"
+   },
+   "cadillac": {
+    "lineage": "cadillac",
+    "entry": "Cadillac Formula 1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "cadillac"
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari HP",
+    "powerUnit": "Ferrari",
+    "cdn": "ferrari"
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "TGR Haas F1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "haasf1team"
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Mastercard F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mclaren"
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mercedes"
+   },
+   "racing-bulls": {
+    "lineage": "racing-bulls",
+    "entry": "Visa Cash App Racing Bulls F1 Team",
+    "powerUnit": "Red Bull Ford",
+    "cdn": "racingbulls"
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Red Bull Ford",
+    "cdn": "redbullracing"
+   }
+  },
+  "2027": {
+   "alpine": {
+    "lineage": "alpine",
+    "entry": "Gucci Racing Alpine F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "alpine",
+    "drivers": [
+     {
+      "driverId": "gasly",
+      "givenName": "Pierre",
+      "familyName": "Gasly",
+      "nationality": "French"
+     },
+     {
+      "driverId": "colapinto",
+      "givenName": "Franco",
+      "familyName": "Colapinto",
+      "nationality": "Argentine"
+     }
+    ]
+   },
+   "aston-martin": {
+    "lineage": "aston-martin",
+    "entry": "Aston Martin Aramco F1 Team",
+    "powerUnit": "Honda",
+    "cdn": "astonmartin",
+    "drivers": [
+     {
+      "driverId": "alonso",
+      "givenName": "Fernando",
+      "familyName": "Alonso",
+      "nationality": "Spanish"
+     },
+     {
+      "driverId": "stroll",
+      "givenName": "Lance",
+      "familyName": "Stroll",
+      "nationality": "Canadian"
+     }
+    ]
+   },
+   "williams": {
+    "lineage": "williams",
+    "entry": "Atlassian Williams F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "williams",
+    "drivers": [
+     {
+      "driverId": "albon",
+      "givenName": "Alexander",
+      "familyName": "Albon",
+      "nationality": "Thai"
+     },
+     {
+      "driverId": "sainz",
+      "givenName": "Carlos",
+      "familyName": "Sainz",
+      "nationality": "Spanish"
+     }
+    ]
+   },
+   "audi": {
+    "lineage": "audi",
+    "entry": "Audi Revolut F1 Team",
+    "powerUnit": "Audi",
+    "cdn": "audi",
+    "drivers": [
+     {
+      "driverId": "bortoleto",
+      "givenName": "Gabriel",
+      "familyName": "Bortoleto",
+      "nationality": "Brazilian"
+     },
+     {
+      "driverId": "hulkenberg",
+      "givenName": "Nico",
+      "familyName": "Hülkenberg",
+      "nationality": "German"
+     }
+    ]
+   },
+   "cadillac": {
+    "lineage": "cadillac",
+    "entry": "Cadillac Formula 1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "cadillac",
+    "drivers": [
+     {
+      "driverId": "perez",
+      "givenName": "Sergio",
+      "familyName": "Pérez",
+      "nationality": "Mexican"
+     },
+     {
+      "driverId": "bottas",
+      "givenName": "Valtteri",
+      "familyName": "Bottas",
+      "nationality": "Finnish"
+     }
+    ]
+   },
+   "ferrari": {
+    "lineage": "ferrari",
+    "entry": "Scuderia Ferrari HP",
+    "powerUnit": "Ferrari",
+    "cdn": "ferrari",
+    "drivers": [
+     {
+      "driverId": "leclerc",
+      "givenName": "Charles",
+      "familyName": "Leclerc",
+      "nationality": "Monegasque"
+     },
+     {
+      "driverId": "hamilton",
+      "givenName": "Lewis",
+      "familyName": "Hamilton",
+      "nationality": "British"
+     }
+    ]
+   },
+   "haas": {
+    "lineage": "haas",
+    "entry": "TGR Haas F1 Team",
+    "powerUnit": "Ferrari",
+    "cdn": "haasf1team",
+    "drivers": [
+     {
+      "driverId": "rafael_camara",
+      "givenName": "Rafael",
+      "familyName": "Camara",
+      "nationality": "Brazilian"
+     },
+     {
+      "driverId": "bearman",
+      "givenName": "Oliver",
+      "familyName": "Bearman",
+      "nationality": "British"
+     }
+    ]
+   },
+   "mclaren": {
+    "lineage": "mclaren",
+    "entry": "McLaren Mastercard F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mclaren",
+    "drivers": [
+     {
+      "driverId": "norris",
+      "givenName": "Lando",
+      "familyName": "Norris",
+      "nationality": "British"
+     },
+     {
+      "driverId": "piastri",
+      "givenName": "Oscar",
+      "familyName": "Piastri",
+      "nationality": "Australian"
+     }
+    ]
+   },
+   "mercedes": {
+    "lineage": "mercedes",
+    "entry": "Mercedes-AMG Petronas F1 Team",
+    "powerUnit": "Mercedes",
+    "cdn": "mercedes",
+    "drivers": [
+     {
+      "driverId": "antonelli",
+      "givenName": "Andrea Kimi",
+      "familyName": "Antonelli",
+      "nationality": "Italian"
+     },
+     {
+      "driverId": "russell",
+      "givenName": "George",
+      "familyName": "Russell",
+      "nationality": "British"
+     }
+    ]
+   },
+   "racing-bulls": {
+    "lineage": "racing-bulls",
+    "entry": "Visa Cash App Racing Bulls F1 Team",
+    "powerUnit": "Red Bull Ford",
+    "cdn": "racingbulls",
+    "drivers": [
+     {
+      "driverId": "lawson",
+      "givenName": "Liam",
+      "familyName": "Lawson",
+      "nationality": "New Zealander"
+     },
+     {
+      "driverId": "arvid_lindblad",
+      "givenName": "Arvid",
+      "familyName": "Lindblad",
+      "nationality": "British"
+     }
+    ]
+   },
+   "red-bull-racing": {
+    "lineage": "red-bull-racing",
+    "entry": "Oracle Red Bull Racing",
+    "powerUnit": "Red Bull Ford",
+    "cdn": "redbullracing",
+    "drivers": [
+     {
+      "driverId": "max_verstappen",
+      "givenName": "Max",
+      "familyName": "Verstappen",
+      "nationality": "Dutch"
+     },
+     {
+      "driverId": "hadjar",
+      "givenName": "Isack",
+      "familyName": "Hadjar",
+      "nationality": "French"
+     }
+    ]
+   }
+  }
+ }
+}

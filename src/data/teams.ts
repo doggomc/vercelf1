@@ -1,11 +1,12 @@
 import { SITE_SEASON } from '../config';
+import { teamCarOf, teamLogoOf } from './team-art';
 
 /* Logo and car live in the CDN's folder for the season on show, named after the year. */
-export const TEAM_LOGO = (slug: string, w: number) => `https://media.formula1.com/image/upload/c_lfill,w_${w}/q_auto/v1740000001/common/f1/${SITE_SEASON}/${slug}/${SITE_SEASON}${slug}logowhite.webp`;
+export const TEAM_LOGO = (slug: string, w: number) => teamLogoOf(SITE_SEASON, slug, w);
 
 /* The car of the season on show, on the livery's dark background, for the constructors' leader
    card. Same CDN and slug as the logo; each team has one. */
-export const TEAM_CAR = (slug: string, w: number) => `https://media.formula1.com/image/upload/c_lfill,w_${w}/q_auto/v1740000001/common/f1/${SITE_SEASON}/${slug}/${SITE_SEASON}${slug}carright.webp`;
+export const TEAM_CAR = (slug: string, w: number) => teamCarOf(SITE_SEASON, slug, w);
 
 export const TEAM_HEX={'McLaren':'#FF8000','Ferrari':'#DC0000','Red Bull':'#1E41FF','Mercedes':'#00D2BE',
  'Williams':'#005AFF','Aston Martin':'#006F62','Alpine F1 Team':'#FF0080','Alpine':'#FF0080',

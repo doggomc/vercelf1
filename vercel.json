@@ -251,6 +251,24 @@
       ]
     },
     {
+      "source": "/teams/:slug/:season",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/teams/:slug/:season/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/grand-prix/:year/:slug",
       "headers": [
         {

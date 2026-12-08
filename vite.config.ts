@@ -156,17 +156,22 @@ function serveStaticFolders(): Plugin {
           /* `/drivers/:slug/ → /drivers/:slug/index.html` carries the segment over. */
           let target = rule.to;
           if (rule.from.includes(':')) {
+            /* The values come from the pattern's own groups, so the literal segments of the
+               pattern (the `/drivers` in `/drivers/:slug/:season`) are not taken for a value. */
+            const source = rule.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:(\w+)/g, '([^/]+)');
+            const found = new RegExp(`^${source}$`).exec(pathname);
             const names = [...rule.from.matchAll(/:(\w+)/g)].map((match) => match[1]);
-            const values = [...pathname.matchAll(/[^/]+/g)].map((match) => match[0]);
-            names.forEach((name, index) => { target = target.replace(`:${name}`, values[index] ?? ''); });
+            names.forEach((name, index) => { target = target.replace(`:${name}`, found?.[index + 1] ?? ''); });
           }
           if (rule.status === 200) {
             if (/^https?:\/\//i.test(target)) return next();
-            if (/^\/drivers\/[^/]+(?:\/|\/index\.html)?$/.test(target)) {
+            /* `/drivers/:slug/ → /drivers/:slug/index.html` carries the segments over; the
+               season of a profile is the second one when it is there. */
+            if (/^\/drivers\/[^/]+(?:\/\d{4})?(?:\/|\/index\.html)?$/.test(target)) {
               req.url = '/driver.html' + (req.url || '').slice(pathname.length);
               return next();
             }
-            if (/^\/teams\/[^/]+(?:\/|\/index\.html)?$/.test(target)) {
+            if (/^\/teams\/[^/]+(?:\/\d{4})?(?:\/|\/index\.html)?$/.test(target)) {
               req.url = '/team.html' + (req.url || '').slice(pathname.length);
               return next();
             }
@@ -187,7 +192,7 @@ function serveStaticFolders(): Plugin {
           req.url = '/driver.html' + (req.url || '').slice(pathname.length);
           return next();
         }
-        if (/^\/teams\/[^/]+\/?$/.test(pathname)) {
+        if (/^\/teams\/[^/]+(?:\/\d{4}\/)?$/.test(pathname)) {
           req.url = '/team.html' + (req.url || '').slice(pathname.length);
           return next();
         }

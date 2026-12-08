@@ -10,6 +10,8 @@
 /drivers/:slug/:season/ /drivers/:slug/:season/index.html 200
 /drivers/:slug /drivers/:slug/index.html 200
 /drivers/:slug/ /drivers/:slug/index.html 200
+/teams/:slug/:season /teams/:slug/:season/index.html 200
+/teams/:slug/:season/ /teams/:slug/:season/index.html 200
 /teams/:slug /teams/:slug/index.html 200
 /teams/:slug/ /teams/:slug/index.html 200
 /credits.html /credits 301
