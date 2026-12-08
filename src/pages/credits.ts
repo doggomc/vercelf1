@@ -15,13 +15,18 @@ type Credit = { label: string; author: string; authorUrl?: string; licence: stri
 
 const table = (what: string, credits: Credit[]) => `<div class="table-wrap" tabindex="0" aria-label="${what} photographs, scroll sideways"><table class="tbl credits-table"><thead><tr><th>${what}</th><th>Author</th><th>Licence</th><th>Source</th></tr></thead><tbody>${credits.map(credit => `<tr><td>${esc(credit.label)}</td><td>${link(credit.authorUrl, credit.author)}</td><td>${link(credit.licenceUrl, credit.licence)}</td><td>${link(credit.source, 'Commons')}</td></tr>`).join('')}</tbody></table></div>`;
 
-void import('../data/past-photo-credits').then(({ PAST_CAR_CREDITS, PAST_DRIVER_CREDITS }) => {
-  for (const [id, what, credits] of [['creditDrivers', 'Driver', PAST_DRIVER_CREDITS], ['creditCars', 'Car', PAST_CAR_CREDITS]] as const) {
+void Promise.all([import('../data/past-photo-credits'), import('../data/replay-venue-credits')]).then(([past, venues]) => {
+  const sections: [string, string, Credit[]][] = [
+    ['creditDrivers', 'Driver', past.PAST_DRIVER_CREDITS],
+    ['creditCars', 'Car', past.PAST_CAR_CREDITS],
+    ['creditVenues', 'Venue', venues.REPLAY_VENUE_CREDITS],
+  ];
+  for (const [id, what, credits] of sections) {
     const node = document.getElementById(id);
     if (node) { node.innerHTML = table(what, credits); node.removeAttribute('role'); }
   }
 }).catch(() => {
-  for (const id of ['creditDrivers', 'creditCars']) {
+  for (const id of ['creditDrivers', 'creditCars', 'creditVenues']) {
     const node = document.getElementById(id);
     if (node) node.textContent = 'The credits could not be loaded — please refresh.';
   }

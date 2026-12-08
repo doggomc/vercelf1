@@ -1,0 +1,555 @@
+{
+ "venues": {
+  "aragon": {
+   "name": "MotorLand Aragón"
+  },
+  "arlington": {
+   "name": "Arlington street circuit"
+  },
+  "assen": {
+   "name": "TT Circuit Assen"
+  },
+  "atlanta": {
+   "name": "Atlanta Motor Speedway"
+  },
+  "auto-club": {
+   "name": "Auto Club Speedway"
+  },
+  "balaton": {
+   "name": "Balaton Park Circuit"
+  },
+  "barber": {
+   "name": "Barber Motorsports Park"
+  },
+  "barcelona": {
+   "name": "Circuit de Barcelona-Catalunya",
+   "art": "/assets/replay-circuits/7"
+  },
+  "bowman-gray": {
+   "name": "Bowman Gray Stadium"
+  },
+  "bristol": {
+   "name": "Bristol Motor Speedway"
+  },
+  "brno": {
+   "name": "Brno Circuit"
+  },
+  "buriram": {
+   "name": "Chang International Circuit"
+  },
+  "charlotte": {
+   "name": "Charlotte Motor Speedway"
+  },
+  "chicagoland": {
+   "name": "Chicagoland Speedway"
+  },
+  "coliseum": {
+   "name": "Los Angeles Memorial Coliseum"
+  },
+  "coronado": {
+   "name": "Naval Base Coronado street circuit"
+  },
+  "cota": {
+   "name": "Circuit of the Americas",
+   "art": "/assets/replay-circuits/18"
+  },
+  "darlington": {
+   "name": "Darlington Raceway"
+  },
+  "daytona": {
+   "name": "Daytona International Speedway"
+  },
+  "detroit": {
+   "name": "Detroit street circuit"
+  },
+  "dover": {
+   "name": "Dover Motor Speedway"
+  },
+  "gateway": {
+   "name": "World Wide Technology Raceway"
+  },
+  "hockenheimring": {
+   "name": "Hockenheimring"
+  },
+  "homestead": {
+   "name": "Homestead-Miami Speedway"
+  },
+  "imola": {
+   "name": "Autodromo Enzo e Dino Ferrari, Imola"
+  },
+  "indianapolis": {
+   "name": "Indianapolis Motor Speedway"
+  },
+  "interlagos": {
+   "name": "Autódromo José Carlos Pace, Interlagos",
+   "art": "/assets/replay-circuits/20"
+  },
+  "iowa": {
+   "name": "Iowa Speedway"
+  },
+  "istanbul": {
+   "name": "Istanbul Park",
+   "art": "/assets/replay-circuits/2027/17"
+  },
+  "jeddah": {
+   "name": "Jeddah Corniche Circuit",
+   "art": "/assets/replay-circuits/2027/2"
+  },
+  "jerez": {
+   "name": "Circuito de Jerez"
+  },
+  "kansas": {
+   "name": "Kansas Speedway"
+  },
+  "laguna-seca": {
+   "name": "WeatherTech Raceway Laguna Seca"
+  },
+  "las-vegas": {
+   "name": "Las Vegas Motor Speedway"
+  },
+  "le-mans": {
+   "name": "Bugatti Circuit, Le Mans"
+  },
+  "long-beach": {
+   "name": "Long Beach street circuit"
+  },
+  "lusail": {
+   "name": "Lusail International Circuit",
+   "art": "/assets/replay-circuits/22"
+  },
+  "madrid": {
+   "name": "Circuito de Madrid",
+   "art": "/assets/replay-circuits/14"
+  },
+  "mandalika": {
+   "name": "Mandalika International Street Circuit"
+  },
+  "martinsville": {
+   "name": "Martinsville Speedway"
+  },
+  "mexico-city": {
+   "name": "Autódromo Hermanos Rodríguez",
+   "art": "/assets/replay-circuits/19"
+  },
+  "miami": {
+   "name": "Miami International Autodrome",
+   "art": "/assets/replay-circuits/4"
+  },
+  "michigan": {
+   "name": "Michigan International Speedway"
+  },
+  "mid-ohio": {
+   "name": "Mid-Ohio Sports Car Course"
+  },
+  "milwaukee": {
+   "name": "Milwaukee Mile"
+  },
+  "misano": {
+   "name": "Misano World Circuit Marco Simoncelli"
+  },
+  "monaco": {
+   "name": "Circuit de Monaco",
+   "art": "/assets/replay-circuits/6"
+  },
+  "motegi": {
+   "name": "Mobility Resort Motegi"
+  },
+  "mugello": {
+   "name": "Mugello Circuit"
+  },
+  "nashville": {
+   "name": "Nashville Superspeedway"
+  },
+  "new-hampshire": {
+   "name": "New Hampshire Motor Speedway"
+  },
+  "nurburgring": {
+   "name": "Nürburgring"
+  },
+  "paul-ricard": {
+   "name": "Circuit Paul Ricard"
+  },
+  "phillip-island": {
+   "name": "Phillip Island Grand Prix Circuit"
+  },
+  "phoenix": {
+   "name": "Phoenix Raceway"
+  },
+  "pocono": {
+   "name": "Pocono Raceway"
+  },
+  "portimao": {
+   "name": "Autódromo Internacional do Algarve",
+   "art": "/assets/replay-circuits/2027/9"
+  },
+  "portland": {
+   "name": "Portland International Raceway"
+  },
+  "rally-canarias": {
+   "name": "Rally Islas Canarias"
+  },
+  "rally-croatia": {
+   "name": "Rally Croatia"
+  },
+  "rally-finland": {
+   "name": "Rally Finland"
+  },
+  "rally-greece": {
+   "name": "Acropolis Rally"
+  },
+  "rally-japan": {
+   "name": "Rally Japan"
+  },
+  "rally-kenya": {
+   "name": "Safari Rally Kenya"
+  },
+  "rally-monte-carlo": {
+   "name": "Rallye Monte Carlo"
+  },
+  "rally-portugal": {
+   "name": "Rally de Portugal"
+  },
+  "rally-sweden": {
+   "name": "Rally Sweden"
+  },
+  "red-bull-ring": {
+   "name": "Red Bull Ring",
+   "art": "/assets/replay-circuits/8"
+  },
+  "richmond": {
+   "name": "Richmond Raceway"
+  },
+  "road-america": {
+   "name": "Road America"
+  },
+  "sachsenring": {
+   "name": "Sachsenring"
+  },
+  "sakhir": {
+   "name": "Bahrain International Circuit",
+   "art": "/assets/replay-circuits/2027/1"
+  },
+  "sao-paulo-street": {
+   "name": "São Paulo Street Circuit"
+  },
+  "sepang": {
+   "name": "Sepang International Circuit"
+  },
+  "silverstone": {
+   "name": "Silverstone Circuit",
+   "art": "/assets/replay-circuits/9"
+  },
+  "sochi": {
+   "name": "Sochi Autodrom"
+  },
+  "sonoma": {
+   "name": "Sonoma Raceway"
+  },
+  "st-petersburg": {
+   "name": "St. Petersburg street circuit"
+  },
+  "talladega": {
+   "name": "Talladega Superspeedway"
+  },
+  "texas": {
+   "name": "Texas Motor Speedway"
+  },
+  "thermal": {
+   "name": "The Thermal Club"
+  },
+  "toronto": {
+   "name": "Exhibition Place, Toronto"
+  },
+  "valencia": {
+   "name": "Circuit Ricardo Tormo"
+  },
+  "washington-dc": {
+   "name": "Washington street circuit"
+  },
+  "watkins-glen": {
+   "name": "Watkins Glen International"
+  },
+  "wilkesboro": {
+   "name": "North Wilkesboro Speedway"
+  },
+  "zandvoort": {
+   "name": "Circuit Zandvoort",
+   "art": "/assets/replay-circuits/12"
+  },
+  "series-f1": {
+   "name": "Formula 1",
+   "series": true
+  },
+  "series-nascar": {
+   "name": "NASCAR",
+   "series": true
+  },
+  "series-indycar": {
+   "name": "IndyCar",
+   "series": true
+  },
+  "series-motogp": {
+   "name": "MotoGP",
+   "series": true
+  },
+  "series-formulae": {
+   "name": "Formula E",
+   "series": true
+  },
+  "series-wrc": {
+   "name": "WRC",
+   "series": true
+  },
+  "series-wsbk": {
+   "name": "WSBK",
+   "series": true
+  },
+  "series-dtm": {
+   "name": "DTM",
+   "series": true
+  }
+ },
+ "titles": {
+  "1 Million Challenge": "thermal",
+  "106th Running of the Indianapolis 500": "indianapolis",
+  "107th Running of the Indianapolis 500": "indianapolis",
+  "108th Indianapolis 500": "indianapolis",
+  "109th Running of the Indianapolis 500": "indianapolis",
+  "4ever 400": "indianapolis",
+  "Acropolis Rally Greece": "rally-greece",
+  "Acura Grand Prix of Long Beach": "long-beach",
+  "Adventhealth 400": "kansas",
+  "Adventhealth 400 Kansas": "kansas",
+  "All Star Open and Race": "wilkesboro",
+  "All Star Race": "dover",
+  "All Star Race Texas": "texas",
+  "Ally 400": "nashville",
+  "Ally 400 Nashville": "nashville",
+  "Ally 400 Nashville Superspeedway": "nashville",
+  "Ambetter 301 New Hampshire Motor Speedway": "new-hampshire",
+  "Ambetter Health 400": "atlanta",
+  "Anduril 250": "coronado",
+  "Australia": "phillip-island",
+  "Australia GP": "phillip-island",
+  "Australian GP": "phillip-island",
+  "Austrian GP": "red-bull-ring",
+  "Autotrader 400 Atlanta": "atlanta",
+  "Autotrader Automotive 500": "texas",
+  "Autotrader Echopark Automotive 400": "dover",
+  "Autotrader Echopark Automotive 500": "texas",
+  "Bahrain Pre Season 1st Test Day 1": "sakhir",
+  "Bahrain Pre Season 1st Test Day 2": "sakhir",
+  "Bahrain Pre Season 1st Test Day 3": "sakhir",
+  "Bahrain Pre Season 2nd Test Day 1": "sakhir",
+  "Bahrain Pre Season 2nd Test Day 2": "sakhir",
+  "Bahrain Pre Season 2nd Test Day 3": "sakhir",
+  "Bahrain Test One Day One": "sakhir",
+  "Bank of America 400": "charlotte",
+  "Bank of America Roval 400": "charlotte",
+  "Barcelona Shakedown": "barcelona",
+  "Bass Pro Shops Night Race": "bristol",
+  "Bass Pro Shops Night Race Bristol": "bristol",
+  "Bass Pro Shops Nra Night Race": "bristol",
+  "Big Machine Music City Grand Prix": "nashville",
+  "Big Machine Spiked Coolers Grand Prix": "indianapolis",
+  "Blue Emu Maximum Pain Relief 400": "richmond",
+  "Blue Emu Maximum Pain Relief 500": "martinsville",
+  "Bluegreen Vacations Duel at Daytona": "daytona",
+  "Bommarito Automotive Group 500": "gateway",
+  "Bommarito Automotive Group 500 Grand Prix": "gateway",
+  "Borchetta Bourbon Music City Grand Prix": "nashville",
+  "Brickyard 400": "indianapolis",
+  "Busch Light Clash": "coliseum",
+  "Busch Light Clash at the Coliseum": "coliseum",
+  "Buschy Mcbusch Race 400": "kansas",
+  "Catalan GP": "barcelona",
+  "Championship Race": "phoenix",
+  "Chevrolet Detroit Grand Prix": "detroit",
+  "Childrens of Alabama Grand Prix": "barber",
+  "Childrens of Alabama Indy Grand Prix": "barber",
+  "Circuit Zandvoort": "zandvoort",
+  "Coca Cola 600": "charlotte",
+  "Coca Cola 600 Charlotte Motor Speedway": "charlotte",
+  "Coke Zero Sugar 400": "daytona",
+  "Coke Zero Sugar 400 Daytona": "daytona",
+  "Cook Out 400": "richmond",
+  "Cook Out Clash at Bowman Gray Stadium": "bowman-gray",
+  "Cook Out Southern 500": "darlington",
+  "Cook Out Southern 500 Darlington Raceway": "darlington",
+  "Cracker Barrel 400": "nashville",
+  "Craftsman Truck Series Fr8": "atlanta",
+  "Crayon 301": "new-hampshire",
+  "Cup Series Championship": "phoenix",
+  "Cup Series Championship Race": "homestead",
+  "Cup Series Xfinity 500": "martinsville",
+  "Czech Grand Prix": "brno",
+  "Daytona 500": "daytona",
+  "Detroit Grand Prix": "detroit",
+  "Dixie Vodka 400 Miami": "homestead",
+  "Dollar Tree 301": "new-hampshire",
+  "Drydene 400": "dover",
+  "Duel at Daytona": "daytona",
+  "Duramax Texas Grand Prix": "cota",
+  "Echopark Automotive Grand Prix": "cota",
+  "Echopark Automotive Texas Grand Prix": "cota",
+  "Echopark Texas Grand Prix": "cota",
+  "Eero 400 Chicagoland": "chicagoland",
+  "Enjoy Illinois 300": "gateway",
+  "Enjoy Illinois 300 World Wide Technology Raceway": "gateway",
+  "Explore the Pocono Mountains 350": "pocono",
+  "Federated Auto Parts 400 Richmond": "richmond",
+  "Firekeepers Casino 400": "michigan",
+  "Firekeepers Casino 400 Michigan International Speedway": "michigan",
+  "Firestone Grand Prix of Monterey": "laguna-seca",
+  "Firestone Grand Prix of St Petersburg": "st-petersburg",
+  "Folds of Honor Quiktrip 500": "atlanta",
+  "Folds of Honor Quiktrip 500 Atlanta": "atlanta",
+  "Food City 500": "bristol",
+  "Food City Dirt Race": "bristol",
+  "Food City Dirt Race Bristol Motor Speedway Dirt": "bristol",
+  "Foxwoods Resort Casino 301": "new-hampshire",
+  "Freedom 250 Grand Prix of Washington": "washington-dc",
+  "Freeway Insurance 500": "phoenix",
+  "Gallagher Grand Prix": "indianapolis",
+  "Geico 500": "talladega",
+  "Genesys 300": "texas",
+  "German Grand Prix": "sachsenring",
+  "Gmr Grand Prix Indianapolis": "indianapolis",
+  "Gmr Grand Prix of Indianapolis": "indianapolis",
+  "Go Bowling at the Glen": "watkins-glen",
+  "Good Ranchers 250": "phoenix",
+  "Goodyear 400": "darlington",
+  "Goodyear 400 Darlington Raceway": "darlington",
+  "Grand Prix at Road America": "road-america",
+  "Grand Prix of Alabama": "barber",
+  "Grand Prix of Aragon Spain": "aragon",
+  "Grand Prix of Arlington": "arlington",
+  "Grand Prix of Austria": "red-bull-ring",
+  "Grand Prix of Barcelona": "barcelona",
+  "Grand Prix of Brazil": "interlagos",
+  "Grand Prix of Czechia": "brno",
+  "Grand Prix of France": "le-mans",
+  "Grand Prix of Germany": "sachsenring",
+  "Grand Prix of Great Britain": "silverstone",
+  "Grand Prix of Hungary": "balaton",
+  "Grand Prix of Long Beach": "long-beach",
+  "Grand Prix of Monterey": "laguna-seca",
+  "Grand Prix of Portland": "portland",
+  "Grand Prix of San Marino": "misano",
+  "Grand Prix of Spain": "jerez",
+  "Grand Prix of St Petersburg": "st-petersburg",
+  "Grand Prix of the Americas": "cota",
+  "Grand Prix of the Netherlands": "assen",
+  "Hollywood Casino 400": "kansas",
+  "Hollywood Casino 400 Kansas": "kansas",
+  "Honda Indy 200 at Mid Ohio": "mid-ohio",
+  "Honda Indy Toronto": "toronto",
+  "Hungary GP": "balaton",
+  "Hy Vee Homefront 250": "iowa",
+  "Hy Vee One Step 250 Race 1": "iowa",
+  "Hy Vee One Step 250 Race 2": "iowa",
+  "Hy Veedeals": "iowa",
+  "Indonesia GP": "mandalika",
+  "Instacart 500": "phoenix",
+  "Iowa Corn 350": "iowa",
+  "Iowa Farm To Finish 275 Synk 275": "iowa",
+  "Italy GP": "mugello",
+  "Jack Links 500": "talladega",
+  "Jack Links 500 at Talladega": "talladega",
+  "Japan GP": "motegi",
+  "Japanese GP": "motegi",
+  "Jeddah ePrix Saudi Arabia": "jeddah",
+  "Jockey Made In America 250": "road-america",
+  "Kwik Trip 250": "road-america",
+  "Las Vegas Pennzoil 400": "las-vegas",
+  "Madrid ePrix": "madrid",
+  "Malaysia GP": "sepang",
+  "Malaysian GP": "sepang",
+  "Mexico City ePrix": "mexico-city",
+  "Miami ePrix": "miami",
+  "Milwaukee Mile Race 1 2": "milwaukee",
+  "Mm S Fan Appreciation 400": "michigan",
+  "Monaco ePrix": "monaco",
+  "Music City Grand Prix": "nashville",
+  "Netherlands Grand Prix": "assen",
+  "New Hampshire Mobil 1 301": "new-hampshire",
+  "Noco 400": "martinsville",
+  "Ontario Honda Dealers Indy Toronto": "toronto",
+  "Pala Casino 400": "auto-club",
+  "Pennzoil 400": "las-vegas",
+  "Pennzoil 400 Grand Prix": "las-vegas",
+  "Pennzoil 400 Phoenix": "las-vegas",
+  "Pocono 400": "pocono",
+  "Pocono Organics Cbd 325": "pocono",
+  "Portugal GP": "portimao",
+  "Qatar GP": "lusail",
+  "Quaker State 400": "atlanta",
+  "Quaker State 400 Atlanta Motor Speedway": "atlanta",
+  "Racing Gmr Grand Prix": "indianapolis",
+  "Rally de Portugal": "rally-portugal",
+  "Rally Finland": "rally-finland",
+  "Rally Islas Canarias": "rally-canarias",
+  "Rally Japan": "rally-japan",
+  "Rally Monte Carlo": "rally-monte-carlo",
+  "Rally Sweden": "rally-sweden",
+  "Red Bull Ring Spielberg": "red-bull-ring",
+  "Roval 400": "charlotte",
+  "Ruoff Mortgage 500": "phoenix",
+  "Safari Rally Kenya": "rally-kenya",
+  "San Marino GP": "misano",
+  "Sao Paulo ePrix": "sao-paulo-street",
+  "Season Finale 500": "phoenix",
+  "Season Finale 500 Championship": "phoenix",
+  "Shriners Childrens 500": "phoenix",
+  "Shriners Childrens 500 Grand Prix": "phoenix",
+  "Snap On Milwaukee Mile 250": "milwaukee",
+  "Sonsio Grand Prix": "indianapolis",
+  "Sonsio Grand Prix at Road America": "road-america",
+  "South Point 400": "las-vegas",
+  "South Point 400 Las Vegas": "las-vegas",
+  "Spain Valencia GP": "valencia",
+  "Spanish GP": "jerez",
+  "Straight Talk Wireless 400": "homestead",
+  "Straight Talk Wireless 500 Phoenix": "phoenix",
+  "Talladega Yellawood 500": "talladega",
+  "Testing Bahrain": "sakhir",
+  "Thai GP": "buriram",
+  "The 105th Running of the Indianapolis 500": "indianapolis",
+  "The 110th Indianapolis 500": "indianapolis",
+  "The Great American Getaway 400": "pocono",
+  "The Great American Getaway 400 Pocono": "pocono",
+  "The Rally Croatia": "rally-croatia",
+  "The Thermal Club Grand Prix": "thermal",
+  "Toyota Owners 400": "richmond",
+  "Toyota Owners 400 Grand Prix": "richmond",
+  "Toyota Save Mart 350": "sonoma",
+  "United Rentals Work United 500": "phoenix",
+  "USA Today 301": "new-hampshire",
+  "Valencia GP": "valencia",
+  "Verizon 200 at the Brickyard": "indianapolis",
+  "Viva Mexico 250": "mexico-city",
+  "Window World 450": "wilkesboro",
+  "Wise Power 400": "auto-club",
+  "Wurth 400": "texas",
+  "Xfinity 500": "martinsville",
+  "Xfinity 500 Martinsville": "martinsville",
+  "Xfinity 500 Virginia": "martinsville",
+  "Xpel 375 Texas": "texas",
+  "Xpel Grand Prix": "detroit",
+  "Xpel Grand Prix at Road America": "road-america",
+  "Xpel Ppg 375": "texas",
+  "Yellawood 500": "talladega"
+ },
+ "localities": {
+  "Imola": "imola",
+  "Jeddah": "jeddah",
+  "Sakhir": "sakhir",
+  "Istanbul": "istanbul",
+  "Sochi": "sochi",
+  "Le Castellet": "paul-ricard",
+  "Portimão": "portimao",
+  "Nürburg": "nurburgring",
+  "Hockenheim": "hockenheimring",
+  "Kuala Lumpur": "sepang"
+ }
+}
