@@ -36,6 +36,10 @@ describe('replay cockpit session rail', () => {
     expect(html).toMatch(/<aside class="replay-rail"[\s\S]*id="replayControls"[\s\S]*<\/aside>/);
     expect(html).toContain('.replay-rail.is-beside');
     expect(html).toMatch(/replay-page \.wplayer\s*\{\s*flex-shrink:\s*0/);
+    // The bundled stylesheet is moved behind this block by the build: the overrides must outrank
+    // the theater rules of the same weight, or the page is pinned and the rail can fall off-screen.
+    expect(html).not.toMatch(/(?<![\w\]"=])body\.theater\.replay-page/);
+    expect(html).toMatch(/body\[data-page="private-cockpit"\]\.theater\.replay-page \{ overflow-x: hidden; overflow-y: auto; \}/);
     expect(html).not.toMatch(/replay-page \.wplayer\s*\{[^}]*\bwidth\s*:/);
     const script = readFileSync(new URL('../src/pages/replay-cockpit.ts', import.meta.url), 'utf8');
     expect(script).toContain('player.getBoundingClientRect().right');

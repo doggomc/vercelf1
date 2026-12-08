@@ -27,15 +27,19 @@ describe('replays feed', () => {
     expect(qatar.sessions.map(s => s.key)).toEqual(expect.arrayContaining(['fp1', 'fp2']));
     expect(qatar.sessions.filter(s => ['fp1','fp2'].includes(s.key)).every(s => s.replay.sources.some(p => p.url.startsWith('https://ok.ru/videoembed/')))).toBe(true);
     const merged = mergeRacingLap([qatar], archive.racinglap as RacingLapItem[])[0];
-    const qualifying = merged.sessions.find(s => s.key === 'qualifying')!;
-    expect(qualifying.replay.sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
-    expect(qualifying.replay.sources.map(s => s.url)).toEqual(['https://weellz.live/replay?id=qCeEK5gEL1j', 'https://weellz.live/replay?id=qCeEK5gEL1j-f1tv']);
-    const fp3 = merged.sessions.find(s => s.key === 'fp3')!;
-    expect(fp3.replay.sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
-    expect(fp3.replay.sources.map(s => s.url)).toEqual(['https://weellz.live/replay?id=rjczS3llXCT', 'https://weellz.live/replay?id=rjczS3llXCT-f1tv']);
+    // ok.ru leads every session that has one and RacingLap follows it as the backup.
+    const racingLap = (key: string) => merged.sessions.find(s => s.key === key)!.replay.sources.filter(s => s.url.startsWith('https://weellz.live/'));
+    const leads = (key: string) => merged.sessions.find(s => s.key === key)!.replay.sources.slice(0, -2);
+    expect(racingLap('qualifying').map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
+    expect(racingLap('qualifying').map(s => s.url)).toEqual(['https://weellz.live/replay?id=qCeEK5gEL1j', 'https://weellz.live/replay?id=qCeEK5gEL1j-f1tv']);
+    expect(leads('qualifying').length).toBeGreaterThan(0);
+    expect(leads('qualifying').every(s => s.url.startsWith('https://ok.ru/videoembed/'))).toBe(true);
+    expect(racingLap('fp3').map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV']);
+    expect(racingLap('fp3').map(s => s.url)).toEqual(['https://weellz.live/replay?id=rjczS3llXCT', 'https://weellz.live/replay?id=rjczS3llXCT-f1tv']);
+    expect(leads('fp3').every(s => s.url.startsWith('https://ok.ru/videoembed/'))).toBe(true);
     for (const key of ['fp1', 'fp2']) {
       const sources = merged.sessions.find(s => s.key === key)!.replay.sources;
-      expect(sources.map(s => s.label)).toEqual(['RacingLap · International Feed', 'RacingLap · F1 TV', 'OK.ru 1080p']);
+      expect(sources.map(s => s.label)).toEqual(['OK.ru 1080p', 'RacingLap · International Feed', 'RacingLap · F1 TV']);
     }
 
   });
@@ -44,7 +48,7 @@ describe('replays feed', () => {
     const items = [rl({id:'TG5Ocb9P9Ge',sources:[feed,feed]}), rl({key:'fp1',name:'Practice 1',id:'practice',sources:[feed]}), rl({id:'bad',sources:[{label:'bad',url:'https://evil.test/replay?id=bad'}]}), rl({series:'f2',key:'race'}), rl({key:'race',name:''})];
     const [merged] = mergeRacingLap(existing,items);
     expect(merged.id).toBe(existing[0].id);
-    expect(merged.sessions.find(s=>s.key==='race')!.replay.sources.map(s=>s.label)).toEqual(['RacingLap · F1 TV','SkySports']);
+    expect(merged.sessions.find(s=>s.key==='race')!.replay.sources.map(s=>s.label)).toEqual(['SkySports','RacingLap · F1 TV']);
     expect(merged.sessions.find(s=>s.key==='fp1')!.replay.sources).toHaveLength(1);
     expect(existing[0].sessions[0].replay.sources).toHaveLength(1);
   });
@@ -95,7 +99,8 @@ describe('replays feed', () => {
       const weekends=await fetchWeekends();
       const qatar=weekends.find(w=>w.round===22&&w.season===2026)!;
       const race=qatar.events.find(e=>e.series==='f1')!.sessions.find(s=>s.key==='race')!;
-      expect(race.replay.sources[0].url).toBe('https://weellz.live/replay?id=newrace');
+      expect(race.replay.sources.map(s=>s.url)).toContain('https://weellz.live/replay?id=newrace');
+      expect(new URL(race.replay.sources[0].url).hostname).toBe('ok.ru');
       const f2=qatar.events.find(e=>e.series==='f2')!;
       expect(f2.sessions.find(s=>s.key==='feature')!.replay.id).toBe('newf2');
       // The bundled F2 qualifying of the same weekend is kept beside it.
@@ -109,6 +114,7 @@ describe('replays feed', () => {
       const weekends=await fetchWeekends();
       const race=weekends.find(w=>w.round===22&&w.season===2026)!.events[0].sessions.find(s=>s.key==='race')!;
       expect(race.replay.sources.some(s=>s.url==='https://weellz.live/replay?id=nVvDAzB3o6d')).toBe(true);
+      expect(new URL(race.replay.sources[0].url).hostname).toBe('ok.ru');
     } finally { vi.unstubAllGlobals(); }
   });
   it('uses event and session identifiers in links', () => { const e=event('f1');expect(replayHref(e,e.sessions[0])).toBe('/replay-cockpit?e=f1-13&s=race'); });

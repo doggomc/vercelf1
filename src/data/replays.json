@@ -1,13 +1,173 @@
 {
- "generatedAt": "2026-11-28T10:21:26.406Z",
+ "generatedAt": "2026-12-08T12:32:26.963Z",
  "source": "https://fullraces.com",
  "seasons": [
   2026,
   2025
  ],
- "count": 295,
- "withPlayers": 215,
+ "count": 303,
+ "withPlayers": 223,
  "items": [
+  {
+   "slug": "race-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-6-2026-formula-1",
+   "url": "https://fullraces.com/race-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-6-2026-formula-1",
+   "season": 2026,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "Abu Dhabi Grand Prix",
+   "date": "2026-12-06",
+   "players": [
+    {
+     "provider": "F1TV",
+     "url": "https://ok.ru/videoembed/16456485243539"
+    },
+    {
+     "provider": "SkySports",
+     "url": "https://ok.ru/videoembed/16458559130259?nochat=1&autoplay=1"
+    },
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/16458559720083?nochat=1&autoplay=1"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:28.285Z"
+  },
+  {
+   "slug": "3rd-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-5-2026-formula-1",
+   "url": "https://fullraces.com/3rd-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-5-2026-formula-1",
+   "season": 2026,
+   "session": "Practice 3",
+   "sessionKey": "3rd-practice",
+   "event": "Abu Dhabi Grand Prix",
+   "date": "2026-12-05",
+   "players": [
+    {
+     "provider": "OK.ru 1080p",
+     "url": "https://ok.ru/videoembed/17154590771884"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:33.140Z"
+  },
+  {
+   "slug": "qualifying-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-5-2026-formula-1",
+   "url": "https://fullraces.com/qualifying-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-5-2026-formula-1",
+   "season": 2026,
+   "session": "Qualifying",
+   "sessionKey": "qualifying",
+   "event": "Abu Dhabi Grand Prix",
+   "date": "2026-12-05",
+   "players": [
+    {
+     "provider": "F1TV",
+     "url": "https://ok.ru/videoembed/17156809099948"
+    },
+    {
+     "provider": "SkySports",
+     "url": "https://ok.ru/videoembed/16446557063827?nochat=1&autoplay=1"
+    },
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/16446556998291?nochat=1&autoplay=1"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:31.541Z"
+  },
+  {
+   "slug": "1st-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-4-2026-formula-1",
+   "url": "https://fullraces.com/1st-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-4-2026-formula-1",
+   "season": 2026,
+   "session": "Practice 1",
+   "sessionKey": "1st-practice",
+   "event": "Abu Dhabi Grand Prix",
+   "date": "2026-12-04",
+   "players": [
+    {
+     "provider": "OK.ru 1080p",
+     "url": "https://ok.ru/videoembed/17142597290668"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:36.611Z"
+  },
+  {
+   "slug": "2nd-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-4-2026-formula-1",
+   "url": "https://fullraces.com/2nd-practice-f1-2026-abu-dhabi-grand-prix-full-race-replay-december-4-2026-formula-1",
+   "season": 2026,
+   "session": "Practice 2",
+   "sessionKey": "2nd-practice",
+   "event": "Abu Dhabi Grand Prix",
+   "date": "2026-12-04",
+   "players": [
+    {
+     "provider": "OK.ru 1080p",
+     "url": "https://ok.ru/videoembed/16433976576659"
+    },
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/16433976773267?nochat=1&autoplay=1"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:34.730Z"
+  },
+  {
+   "slug": "race-f1-2026-qatar-grand-prix-full-race-replay-november-29-2026-formula-1",
+   "url": "https://fullraces.com/race-f1-2026-qatar-grand-prix-full-race-replay-november-29-2026-formula-1",
+   "season": 2026,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "Qatar Grand Prix",
+   "date": "2026-11-29",
+   "players": [
+    {
+     "provider": "F1TV 1080p",
+     "url": "https://ok.ru/videoembed/17082346834604"
+    },
+    {
+     "provider": "ok.ru",
+     "url": "https://ok.ru/videoembed/17083589135020?nochat=1&autoplay=1"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:38.433Z"
+  },
+  {
+   "slug": "3rd-practice-f1-2026-qatar-grand-prix-full-race-replay-november-28-2026-formula-1",
+   "url": "https://fullraces.com/3rd-practice-f1-2026-qatar-grand-prix-full-race-replay-november-28-2026-formula-1",
+   "season": 2026,
+   "session": "Practice 3",
+   "sessionKey": "3rd-practice",
+   "event": "Qatar Grand Prix",
+   "date": "2026-11-28",
+   "players": [
+    {
+     "provider": "OK.ru 1080p",
+     "url": "https://ok.ru/videoembed/16357753555603"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:41.643Z"
+  },
+  {
+   "slug": "qualifying-f1-2026-qatar-grand-prix-full-race-replay-november-28-2026-formula-1",
+   "url": "https://fullraces.com/qualifying-f1-2026-qatar-grand-prix-full-race-replay-november-28-2026-formula-1",
+   "season": 2026,
+   "session": "Qualifying",
+   "sessionKey": "qualifying",
+   "event": "Qatar Grand Prix",
+   "date": "2026-11-28",
+   "players": [
+    {
+     "provider": "OK.ru 1080p",
+     "url": "https://ok.ru/videoembed/16359659539091"
+    },
+    {
+     "provider": "SkySports",
+     "url": "https://ok.ru/videoembed/17066496232108"
+    },
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/17066496363180?nochat=1&autoplay=1"
+    }
+   ],
+   "fetchedAt": "2026-12-08T12:32:40.032Z"
+  },
   {
    "slug": "1st-practice-f1-2026-qatar-grand-prix-full-race-replay-november-27-2026-formula-1",
    "url": "https://fullraces.com/1st-practice-f1-2026-qatar-grand-prix-full-race-replay-november-27-2026-formula-1",

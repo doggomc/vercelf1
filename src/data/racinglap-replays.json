@@ -125,6 +125,40 @@
     {
       "series": "f1",
       "season": 2026,
+      "round": 23,
+      "key": "race",
+      "name": "Race",
+      "id": "Obqa2gX7YQB",
+      "date": "2026-12-06T13:00:00Z",
+      "sources": [
+        {
+          "label": "RacingLap · International Feed",
+          "url": "https://weellz.live/replay?id=Obqa2gX7YQB"
+        },
+        {
+          "label": "RacingLap · F1 TV",
+          "url": "https://weellz.live/replay?id=Obqa2gX7YQB-f1tv"
+        }
+      ]
+    },
+    {
+      "series": "f2",
+      "season": 2026,
+      "round": 23,
+      "key": "feature",
+      "name": "Feature Race",
+      "id": "U13LMW_TXaI",
+      "date": "2026-12-06T09:15:00Z",
+      "sources": [
+        {
+          "label": "RacingLap · International Feed",
+          "url": "https://weellz.live/replay?id=U13LMW_TXaI"
+        }
+      ]
+    },
+    {
+      "series": "f1",
+      "season": 2026,
       "round": 22,
       "key": "race",
       "name": "Race",

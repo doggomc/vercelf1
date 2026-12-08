@@ -13,6 +13,10 @@
  *   npm run replays -- --all   # also re-fetch every page (slow, ~3 min)
  *   npm run replays -- --sitemap-only   # just refresh the list of sessions
  *
+ * The index is a snapshot: a session published after the last run is looked up in the browser by
+ * src/lib/okru-detect.ts, which reads the same pages through a public reader. Run this script
+ * anyway to keep the snapshot (and the offline archive) current.
+ *
  * Politeness: one request at a time, a 1.2 s gap, an identifying User-Agent and a hard cap on
  * pages per run. fullraces' robots.txt allows crawling (User-agent: * / Allow: /), and players
  * are never copied or re-hosted — the site embeds their ok.ru player, exactly like the source

@@ -39,8 +39,27 @@ let sessionControlsSignature = '';
 let feedControlsSignature = '';
 let feedButtons: HTMLDivElement | null = null;
 let sourceJellyModule: Promise<typeof import('../features/source-jelly')> | undefined;
+let okruModule: Promise<typeof import('../lib/okru-detect')> | undefined;
+let detectToken = 0;
+let feedPicked = false;
+/** A session the index has no ok.ru player for asks fullraces for one and then leads with it. */
+async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silent = false) {
+  if (s.replay.sources.some(source => new URL(source.url).hostname === 'ok.ru')) return;
+  const token = ++detectToken;
+  try {
+    const { detectOkru } = await (okruModule ??= import('../lib/okru-detect'));
+    const players = await detectOkru(e, s, signal);
+    if (token !== detectToken || event?.id !== e.id || session?.key !== s.key) return;
+    const found = players.filter(player => !s.replay.sources.some(source => source.url === player.url));
+    if (!found.length) return;
+    s.replay.sources.unshift(...found);
+    if (silent) return;
+    // A feed the visitor chose by hand stays, and keeps its place; otherwise ok.ru becomes the main player.
+    if (feedPicked) { sourceIndex += found.length; display(undefined, false, true); } else { sourceIndex = 0; display('feed'); }
+  } catch { /* RacingLap stays the player for this session. */ }
+}
 const params=new URLSearchParams(location.search);
-function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
+function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPlayer = false) {
   if (document.getElementById('partialOutageStage')) return;
   if(!event||!session)return;
   const sources=session.replay.sources.filter(s=>safeSource(s.url)); if(sourceIndex>=sources.length)sourceIndex=0;
@@ -52,9 +71,10 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
   $('watchSessionTitle').textContent=`${weekend ? weekendTitle(weekend) : event.title} · ${session.name}`;
   $('watchSessionCountdown').textContent=seriesNames[event.series]; $('watchSessionMeta').textContent=`${event.season} · ${event.circuit}`;
   $('loader').hidden=true; $('noStream').classList.remove('visible');
-  window.clearTimeout(helpTimer); $('replayHelp').hidden=true;
-  $('stageBox').querySelector('iframe')?.remove();
-  if(url){const frame=document.createElement('iframe'); frame.src=requestPlayerAutoplay(url); frame.loading='eager';frame.title=`${event.country} Grand Prix ${session.name}`;frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='origin';frame.className='is-ready';$('stageBox').append(frame); helpTimer=window.setTimeout(()=>{if(frame.isConnected&&!document.getElementById('partialOutageStage')) $('replayHelp').hidden=false;},12000);}
+  // keepPlayer only redraws the controls: the player that is already running stays untouched.
+  if(url&&!keepPlayer){window.clearTimeout(helpTimer); $('replayHelp').hidden=true;
+    $('stageBox').querySelector('iframe')?.remove();
+    const frame=document.createElement('iframe'); frame.src=requestPlayerAutoplay(url); frame.loading='eager';frame.title=`${event.country} Grand Prix ${session.name}`;frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='origin';frame.className='is-ready';$('stageBox').append(frame); helpTimer=window.setTimeout(()=>{if(frame.isConnected&&!document.getElementById('partialOutageStage')) $('replayHelp').hidden=false;},12000);}
   const controls = $('replayControls');
   const makeGroup = (title: string) => {
     const div = document.createElement('div'); const h = document.createElement('h2'); h.textContent = title;
@@ -71,9 +91,10 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
         b.dataset.replayEvent = e.id; b.dataset.replaySession = s.key;
         b.onclick = (click) => {
           if (event?.id === e.id && session?.key === s.key) return;
-          event = e; session = s; sourceIndex = 0;
+          event = e; session = s; sourceIndex = 0; feedPicked = false;
           history.replaceState(null, '', `?${new URLSearchParams({ e: e.id, s: s.key })}`);
           display('session', click.detail === 0);
+          void detectOkruFeeds(e, s);
         };
         buttons.append(b);
       }
@@ -90,9 +111,9 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
     sources.forEach((s, i) => {
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = /^(?:RacingLap|Weellz)\s*·/i.test(s.label) ? s.label.trim() : /f1\s*tv/i.test(s.label) ? 'F1 TV' : /international feed/i.test(s.label) ? 'International Feed' : s.label?.trim() || `Feed ${i + 1}`;
-      if (new URL(s.url).hostname === 'ok.ru' && sources.some(feed => isRacingLapReplay(feed.url))) b.textContent += ' · Backup';
+      if (isRacingLapReplay(s.url) && sources.some(feed => new URL(feed.url).hostname === 'ok.ru')) b.textContent += ' · Backup';
       b.dataset.replayFeed = String(i);
-      b.onclick = (click) => { if (sourceIndex === i) return; sourceIndex = i; display('feed', click.detail === 0); };
+      b.onclick = (click) => { if (sourceIndex === i) return; sourceIndex = i; feedPicked = true; display('feed', click.detail === 0); };
       feeds.append(b);
     });
   }
@@ -110,5 +131,5 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false) {
 $('reloadFeedBtn').addEventListener('click',()=>display());
 $('nsRetryBtn').addEventListener('click',()=>location.reload());
 const feedController=new AbortController();
-const feedTimeout=window.setTimeout(()=>feedController.abort(),12000);
-fetchWeekends(feedController.signal).then(async data=>{weekends=data;event=data.flatMap(w=>w.events).find(e=>e.id===params.get('e'));session=event?.sessions.find(s=>s.key===params.get('s'));if(!event||!session)throw Error('Not found');await gateReady;display();}).catch(()=>{$('loader').hidden=true;$('noStream').classList.add('visible');$('noStreamTitle').textContent='Replay unavailable';$('noStreamText').textContent='This session could not be loaded. Return to replays or try again.';}).finally(()=>window.clearTimeout(feedTimeout));
+const feedTimeout=window.setTimeout(()=>feedController.abort(),15000);
+fetchWeekends(feedController.signal).then(async data=>{weekends=data;event=data.flatMap(w=>w.events).find(e=>e.id===params.get('e'));session=event?.sessions.find(s=>s.key===params.get('s'));if(!event||!session)throw Error('Not found');await gateReady;await detectOkruFeeds(event,session,feedController.signal,true);display();}).catch(()=>{$('loader').hidden=true;$('noStream').classList.add('visible');$('noStreamTitle').textContent='Replay unavailable';$('noStreamText').textContent='This session could not be loaded. Return to replays or try again.';}).finally(()=>window.clearTimeout(feedTimeout));

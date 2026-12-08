@@ -124,7 +124,8 @@ export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[]
       session = {key:item.key,name:item.name,startsAt:date,replay:{id:item.id,publishedAt:date,sources:[]}};
       event.sessions.push(session);
     }
-    for (const source of sources.slice().reverse()) if (!session.replay.sources.some(s => s.url === source.url)) session.replay.sources.unshift(source);
+    // ok.ru leads: RacingLap's feeds follow as the backup, and only where they are not there yet.
+    for (const source of sources) if (!session.replay.sources.some(s => s.url === source.url)) session.replay.sources.push(source);
   }
   for (const event of result) event.sessions.sort((a,b) => sessionRank(event.series, a.key) - sessionRank(event.series, b.key));
   return result;
