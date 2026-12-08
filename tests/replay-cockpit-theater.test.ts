@@ -49,15 +49,34 @@ describe('replay cockpit theater mode', () => {
 });
 
 describe('replay cockpit series slider', () => {
-  it('reuses the main cockpit slider, with an ink measured to the active chip', () => {
+  it('reuses the main cockpit switcher: equal columns, an ink one column wide', () => {
     expect(html).toContain('<div class="wtabs replay-series" id="seriesTabs" role="tablist" aria-label="Series"></div>');
-    expect(html).toMatch(/\.wtabs\.replay-series::before \{[^}]*width: var\(--series-ink-w, 0px\); transform: translateX\(var\(--series-ink-x, 0px\)\)/);
-    expect(script).toContain("seriesTabs.style.setProperty('--series-ink-w'");
-    expect(script).toContain("if (!seriesTab || !present.includes(seriesTab)) seriesTab = event.series;");
+    expect(html).toMatch(/\.wtabs\.replay-series \{[^}]*grid-auto-columns: minmax\(0, 1fr\)/);
+    expect(html).toMatch(/\.wtabs\.replay-series \{[^}]*background: #111215; border-color: rgba\(255, 255, 255, \.08\)/);
+    expect(html).toMatch(/\.wtabs\.replay-series::before \{[^}]*width: calc\(\(100% - 6px\) \/ var\(--series-count, 3\)\); transform: translateX\(calc\(var\(--series-index, 0\) \* 100%\)\)/);
+    expect(html).toMatch(/\.wtabs\.replay-series::before \{[^}]*background: #2c2d32/);
+    expect(html).toMatch(/\.wtabs\.replay-series \.chip\.active \{ color: #fff; \}/);
+    expect(script).toContain("tabs.style.setProperty('--series-count', String(present.length))");
+    expect(script).toContain("tabs.style.setProperty('--series-index', String(i))");
+    expect(script).not.toContain('syncSeriesInk');
   });
   it('offers the series of the weekend only, with no All tab', () => {
     expect(script).toContain("const seriesOrder: Series[] = ['f1','f2','f3','general','supercup']");
     expect(script).toContain('const present = seriesOrder.filter(id => weekend?.events.some(e => e.series === id))');
     expect(script).not.toContain("'All'");
+  });
+});
+
+describe('replay cockpit chips', () => {
+  it('builds the stream sources as the main cockpit source pills', () => {
+    expect(script).toContain('buttons.className = `replay-buttons wsource-list is-${kind}`');
+    expect(script).toContain("b.className = 'chip src-pill'");
+    expect(script).toContain("b.className = 'chip'; b.textContent = s.name;");
+    expect(script).toContain("b.setAttribute('aria-label', pill.name)");
+    expect(script).toContain("[['src-pill-tag auto-provider-tag', pill.provider], ['src-pill-title', pill.title], ['src-pill-sub', pill.sub]]");
+    expect(html).toMatch(/\.replay-buttons > button\.chip \{ border-radius: 999px; background: #212227;/);
+    expect(html).toMatch(/\.replay-buttons > button\.chip\.active \{ background: #f5f5f5; color: #18181b; box-shadow: none; scale: 1\.08; \}/);
+    expect(html).toMatch(/\.replay-buttons\.is-feeds > button\.chip\.active::before \{ background: #e10600; box-shadow: none; \}/);
+    expect(html).toMatch(/\.replay-buttons\.is-sessions > button\.chip::before \{ display: none; \}/);
   });
 });

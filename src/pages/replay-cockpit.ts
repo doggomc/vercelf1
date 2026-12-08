@@ -7,6 +7,7 @@ import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
 import { fetchWeekends, safeSource, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
+import { describeReplayFeed } from '../lib/replay-feed-pill';
 initShell({ nav:false, transitions:false });
 mountCockpitViewerCount();
 const gateReady = initPageGate();
@@ -15,7 +16,6 @@ const $ = (id:string) => document.getElementById(id)!;
 // the player, which shrinks to make room, or underneath it on a narrow screen.
 const watch = $('watch');
 const rail = $('replayRail');
-const seriesTabs = $('seriesTabs');
 const sourcesBtn = $('replaySourcesBtn');
 const theaterBtn = $('theaterBtn');
 const theaterSourcesBtn = $('theaterSourcesBtn');
@@ -52,15 +52,6 @@ async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silen
 }
 const params=new URLSearchParams(location.search);
 const seriesOrder: Series[] = ['f1','f2','f3','general','supercup'];
-/** The slider's ink is as wide as the active chip and sits under it, whatever the labels measure. */
-function syncSeriesInk() {
-  const active = seriesTabs.querySelector<HTMLElement>('.chip.active');
-  if (!active || !seriesTabs.offsetParent) return;
-  seriesTabs.style.setProperty('--series-ink-x', `${active.offsetLeft}px`);
-  seriesTabs.style.setProperty('--series-ink-w', `${active.offsetWidth}px`);
-  // The first measurement lands without a slide; every later one slides like the main cockpit's.
-  if (!seriesTabs.classList.contains('is-ready')) requestAnimationFrame(() => seriesTabs.classList.add('is-ready'));
-}
 function setSources(open: boolean) {
   sourcesOpen = open;
   rail.hidden = !open;
@@ -68,7 +59,6 @@ function setSources(open: boolean) {
   sourcesBtn.setAttribute('aria-expanded', String(open));
   theaterSourcesBtn.setAttribute('aria-expanded', String(open));
   theaterSourcesBtn.classList.toggle('is-open', open);
-  if (open) syncSeriesInk();
   theaterShowControls();
 }
 
@@ -157,9 +147,10 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
     $('stageBox').querySelector('iframe')?.remove();
     const frame=document.createElement('iframe'); frame.src=requestPlayerAutoplay(url); frame.loading='eager';frame.title=`${event.country} Grand Prix ${session.name}`;frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='origin';frame.className='is-ready';$('stageBox').append(frame); helpTimer=window.setTimeout(()=>{if(frame.isConnected&&!document.getElementById('partialOutageStage')) $('replayHelp').hidden=false;},12000);}
   const controls = $('replayControls');
-  const makeGroup = (title: string) => {
+  // The buttons are the main cockpit's source pills, class for class: chip in a wsource-list.
+  const makeGroup = (title: string, kind: 'sessions' | 'feeds') => {
     const div = document.createElement('div'); const h = document.createElement('h2'); h.textContent = title;
-    const buttons = document.createElement('div'); buttons.className = 'replay-buttons';
+    const buttons = document.createElement('div'); buttons.className = `replay-buttons wsource-list is-${kind}`;
     div.append(h, buttons); controls.append(div); return buttons;
   };
   // The slider holds only the series this weekend has, and never an All tab.
@@ -169,6 +160,9 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
   const tabsSignature = JSON.stringify(present);
   if (tabsSignature !== seriesTabsSignature) {
     seriesTabsSignature = tabsSignature;
+    tabs.hidden = !present.length;
+    tabs.style.setProperty('--series-count', String(present.length));
+    tabs.classList.toggle('is-dense', present.length >= 4);
     tabs.replaceChildren(...present.map(id => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('role', 'tab');
       b.dataset.replaySeries = id; b.textContent = seriesNames[id];
@@ -177,18 +171,18 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
       return b;
     }));
   }
-  tabs.querySelectorAll<HTMLButtonElement>('button[data-replay-series]').forEach(b => {
+  tabs.querySelectorAll<HTMLButtonElement>('button[data-replay-series]').forEach((b, i) => {
     const on = b.dataset.replaySeries === seriesTab;
     b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
+    if (on) tabs.style.setProperty('--series-index', String(i));
   });
-  syncSeriesInk();
   const signature = JSON.stringify([seriesTab, (weekend?.events || []).map(e => [e.id, e.series, e.sessions.map(s => [s.key, s.name])])]);
   if (signature !== sessionControlsSignature || !feedButtons) {
     sessionControlsSignature = signature; feedControlsSignature = ''; feedButtons = null; controls.replaceChildren();
     for (const e of (weekend?.events || []).filter(e => e.series === seriesTab)) {
-      const buttons = makeGroup(`${seriesNames[e.series]} sessions`);
+      const buttons = makeGroup(`${seriesNames[e.series]} sessions`, 'sessions');
       for (const s of e.sessions) {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = s.name;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = s.name;
         b.dataset.replayEvent = e.id; b.dataset.replaySession = s.key;
         b.onclick = (click) => {
           if (event?.id === e.id && session?.key === s.key) return;
@@ -200,26 +194,34 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
         buttons.append(b);
       }
     }
-    feedButtons = makeGroup('Stream sources');
+    feedButtons = makeGroup('Stream sources', 'feeds');
   }
   controls.querySelectorAll<HTMLButtonElement>('button[data-replay-session]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.replayEvent === event!.id && b.dataset.replaySession === session!.key));
+    const on = b.dataset.replayEvent === event!.id && b.dataset.replaySession === session!.key;
+    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('active', on);
   });
   const feeds = feedButtons!;
   const feedSignature = JSON.stringify(sources.map(s => [s.label, s.url]));
   if (feedSignature !== feedControlsSignature) {
     feedControlsSignature = feedSignature; feeds.replaceChildren();
+    const hasOkru = sources.some(feed => new URL(feed.url).hostname === 'ok.ru');
     sources.forEach((s, i) => {
-      const b = document.createElement('button'); b.type = 'button';
-      b.textContent = /^(?:RacingLap|Weellz)\s*·/i.test(s.label) ? s.label.trim() : /f1\s*tv/i.test(s.label) ? 'F1 TV' : /international feed/i.test(s.label) ? 'International Feed' : s.label?.trim() || `Feed ${i + 1}`;
-      if (isRacingLapReplay(s.url) && sources.some(feed => new URL(feed.url).hostname === 'ok.ru')) b.textContent += ' · Backup';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip src-pill';
+      // The main cockpit's pill: a provider tag, the feed's own name and a quiet sub.
+      const pill = describeReplayFeed(s.label, s.url, { backup: isRacingLapReplay(s.url) && hasOkru, fallback: `Feed ${i + 1}` });
+      b.setAttribute('aria-label', pill.name);
+      for (const [cls, text] of [['src-pill-tag auto-provider-tag', pill.provider], ['src-pill-title', pill.title], ['src-pill-sub', pill.sub]] as const) {
+        if (!text) continue;
+        const span = document.createElement('span'); span.className = cls; span.textContent = text; b.append(span);
+      }
       b.dataset.replayFeed = String(i);
       b.onclick = (click) => { if (sourceIndex === i) return; sourceIndex = i; feedPicked = true; display('feed', click.detail === 0); };
       feeds.append(b);
     });
   }
   feeds.querySelectorAll<HTMLButtonElement>('button[data-replay-feed]').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.replayFeed === String(sourceIndex)));
+    const on = b.dataset.replayFeed === String(sourceIndex);
+    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('active', on);
   });
   if (animateGroup) {
     const selected = animateGroup === 'feed' ? feeds.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') : controls.querySelector<HTMLButtonElement>('.replay-buttons button[aria-pressed="true"]');
@@ -254,8 +256,6 @@ document.addEventListener('keydown', (e) => {
   theaterShowControls();
   if (e.key === 'f' || e.key === 'F') toggleTheaterFullscreen();
 });
-window.addEventListener('resize', syncSeriesInk);
-document.fonts?.ready.then(syncSeriesInk);
 syncTheaterFullscreen();
 $('nsRetryBtn').addEventListener('click',()=>location.reload());
 const feedController=new AbortController();

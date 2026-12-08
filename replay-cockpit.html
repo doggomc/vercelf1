@@ -91,19 +91,26 @@
   .replay-rail-close:hover { background: #ffffff14; color: #fff; }
   .replay-rail-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .replay-rail-close svg { width: 14px; height: 14px; flex: none; }
-  /* The series slider is the main cockpit's language slider: the same .wtabs track and .chip tabs.
-     Its ink is measured to the active chip, because these labels differ in width. */
-  html body[data-page="private-cockpit"] .wtabs.replay-series { width: max-content; max-width: 100%; grid-auto-columns: max-content; justify-content: start; flex: none; }
-  html body[data-page="private-cockpit"] .wtabs.replay-series::before { left: 0; width: var(--series-ink-w, 0px); transform: translateX(var(--series-ink-x, 0px)); transition: none; }
-  html body[data-page="private-cockpit"] .wtabs.replay-series.is-ready::before { transition: transform .42s var(--rr-spring), width .42s var(--rr-spring); }
-  html body[data-page="private-cockpit"] .wtabs.replay-series .chip { padding: 0 11px; }
+  /* The series slider is the main cockpit's switcher, class for class: the same .wtabs track and .chip
+     tabs in equal columns, with an ink one column wide that slides by whole columns. */
+  html body[data-page="private-cockpit"] #watch .wtabs.replay-series { width: 100%; grid-auto-columns: minmax(0, 1fr); flex: none; background: #111215; border-color: rgba(255, 255, 255, .08); border-radius: 999px; }
+  html body[data-page="private-cockpit"] #watch .wtabs.replay-series[hidden] { display: none; }
+  html body[data-page="private-cockpit"] #watch .wtabs.replay-series::before { left: 3px; width: calc((100% - 6px) / var(--series-count, 3)); transform: translateX(calc(var(--series-index, 0) * 100%)); background: #2c2d32; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); border-radius: 999px; transition: transform .42s var(--rr-spring); }
+  html body[data-page="private-cockpit"] #watch .wtabs.replay-series .chip.active { color: #fff; }
+  /* Four series or more in one bar: the longest label only fits at a smaller size. */
+  html body[data-page="private-cockpit"] #watch .wtabs.replay-series.is-dense .chip { padding: 0 4px; font-size: 11.5px; }
   .replay-controls { display: grid; gap: 20px; align-content: start; min-height: 0; }
   .replay-controls h2 { margin: 0 0 9px; color: var(--rr-fg-3); font: 600 11px/1.4 'Inter', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-  .replay-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .replay-buttons button { min-width: 0; max-width: 100%; min-height: 36px; padding: 7px 13px; border: 0; border-radius: 999px; background: #ffffff0b; box-shadow: inset 0 0 0 1px #ffffff16; color: var(--rr-fg); text-align: left; overflow-wrap: anywhere; cursor: pointer; font: 600 13px/1.2 'Inter', system-ui, sans-serif; transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease); }
-  .replay-buttons button:hover { background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff2b; color: #fff; transform: translateY(-1px); }
-  .replay-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--team, #e10600) 17%, #1a1c22); color: #fff; box-shadow: inset 0 0 0 1.5px var(--team, #e10600); }
-  .replay-buttons button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  /* The chips are the main cockpit's source pills: the same classes, the same raised pill and the same
+     light selected state. Only the stream sources carry the lead dot, as the main cockpit's pills do. */
+  body[data-page="private-cockpit"] #watch .replay-buttons > button.chip { border-radius: 999px; background: #212227; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
+  body[data-page="private-cockpit"] #watch .replay-buttons > button.chip:hover { background: #2b2c31; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); transform: none; }
+  body[data-page="private-cockpit"] #watch .replay-buttons > button.chip.active { background: #f5f5f5; color: #18181b; box-shadow: none; scale: 1.08; }
+  body[data-page="private-cockpit"] #watch .replay-buttons.is-sessions > button.chip::before { display: none; }
+  body[data-page="private-cockpit"] #watch .replay-buttons.is-feeds > button.chip.active::before { background: #e10600; box-shadow: none; }
+  @media (max-width: 1100px) {
+    body[data-page="private-cockpit"] #watch .replay-buttons > button.chip { max-width: 100%; min-width: 0; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+  }
   @media (min-width: 1101px) {
     /* Open: the bar sits beside the player, which shrinks to make room, and scrolls inside itself. */
     body[data-page="private-cockpit"].theater.replay-page #watch.has-sources .wrap.watch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
@@ -114,7 +121,10 @@
     .replay-rail, .replay-help { width: 100%; }
     .replay-rail { margin-top: 18px; }
   }
-  @media (prefers-reduced-motion: reduce) { .replay-buttons button, .replay-rail-close { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .replay-rail-close { transition: none; }
+    html body[data-page="private-cockpit"] #watch .wtabs.replay-series::before { transition: none; }
+  }
 
   /* ── Theater: the main cockpit's overlay — the strip on top, the player as the only tile and the
      sources bar as its drawer. The player never moves in the document, so the stream keeps playing. ── */

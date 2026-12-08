@@ -1,5 +1,6 @@
 import { requestPlayerAutoplay } from '../src/features/player-autoplay';
 import { isRacingLapReplay } from '../src/features/racinglap-intro';
+import { describeReplayFeed } from '../src/lib/replay-feed-pill';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -8,6 +9,8 @@ import ts from 'typescript';
 class Element {
   tag: string; children: Element[] = []; parentElement: Element | null = null;
   dataset: Record<string,string> = {}; attrs: Record<string,string> = {}; classes = new Set<string>();
+  styles: Record<string,string> = {};
+  style = { setProperty: (key:string, value:string) => { this.styles[key] = value; }, getPropertyValue: (key:string) => this.styles[key] || '' };
   textContent = ''; hidden = false; className = ''; onclick: (event:any)=>void = () => {};
   isConnected = true;
   classList = {
@@ -46,10 +49,10 @@ describe('replay controls stability', () => {
     const $=(id:string)=>nodes[id] ||= new Element();
     const controls=$('replayControls'), stage=$('stageBox'), tabs=$('seriesTabs');
     const context:any={event:e,session:s1,weekends:[weekend],sourceIndex:0,helpTimer:0,sessionControlsSignature:'',feedControlsSignature:'',feedButtons:null,
-      seriesTabsSignature:'',seriesTab:null,seriesOrder:['f1','f2','f3','general','supercup'],syncSeriesInk:()=>{},
+      seriesTabsSignature:'',seriesTab:null,seriesOrder:['f1','f2','f3','general','supercup'],
       sourceJellyModule:Promise.resolve({animateSourceJelly:()=>{}}), detectOkruFeeds:()=>{}, detectToken:0, feedPicked:false,
       seriesNames:{f1:'F1',f2:'F2',f3:'F3',general:'F1 Academy',supercup:'Supercup'}, weekendTitle:()=> 'Grand Prix', safeSource:(v:string)=>v,
-      setCounterContext:()=>{}, requestPlayerAutoplay, isRacingLapReplay, $, document:{getElementById:()=>null,querySelector:()=>null,createElement:(tag:string)=>new Element(tag)},
+      setCounterContext:()=>{}, requestPlayerAutoplay, isRacingLapReplay, describeReplayFeed, $, document:{getElementById:()=>null,querySelector:()=>null,createElement:(tag:string)=>new Element(tag)},
       window:{clearTimeout:()=>{},setTimeout:()=>1}, history:{replaceState:()=>{}}, URL, URLSearchParams };
     runInNewContext(ts.transpile(code,{target:ts.ScriptTarget.ES2022})+'\nglobalThis.display=display;',context);
     return { context, controls, stage, tabs };
@@ -79,7 +82,8 @@ describe('replay controls stability', () => {
     const { context, controls, stage } = run(sources);
     context.display();
     const feeds=controls.querySelectorAll('button[data-replay-feed]');
-    expect(feeds.map(b=>b.textContent)).toEqual(['F1 TV','SkySports','RacingLap · International Feed · Backup','RacingLap · F1 TV · Backup']);
+    expect(feeds.map(b=>b.attrs['aria-label'])).toEqual(['OK.ru · F1 TV · 1080p','OK.ru · Sky Sports','RacingLap · International Feed · Backup','RacingLap · F1 TV · Backup']);
+    expect(feeds[0].children.map(c=>[c.className,c.textContent])).toEqual([['src-pill-tag auto-provider-tag','OK.ru'],['src-pill-title','F1 TV'],['src-pill-sub','1080p']]);
     const frame=stage.querySelector('iframe');
     expect((frame as any).src).toBe('https://ok.ru/videoembed/1?nochat=1&autoplay=1');
     // ok.ru players detected later go in front of the feed the visitor picked, which keeps playing.
@@ -88,14 +92,23 @@ describe('replay controls stability', () => {
     context.display(undefined, false, true);
     const redrawn=controls.querySelectorAll('button[data-replay-feed]');
     expect(stage.querySelector('iframe')).toBe(frame);
-    expect(redrawn.map(b=>b.textContent)).toEqual(['OK.ru','F1 TV','SkySports','RacingLap · International Feed · Backup','RacingLap · F1 TV · Backup']);
+    expect(redrawn.map(b=>b.attrs['aria-label'])).toEqual(['OK.ru','OK.ru · F1 TV · 1080p','OK.ru · Sky Sports','RacingLap · International Feed · Backup','RacingLap · F1 TV · Backup']);
     expect(redrawn[4].attrs['aria-pressed']).toBe('true');
   });
 
-  it('calls the feed group Stream sources', () => {
+  it('calls the feed group Stream sources and builds its pills like the main cockpit', () => {
     const { context, controls } = run(weellz);
     context.display();
     expect(controls.children.map(group => group.children[0].textContent)).toEqual(['F1 sessions', 'Stream sources']);
+    expect(controls.children.map(group => group.children[1].className)).toEqual(['replay-buttons wsource-list is-sessions', 'replay-buttons wsource-list is-feeds']);
+    const feeds=controls.querySelectorAll('button[data-replay-feed]');
+    expect(feeds.map(b=>b.className)).toEqual(['chip src-pill','chip src-pill']);
+    expect(feeds.map(b=>b.classList.contains('active'))).toEqual([true,false]);
+    expect(feeds.map(b=>b.attrs['aria-label'])).toEqual(['RacingLap · F1 TV','RacingLap · International Feed']);
+    expect(feeds[1].children.map(c=>c.className)).toEqual(['src-pill-tag auto-provider-tag','src-pill-title']);
+    const sessions=controls.querySelectorAll('button[data-replay-session]');
+    expect(sessions.map(b=>b.className)).toEqual(['chip','chip']);
+    expect(sessions.map(b=>b.classList.contains('active'))).toEqual([true,false]);
   });
 
   it('offers only the series the weekend has, starts on the one being watched and follows the session', () => {
@@ -104,6 +117,10 @@ describe('replay controls stability', () => {
     context.display();
     const chips=tabs.querySelectorAll('button[data-replay-series]');
     expect(chips.map(b=>b.textContent)).toEqual(['F1','F2']);
+    expect(tabs.hidden).toBe(false);
+    // Equal columns: the ink is one column wide and slides by whole columns.
+    expect(tabs.styles['--series-count']).toBe('2');
+    expect(tabs.styles['--series-index']).toBe('0');
     expect(chips.map(b=>b.attrs['aria-selected'])).toEqual(['true','false']);
     expect(chips.map(b=>b.classList.contains('active'))).toEqual([true,false]);
     expect(controls.querySelectorAll('button[data-replay-session]').map(b=>b.textContent)).toEqual(['Race','Qualifying']);
@@ -114,6 +131,7 @@ describe('replay controls stability', () => {
     expect(f2Sessions.map(b=>b.textContent)).toEqual(['Race']);
     expect(stage.querySelector('iframe')).toBe(frame);
     expect(tabs.querySelectorAll('button[data-replay-series]')[1].attrs['aria-selected']).toBe('true');
+    expect(tabs.styles['--series-index']).toBe('1');
     expect(controls.children.map(group => group.children[0].textContent)).toEqual(['F2 sessions', 'Stream sources']);
     // Choosing a session plays it, and the slider follows the series now being watched.
     f2Sessions[0].onclick({detail:1});
