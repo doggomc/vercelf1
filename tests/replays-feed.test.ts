@@ -19,6 +19,19 @@ describe('replays feed', () => {
     expect(safeSource('https://ok.ru.evil.test/videoembed/123')).toBeNull();
     expect(safeSource('https://ok.ru/videoembed/123/other')).toBeNull();
   });
+  it('keeps two series that race on the same day as two weekends, and the calendar series on one', () => {
+    const nascar = { ...event('nascar', 5), circuit: 'Oct 25', country: '' };
+    const indycar = { ...event('indycar', 5), circuit: 'Oct 25', country: '' };
+    const weekends = groupWeekends([nascar, indycar, event('f1', 13), event('f2', 13)]);
+    expect(weekends).toHaveLength(3);
+    expect(weekends[0]).toMatchObject({ round: 13, circuit: 'Monza', country: 'Italy' });
+    expect(weekends[0].events.map(e => e.series).sort()).toEqual(['f1', 'f2']);
+    expect(weekends.slice(1).map(w => w.events[0].series).sort()).toEqual(['indycar', 'nascar']);
+    expect(weekends.slice(1).every(w => w.round === 5 && w.circuit === 'Oct 25' && w.country === '')).toBe(true);
+    // An F1 weekend of its own (a test, a season review) is not the calendar's either.
+    const test = { ...event('f1', 27), circuit: 'Jan 26', country: '' };
+    expect(groupWeekends([test, { ...event('f2', 27), circuit: 'Jan 26', country: '' }])).toHaveLength(2);
+  });
   it('names each player of a race published in parts by its part', () => {
     const items = [{slug:'nascar-2021-yellawood-500-full-race-replay',series:'nascar' as Series,season:2021,session:'Race',sessionKey:'race',event:'Yellawood 500',date:null,players:[
       {provider:'Part 1',url:'https://ok.ru/videoembed/2487045589540?autoplay=1'},{provider:'Part 2',url:'https://ok.ru/videoembed/2487045392932'},{provider:'Part 3',url:'https://ok.ru/videoembed/2487045458468'}]}];
