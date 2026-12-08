@@ -83,7 +83,7 @@ describe('live timing feed engine', () => {
     expect(snap!.rows[0].tyre).toEqual({ code: 'M', age: '18' });
     expect(snap!.rows[1].cells[1].text).toBe('+1.482');
     expect(snap!.rows[1].cells[2]).toEqual({ text: '1:12.350', tone: 'pb' });
-    expect(snap!.raceControl[0].dotCls).toBe('is-amber');
+    expect(snap!.raceControl[0]).toMatchObject({ kind: 'safety-car', label: 'Safety car' });
     expect(snap!.radio[0].url).toContain('TeamRadio/ANT_12.mp3');
   });
 

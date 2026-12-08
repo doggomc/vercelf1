@@ -4,7 +4,7 @@ import '../viewer-counter';
 import { OPENF1_API } from '../config';
 import { createRosterCache } from '../features/session-data-cache';
 import {
-  extrapolatedRemainingMs, F1SignalRClient, formatRemainingMs,
+  extrapolatedRemainingMs, F1SignalRClient, formatRemainingMs, RC_FLAG_KINDS, rcMessageHtml,
   snapshotFromF1State, snapshotFromOpenF1,
   type OpenF1Bundle, type OpenF1Session, type TimingRow, type TimingSnapshot,
 } from './live-timing-feed';
@@ -122,6 +122,8 @@ let weatherSignature = '';
 let activeSnap: TimingSnapshot | null = null;
 let activeSessionId = '';
 let rcSig = '';
+/* Which messages are already on the list, so only the ones that arrive get the entrance. */
+const rcSeen = new Set<string>();
 let radioSig = '';
 
 function setStatusIndicator(text: string, mode: 'live' | 'idle' | 'connecting' | 'error'): void {
@@ -250,17 +252,29 @@ function paintSnapshot(snap: TimingSnapshot): void {
     rcSig = nextRcSig;
     const rcList = $('ltRcList');
     if (rcList) {
-      timingMotion(rcList, hadSnapshot);
+      const seenNext = new Set<string>();
       rcList.innerHTML = snap.raceControl.length > 0
-        ? snap.raceControl.map((m) =>
-            `<li class="lt-rc-item">
-              <div class="lt-rc-meta">
-                <span class="lt-rc-dot ${esc(m.dotCls)}" aria-hidden="true"></span>
-                <span>${esc([m.time, m.lap].filter(Boolean).join(' · '))}</span>
+        ? snap.raceControl.map((m, i) => {
+            const id = `${m.time}|${m.lap}|${m.message}`;
+            const arrived = !rcSeen.has(id);
+            seenNext.add(id);
+            const cls = [`is-${m.kind}`, RC_FLAG_KINDS.has(m.kind) ? 'is-flag' : '', i === 0 ? 'is-latest' : '', arrived ? 'is-new' : '']
+              .filter(Boolean).join(' ');
+            return `<li class="lt-rc-item ${cls}" style="--i:${Math.min(i, 12)}">
+              <span class="lt-rc-node" aria-hidden="true"></span>
+              <div class="lt-rc-card">
+                <div class="lt-rc-meta">
+                  <span class="lt-rc-kind">${esc(m.label)}</span>
+                  ${i === 0 ? '<span class="lt-rc-live">Latest</span>' : ''}
+                  <span class="lt-rc-when">${m.time ? `<span class="lt-rc-time">${esc(m.time)}</span>` : ''}${m.lap ? `<span class="lt-rc-lap">${esc(m.lap)}</span>` : ''}</span>
+                </div>
+                <p class="lt-rc-msg">${rcMessageHtml(m.message)}</p>
               </div>
-              <p class="lt-rc-msg">${esc(m.message)}</p>
-            </li>`).join('')
+            </li>`;
+          }).join('')
         : '<li class="lt-muted">No race-control messages recorded for this session.</li>';
+      rcSeen.clear();
+      seenNext.forEach((id) => rcSeen.add(id));
     }
   }
 

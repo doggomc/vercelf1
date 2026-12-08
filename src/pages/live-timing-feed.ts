@@ -39,10 +39,48 @@ export type TimingRow = {
   tail: string;
 };
 
+export type RcKind =
+  | 'red-flag' | 'safety-car' | 'vsc' | 'double-yellow' | 'yellow-flag' | 'green-flag' | 'blue-flag'
+  | 'chequered' | 'black-white' | 'black-flag' | 'black-orange' | 'track-clear'
+  | 'penalty' | 'stewards' | 'drs' | 'track-limits' | 'lap-deleted' | 'pit-lane' | 'weather'
+  | 'incident' | 'session' | 'other';
+
+const RC_KIND_LABELS: Record<RcKind, string> = {
+  'red-flag': 'Red flag',
+  'safety-car': 'Safety car',
+  vsc: 'VSC',
+  'double-yellow': 'Double yellow',
+  'yellow-flag': 'Yellow flag',
+  'green-flag': 'Green flag',
+  'blue-flag': 'Blue flag',
+  chequered: 'Chequered flag',
+  'black-white': 'Black & white',
+  'black-flag': 'Black flag',
+  'black-orange': 'Black & orange',
+  'track-clear': 'Track clear',
+  penalty: 'Penalty',
+  stewards: 'Stewards',
+  drs: 'DRS',
+  'track-limits': 'Track limits',
+  'lap-deleted': 'Lap deleted',
+  'pit-lane': 'Pit lane',
+  weather: 'Weather',
+  incident: 'Incident',
+  session: 'Session',
+  other: 'Race control',
+};
+
+/** The kinds that are a flag: their stop on the rail is drawn as one. */
+export const RC_FLAG_KINDS: ReadonlySet<RcKind> = new Set<RcKind>([
+  'red-flag', 'double-yellow', 'yellow-flag', 'green-flag', 'blue-flag', 'chequered',
+  'black-white', 'black-flag', 'black-orange',
+]);
+
 export type RaceControlItem = {
   time: string;
   lap: string;
-  dotCls: string;
+  kind: RcKind;
+  label: string;
   message: string;
 };
 
@@ -163,14 +201,52 @@ function fmtTime(iso?: string | null): string {
   return Number.isFinite(ts) ? timeShortFmt.format(ts) : '';
 }
 
-export function rcDotClass(flag?: string | null, category?: string | null, message?: string | null): string {
-  const joined = `${flag ?? ''} ${category ?? ''} ${message ?? ''}`.toUpperCase();
-  if (/RED/.test(flag ?? '') || /RED FLAG/.test(joined)) return 'is-red';
-  if (/YELLOW|DOUBLE YELLOW|SAFETY|VSC/.test(joined)) return 'is-amber';
-  if (/GREEN|CLEAR/.test(flag ?? '')) return 'is-green';
-  if (/BLUE/.test(flag ?? '')) return 'is-blue';
-  if (/CHEQUERED/.test(flag ?? '') || /CHEQUERED/.test(joined)) return 'is-white';
-  return 'is-muted';
+/** What a race-control message is about, read from its flag, its category and its text. */
+export function rcKind(flag?: string | null, category?: string | null, message?: string | null): RcKind {
+  const f = (flag ?? '').toUpperCase();
+  const text = `${f} ${category ?? ''} ${message ?? ''}`.toUpperCase();
+  if (/RED/.test(f) || /\bRED FLAG\b/.test(text)) return 'red-flag';
+  if (/CHEQUERED/.test(text)) return 'chequered';
+  if (/\bVIRTUAL SAFETY CAR\b|\bVSC\b/.test(text)) return 'vsc';
+  if (/\bSAFETY\s?CAR\b/.test(text)) return 'safety-car';
+  if (/\bDOUBLE YELLOW\b/.test(text)) return 'double-yellow';
+  if (/BLACK AND WHITE/.test(text)) return 'black-white';
+  if (/BLACK WITH ORANGE/.test(text)) return 'black-orange';
+  if (/\bBLACK FLAG\b/.test(text)) return 'black-flag';
+  if (/YELLOW/.test(f) || /\bYELLOW FLAG\b/.test(text)) return 'yellow-flag';
+  if (/BLUE/.test(f) || /\bBLUE FLAG\b/.test(text)) return 'blue-flag';
+  if (/GREEN/.test(f) || /\bGREEN FLAG\b/.test(text)) return 'green-flag';
+  if (/CLEAR/.test(f) || /\bTRACK CLEAR\b/.test(text)) return 'track-clear';
+  if (/\bPENALT/.test(text)) return 'penalty';
+  if (/\bSTEWARDS\b|\bINVESTIGATION\b|\bNOTED\b|\bNO FURTHER ACTION\b/.test(text)) return 'stewards';
+  if (/\bDRS\b/.test(text)) return 'drs';
+  if (/\bTRACK LIMITS\b/.test(text)) return 'track-limits';
+  if (/\bDELETED\b/.test(text)) return 'lap-deleted';
+  if (/\bPIT LANE\b|\bPIT EXIT\b|\bPIT ENTRY\b/.test(text)) return 'pit-lane';
+  if (/\bRAIN\b|\bWET TRACK\b|\bWEATHER\b/.test(text)) return 'weather';
+  if (/\bINCIDENT\b|\bCOLLISION\b|\bCONTACT\b/.test(text)) return 'incident';
+  if (/\bSESSION\b|\bFINISHED\b|\bSTART(?:ED|ING)\b/.test(text)) return 'session';
+  return 'other';
+}
+
+export function rcKindLabel(kind: RcKind): string {
+  return RC_KIND_LABELS[kind];
+}
+
+/** One message for the page: its time, its lap, what it is about, and the text as the FIA wrote it. */
+export function rcItem(time: string, lap: string, flag: unknown, category: unknown, message: unknown): RaceControlItem {
+  const kind = rcKind(flag as string | null, category as string | null, message as string | null);
+  return { time, lap, kind, label: RC_KIND_LABELS[kind], message: String(message ?? '') };
+}
+
+const RC_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** The message as markup: nothing in it can become markup, except the car it names and its
+    trailing timestamp, which are picked out of the escaped text. */
+export function rcMessageHtml(message: string): string {
+  return String(message ?? '').replace(/[&<>"']/g, (c) => RC_ESCAPES[c])
+    .replace(/\bCAR (\d{1,3}) \(([A-Z]{3})\)/g, 'CAR $1 <span class="lt-rc-car">$2</span>')
+    .replace(/\((\d{2}:\d{2}:\d{2})\)/g, '<span class="lt-rc-stamp">$1</span>');
 }
 
 /** Recursive SignalR state patcher matching F1's TimingData delta semantics. */
@@ -366,10 +442,7 @@ export function snapshotFromF1State(state: Record<string, any>, now: number = Da
 
   const allRc = valuesList<any>(state?.RaceControlMessages?.Messages);
   const raceControl: RaceControlItem[] = allRc.slice(-40).reverse().map((msg) => ({
-    time: fmtTime(msg.Utc),
-    lap: msg.Lap ? `Lap ${msg.Lap}` : '',
-    dotCls: rcDotClass(msg.Flag, msg.Category, msg.Message),
-    message: String(msg.Message ?? ''),
+    ...rcItem(fmtTime(msg.Utc), msg.Lap ? `Lap ${msg.Lap}` : '', msg.Flag, msg.Category, msg.Message),
   }));
 
   const allRadio = valuesList<any>(state?.TeamRadio?.Captures);
@@ -781,10 +854,7 @@ export function snapshotFromOpenF1(bundle: OpenF1Bundle, now: number = Date.now(
     : null;
 
   const raceControl: RaceControlItem[] = bundle.raceControl.slice(-40).reverse().map((m) => ({
-    time: fmtTime(m.date),
-    lap: m.lap_number ? `Lap ${m.lap_number}` : '',
-    dotCls: rcDotClass(m.flag, m.category, m.message),
-    message: String(m.message ?? ''),
+    ...rcItem(fmtTime(m.date), m.lap_number ? `Lap ${m.lap_number}` : '', m.flag, m.category, m.message),
   }));
 
   const radio: RadioClipItem[] = bundle.radio.slice(-12).reverse().map((clip) => {

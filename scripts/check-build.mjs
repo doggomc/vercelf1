@@ -70,7 +70,9 @@ for (const page of ['drivers.html', 'teams.html']) {
 /* Live timing speaks F1's SignalR Core WebSocket protocol and OpenF1's REST feed
    for off-session / blocked-network fallback, plus tower, race control & radio UI. */
 // Session tabs, resilient session loading and changed-value motion add small lazy hooks.
-const LIVE_TIMING_BUDGET = 16 * 1024 + 1408;
+// Race control sorts every message into one of 22 kinds (flag, safety car, stewards, track
+// limits…) so each can be coloured and labelled; that table took the page from 17,585 B.
+const LIVE_TIMING_BUDGET = 18 * 1024 + 512;
 const liveTimingSize = pageGzip('live-timing.html');
 console.log(`live-timing gzip: ${liveTimingSize} B of ${LIVE_TIMING_BUDGET}`);
 assert(liveTimingSize < LIVE_TIMING_BUDGET, `live-timing.html ships ${liveTimingSize} B gzip — over the ${LIVE_TIMING_BUDGET} B budget`);
