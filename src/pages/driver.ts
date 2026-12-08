@@ -160,9 +160,16 @@ async function paint(): Promise<void> {
      profiles says so; without it a page of the season on show is taken at its word. */
   paintSeasons(seasons, slug, year, profiles ? profiles.driverProfileHref(slug) !== null : !past);
 
-  /* Without the standings there is no page, so a request that fails is tried again. */
-  const standings = await withRetry(() => loadStandings(year)).catch(() => null);
-  if (!standings) { unavailable(); return; }
+  /* Without the standings there is no page, so a request that fails is tried again. A season
+     that has not started has none to read, and is not asked twice. */
+  const standings = await (year > SITE_SEASON ? loadStandings(year) : withRetry(() => loadStandings(year))).catch(() => null);
+  if (!standings) {
+    /* The page of a season that has not started is the entry the team index records, and every
+       link on it stays in that season. */
+    if (year > SITE_SEASON) await import('./driver-future').then((module) => module.paintFuture(slug, year), unavailable);
+    else unavailable();
+    return;
+  }
 
   const standingsRow = standings.rows.find((row) => driverSlug(row.Driver) === slug);
   if (!standingsRow) { notFound(slug, year); return; }
@@ -177,15 +184,21 @@ async function paint(): Promise<void> {
   /* A past season's links, colours and photographs are fetched with the season; the season on
      show asks for none of them and links every driver and team of its own grid, as it always
      has. */
-  const [photos, eraColors, pastPortraits, flags] = await Promise.all([
+  const [photos, eraColors, pastPortraits, flags, teamPages] = await Promise.all([
     past ? import('../data/past-photos').catch(() => null) : null,
     past ? import('../data/past-teams').catch(() => null) : null,
     past ? import('../data/past-portraits').catch(() => null) : null,
     past ? import('../data/past-driver-flags').catch(() => null) : null,
+    past ? import('../data/past-team-seasons').catch(() => null) : null,
   ]);
   const flag = past ? flags?.nationalityFlag(driver.nationality) ?? '' : NATIONALITY_FLAG[driver.nationality ?? ''] ?? '';
   const driverHref = (full: string): string | null => (past ? index.pastDriverHref(full, year) : `/drivers/${slugify(full)}/`);
-  const teamHref = past ? profiles?.teamProfileHref(team) ?? null : `/teams/${teamSlug(team)}/`;
+  const constructorId = standingsRow.Constructors?.[0]?.constructorId;
+  /* Every link on the page stays in the season the page is about: the team opens its page of
+     that season, and a team with no page in it is named, not linked. The season on show keeps
+     the address it has always had. */
+  const seasonTeam = teamPages?.findTeamPageByConstructor(constructorId ?? '', year) ?? null;
+  const teamHref = past ? (seasonTeam && teamPages ? teamPages.teamPageHref(seasonTeam) : null) : `/teams/${teamSlug(team)}/`;
   const colorOf = (name: string): string => (past
     ? eraColors?.constructorColor(name) ?? '#7e8188'
     : TEAM_HEX[name] ?? TEAM_HEX[teamLabel(name)] ?? '#7e8188');
@@ -216,11 +229,11 @@ async function paint(): Promise<void> {
   const teamKey = (TEAM_ALIAS as Record<string, string>)[teamApiName.toLowerCase()] ?? teamSlug(team).replace(/-/g, '');
   const teamData = teams.find((entry) => entry.id === teamKey);
   const teamCar = $('dpTeamCar') as HTMLImageElement | null;
-  const constructorId = standingsRow.Constructors?.[0]?.constructorId;
   /* The season on show and the two seasons the library has renders for show the car itself. The
-     seasons before them have a photograph of it, which the stylesheet melts into the card. */
-  const render = past ? pastCarRender(year, constructorId) : teamData?.logo ? TEAM_CAR(teamData.logo, 500) : '';
-  const carPhoto = past ? photos?.pastCar(year, constructorId)?.src ?? '' : '';
+     seasons before them have a photograph of it, which the stylesheet melts into the card. A
+     season that has not raced has no car of its own, so the solid grey car stands in. */
+  const render = year > SITE_SEASON ? teamPages?.CAR_PLACEHOLDER_SMALL ?? '' : past ? pastCarRender(year, constructorId) : teamData?.logo ? TEAM_CAR(teamData.logo, 500) : '';
+  const carPhoto = year < SITE_SEASON ? photos?.pastCar(year, constructorId)?.src ?? '' : '';
   if (teamCar && (render || carPhoto)) {
     teamCar.src = render || carPhoto;
     teamCar.classList.toggle('is-photo', !render);

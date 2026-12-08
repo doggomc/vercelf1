@@ -7,6 +7,10 @@
 import index from './past-team-seasons.json';
 import { SITE_SEASON } from '../config';
 
+/** The car a season that has not raced shows in place of a render, for a page that holds this
+ *  index rather than the team looks built on it. */
+export { CAR_PLACEHOLDER_SMALL } from './car-placeholder';
+
 export type LineupDriver = {
   driverId: string;
   givenName: string;
@@ -39,6 +43,8 @@ export type TeamPage = {
 const pages = index.pages as TeamPage[];
 const bySlugSeason = new Map(pages.map((page) => [`${page.slug}/${page.season}`, page]));
 const byConstructor = new Map(pages.filter((page) => page.constructorId).map((page) => [`${page.constructorId}/${page.season}`, page]));
+const byName = new Map<string, TeamPage>();
+for (const page of pages) for (const name of [page.apiName, page.name]) if (name) byName.set(`${name}/${page.season}`, page);
 const byLineage = new Map<string, TeamPage[]>();
 const lineageOfSlug = new Map<string, string>();
 for (const page of pages) {
@@ -59,6 +65,12 @@ export const findTeamPageByConstructor = (constructorId: string, season: number)
   ?? (season > SITE_SEASON
     ? byLineage.get(byConstructor.get(`${constructorId}/${SITE_SEASON}`)?.lineage ?? '')?.find((page) => page.season === season) ?? null
     : null);
+
+/** The page of the team a name belongs to in a season, or null when the build wrote none. The
+ *  feed's own name for the team that season and the name the site shows it under are both
+ *  accepted — they differ for a few teams — so a winner's team is found whichever it is called. */
+export const findTeamPageByName = (name: string, season: number): TeamPage | null =>
+  byName.get(`${name}/${season}`) ?? null;
 
 /** Every page of one team across its names, newest season first. */
 export const teamLineagePages = (lineage: string): TeamPage[] =>

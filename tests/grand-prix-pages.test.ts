@@ -74,6 +74,10 @@ describe('Grand Prix pages', () => {
     expect(past).toContain('data-past-toggle="${event.round}"');
     expect(past).toContain('CIRCUIT_ART[event.circuitId');
     expect(past).toContain('sc-wname');
+    // A past season's winner links to his page and to his team's page of that same season.
+    expect(past).toContain('pastDriverHref(name, view.season)');
+    expect(past).toContain('findTeamPageByName(apiName, view.season)');
+    expect(past).not.toContain('teamProfileHref');
   });
   it('does not fetch future session results and reports unavailable data', () => {
     const source = readFileSync('src/pages/grand-prix.ts', 'utf8');

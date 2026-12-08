@@ -9,7 +9,8 @@
 
    The season after the one on show is live: it asks the feed for its standings and shows them
    from the first race on. Until then the feed has none, and the grid is the entry list the team
-   index records, in the pictures that season's folder already holds. */
+   index records, in the pictures that season's folder already holds. Either way a card opens
+   that driver's page of that season, so a visitor who picks a season stays in it. */
 import { SITE_SEASON } from '../config';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
 import { DRIVER_PORTRAIT } from '../data/driver-portraits';
@@ -90,6 +91,13 @@ function paintCars(season: number, rows: StandingRow[], car: (season: number, id
 async function showFuture(season: number, card: CardRenderer): Promise<boolean> {
   const grid = $('driverGrid');
   if (!grid) return false;
+  const [{ pastDriverHref }, { teamSeasonPages }, { teamSeasonColor }] = await Promise.all([
+    import('../data/past-driver-seasons'), import('../data/past-team-seasons'), import('../data/team-look'),
+  ]);
+  /* A driver the index has no page of that season for is a card, not a link to a page the build
+     never wrote. */
+  const hrefOf = (driver: { givenName: string; familyName: string }) =>
+    pastDriverHref(`${driver.givenName} ${driver.familyName}`, season);
   const standings = await loadStandings(season).catch(() => null);
   let ids: string[];
   if (standings) {
@@ -97,17 +105,14 @@ async function showFuture(season: number, card: CardRenderer): Promise<boolean> 
     ids = rows.map((row) => row.Driver.driverId);
     const rounds = SEASON_FLAGS[season]?.length;
     grid.innerHTML = rows.map((row, index) => card(row, index, constructorColor(row.Constructors?.[0]?.name),
-      `/drivers/${driverSlug(row.Driver)}/`, NATIONALITY_FLAG[row.Driver.nationality ?? ''] ?? '')).join('');
+      hrefOf(row.Driver), NATIONALITY_FLAG[row.Driver.nationality ?? ''] ?? '')).join('');
     put('driversStatus', `${rows.length} drivers · after round ${round}${rounds ? ` of ${rounds}` : ''} · ordered by championship position`);
   } else {
-    const [{ teamSeasonPages }, { teamSeasonColor }] = await Promise.all([
-      import('../data/past-team-seasons'), import('../data/team-look'),
-    ]);
     const entered = teamSeasonPages(season).flatMap((page) => (page.drivers ?? []).map((driver) => ({ page, driver })));
     ids = entered.map(({ driver }) => driver.driverId);
     grid.innerHTML = entered.map(({ page, driver }, index) => card(
       { position: '', points: '', wins: '0', Driver: driver, Constructors: [{ name: page.name, constructorId: page.constructorId }] },
-      index, teamSeasonColor(page), `/drivers/${driverSlug(driver)}/`, NATIONALITY_FLAG[driver.nationality ?? ''] ?? '', `${season} driver`)).join('');
+      index, teamSeasonColor(page), hrefOf(driver), NATIONALITY_FLAG[driver.nationality ?? ''] ?? '', `${season} driver`)).join('');
     put('driversStatus', `${entered.length} drivers · ${season} entry list · the standings appear after the first round`);
   }
   grid.querySelectorAll<HTMLImageElement>('.driver-portrait img').forEach((img, index) => {

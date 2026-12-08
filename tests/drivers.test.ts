@@ -261,6 +261,12 @@ describe('the season switcher on the Drivers page', () => {
     expect(seasonOptions().at(-1)).toBe(FIRST_SEASON);
     expect(seasonOptions()).toEqual(seasonOptions(SITE_SEASON));
   });
+  it('links a driver of the season after the one on show to his page of that season', () => {
+    const source = readFileSync(resolve(ROOT, 'src/pages/drivers-seasons.ts'), 'utf8');
+    expect(source).toContain('pastDriverHref(`${driver.givenName} ${driver.familyName}`, season)');
+    /* The grid of a season that has not started links the same way. */
+    expect(source).not.toContain('`/drivers/${driverSlug(row.Driver)}/`');
+  });
   it('draws a past season on demand and links every driver to his page for that season', () => {
     const source = readFileSync(resolve(ROOT, 'src/pages/drivers-seasons.ts'), 'utf8');
     expect(source).toContain('loadStandings(season)');

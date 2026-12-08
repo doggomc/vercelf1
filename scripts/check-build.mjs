@@ -212,15 +212,19 @@ for (const driver of grid) {
   assert(html.includes(`href="${SITE_ORIGIN}/drivers/${slugify(`${driver.givenName} ${driver.familyName}`)}/"`), `${file} has the wrong canonical`);
 }
 
-/* Every driver of every season before the one on show has a page of his own under
-   dist/drivers/<slug>/<season>/, written from the same list the site links from. Each must
-   carry its own title and canonical, and no page of a past season may claim the address of
-   the season on show. */
+/* Every driver of every season but the one on show has a page of his own under
+   dist/drivers/<slug>/<season>/, written from the same list the site links from: every finished
+   season, and the entry list of the season after the one on show. Each must carry its own title
+   and canonical, and no page of another season may claim the address of the season on show. */
 const pastDrivers = JSON.parse(readFileSync('src/data/past-driver-seasons.json', 'utf8')).drivers;
 assert(pastDrivers.length > 0 && pastDrivers.every((driver) => /^[a-z0-9-]+$/.test(driver.slug) && driver.seasons.length > 0), 'the past driver index is empty or malformed');
-const pastSeasons = pastDrivers.flatMap((driver) => driver.seasons);
-assert.equal(Math.min(...pastSeasons), FIRST_SEASON, `the past driver index starts at ${Math.min(...pastSeasons)}, not ${FIRST_SEASON}`);
-assert.equal(Math.max(...pastSeasons), ACTIVE_SEASON - 1, `the past driver index stops at ${Math.max(...pastSeasons)}: the season the site has just left (${ACTIVE_SEASON - 1}) needs its driver pages — run python3 scripts/past-driver-seasons.py`);
+const pastSeasons = [...new Set(pastDrivers.flatMap((driver) => driver.seasons))].sort((a, b) => a - b);
+assert.equal(pastSeasons[0], FIRST_SEASON, `the past driver index starts at ${pastSeasons[0]}, not ${FIRST_SEASON}`);
+assert.deepEqual(pastSeasons.filter((season) => season < ACTIVE_SEASON),
+  Array.from({ length: ACTIVE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index),
+  `the driver index must hold every season from ${FIRST_SEASON} to ${ACTIVE_SEASON - 1}: the season the site has just left needs its driver pages — run python3 scripts/past-driver-seasons.py`);
+assert(pastSeasons.every((season) => season < ACTIVE_SEASON || season === ACTIVE_SEASON + 1),
+  `the driver index holds a season the site does not offer: ${pastSeasons.join(', ')}`);
 let pastPages = 0;
 for (const driver of pastDrivers) {
   for (const season of driver.seasons) {
@@ -238,7 +242,7 @@ for (const driver of pastDrivers) {
     pastPages += 1;
   }
 }
-console.log(`past driver pages: ${pastPages} for the seasons before ${ACTIVE_SEASON}`);
+console.log(`driver pages of other seasons: ${pastPages} for ${pastSeasons.join(', ')}`);
 for (const driver of pastDrivers) {
   for (const season of driver.seasons) {
     assert(sitemap.includes(`<loc>${SITE_ORIGIN}/drivers/${driver.slug}/${season}/</loc>`), `sitemap has no entry for /drivers/${driver.slug}/${season}/`);
@@ -320,8 +324,11 @@ for (const [, year, block] of photoMaps.matchAll(/^ {2}(\d{4}): \{\n([\s\S]*?)^ 
 const carSeasons = [...photoMaps.matchAll(/^ {2}(\d{4}): \{\n/gm)].map(match => Number(match[1]));
 assert.deepEqual(carSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index),
   `the past-season car photos hold ${carSeasons.join(', ')}; they must hold exactly the seasons from ${FIRST_SEASON} to ${ACTIVE_SEASON - 1}`);
-assert.equal(driverPhotos.length, pastDrivers.length,
-  `the past-season driver photos name ${driverPhotos.length} drivers; the past driver index has ${pastDrivers.length}`);
+/* The two drivers who only have a page of the season after the one on show have no past season
+   to have a photograph of, so the photographs name the drivers with a page of an earlier one. */
+const driversWithPastPage = pastDrivers.filter((driver) => driver.seasons.some((season) => season < ACTIVE_SEASON));
+assert.equal(driverPhotos.length, driversWithPastPage.length,
+  `the past-season driver photos name ${driverPhotos.length} drivers; ${driversWithPastPage.length} drivers have a page of a season before ${ACTIVE_SEASON}`);
 assert(carPhotos.length >= 10 * carSeasons.length, `the past-season car photos look empty: ${carPhotos.length} cars in ${carSeasons.length} seasons`);
 for (const file of [...driverPhotos, ...carPhotos]) assert(existsSync(file), `missing past-season photograph: ${file}`);
 assert(manifest['src/data/past-photos.ts'] && manifest['src/data/past-photo-credits.ts'], 'the past-season photo maps must be chunks of their own');

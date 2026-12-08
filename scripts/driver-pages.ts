@@ -7,9 +7,10 @@
    If the grid changes and the check cannot run, the build fails loudly rather
    than shipping a driver with no page.
 
-   Every driver of every season before the one on show has a page of his own at
-   /drivers/<slug>/<season>/, written from src/data/past-driver-seasons.json — the same list
-   the site links from, so a card of a past grid never points at a page that was not written. */
+   Every driver of every other season — the ones before the one on show, and the entry list of
+   the one after it — has a page of his own at /drivers/<slug>/<season>/, written from
+   src/data/past-driver-seasons.json, the same list the site links from, so a card of another
+   season's grid never points at a page that was not written. */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -71,7 +72,9 @@ function driverPage(template: string, full: string, season: number, path: string
   }
   return template
     .replace('<title>Driver — FreeF1</title>', `<title>${escapeHtml(title)}</title>`)
-    .replace(description, `content="${escapeHtml(`${full}, ${season} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
+    .replace(description, `content="${escapeHtml(season > SCHEDULE_SEASON
+      ? `${full} is entered for the ${season} Formula 1 season; the results appear from the first round.`
+      : `${full}, ${season} Formula 1 season: championship position, points, wins, podiums and every round.`)}"`)
     .replace(stats, `aria-label="${season} season stats"`)
     .replace(results, `<span id="dpResultsTitle">${season} results</span>`)
     .replace(note, `<p class="dp-stat-note">${season} season</p>`)
@@ -130,12 +133,13 @@ export function driverPages(): Plugin {
         entries.push(`  <url><loc>${SITE_ORIGIN}/drivers/${slug}/</loc></url>`);
       }
 
-      /* One page per driver and season for the seasons before the one on show. */
+      /* One page per driver and season for every season but the one on show, which keeps the
+         one address it has always had. */
       const past = (JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-driver-seasons.json'), 'utf8')) as { drivers: PastDriver[] }).drivers;
       let pastPages = 0;
       for (const driver of past) {
         for (const season of driver.seasons) {
-          if (!Number.isInteger(season) || season >= SCHEDULE_SEASON) throw new Error(`unexpected season ${season} for ${driver.slug}`);
+          if (!Number.isInteger(season) || season === SCHEDULE_SEASON) throw new Error(`unexpected season ${season} for ${driver.slug}`);
           const dir = join(DIST, 'drivers', driver.slug, String(season));
           mkdirSync(dir, { recursive: true });
           writeFileSync(join(dir, 'index.html'), driverPage(template, driver.name, season, `${driver.slug}/${season}`));
@@ -143,7 +147,7 @@ export function driverPages(): Plugin {
           pastPages += 1;
         }
       }
-      console.log(`driver pages: ${pastPages} written for the seasons before ${SCHEDULE_SEASON}`);
+      console.log(`driver pages: ${pastPages} written for the seasons around ${SCHEDULE_SEASON}`);
 
       /* The sitemap is the built one; it lists every profile once, however often the build runs. */
       const sitemapPath = join(DIST, 'sitemap.xml');

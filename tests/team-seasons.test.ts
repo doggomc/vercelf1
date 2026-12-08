@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JOLPI, SITE_SEASON } from '../src/config';
 import {
-  findTeamPage, findTeamPageByConstructor, teamLineageOfSlug, teamLineagePages, teamPageHref, teamSeasonPages,
+  findTeamPage, findTeamPageByConstructor, findTeamPageByName, teamLineageOfSlug, teamLineagePages, teamPageHref,
+  teamSeasonPages,
 } from '../src/data/past-team-seasons';
 import { FIRST_SEASON } from '../src/data/seasons';
 import { teamCarOf, teamLogoOf } from '../src/data/team-art';
@@ -179,8 +180,24 @@ describe('the season switcher on a team page', () => {
     expect(past).toContain('loadTeamSeason(page.constructorId, page.season)');
     expect(past).toContain('pastDriverHref(full, page.season)');
     expect(past).toContain('pastPortraitOf(driver.driverId, page.season, 320)');
-    /* A driver of a season the build wrote no page for is a card, not a link. */
+    /* A driver of a season the build wrote no page for is a card, not a link — and the drivers of
+       a season that has not started link to their pages of that season, not to the one on show. */
     expect(past).toContain('href: pastDriverHref(full, page.season)');
+    expect(past).not.toContain('driverProfileHref');
+  });
+
+  it('finds a team page by the name the feed gives it, in the season asked for', () => {
+    expect(findTeamPageByName('Red Bull', 2016)?.slug).toBe('red-bull-racing');
+    expect(findTeamPageByName('Alpine F1 Team', 2021)?.slug).toBe('alpine');
+    /* The feed's name and the site's differ for a few teams; either finds the page. */
+    expect(findTeamPageByName('Alpine', 2021)?.slug).toBe('alpine');
+    expect(findTeamPageByName('RB F1 Team', 2024)?.slug).toBe('rb');
+    expect(findTeamPageByName('Racing Bulls', 2024)).toBeNull();
+    /* A name that team did not race under that season. */
+    expect(findTeamPageByName('Lotus F1', 2016)).toBeNull();
+    expect(findTeamPageByName('Lotus F1', 2027)).toBeNull();
+    /* A season that has not started has no feed name yet, and is found by the name it is shown under. */
+    expect(findTeamPageByName('Mercedes', 2027)?.slug).toBe('mercedes');
   });
 
   it('is the list the build writes its pages from', () => {

@@ -22,7 +22,6 @@ import {
 } from './team-view';
 
 type TeamIndex = typeof import('../data/past-team-seasons');
-type Profiles = typeof import('../data/profiles');
 
 /* The cut-out of a driver in a season that is not the one on show, from that season's folder;
  * '' when the grid's portrait map holds no file for him. */
@@ -133,7 +132,7 @@ async function paintPast(page: TeamPage, index: TeamIndex, entry: Entry): Promis
 }
 
 /** A season that has not started: the team's drivers as the index records them, and no results. */
-function paintFuture(page: TeamPage, index: TeamIndex, profiles: Profiles | null, entry: Entry): void {
+function paintFuture(page: TeamPage, index: TeamIndex, entry: Entry): void {
   const drivers = page.drivers ?? [];
   paintMini(page, index, null);
   paintCards(entry, drivers.map((driver) => {
@@ -149,8 +148,8 @@ function paintFuture(page: TeamPage, index: TeamIndex, profiles: Profiles | null
       standing: `${page.season} driver`,
       label: `${page.season} driver`,
       flag: NATIONALITY_FLAG[driver.nationality] ?? '',
-      /* The driver's page of the season on show, for as long as this season has none of its own. */
-      href: profiles?.driverProfileHref(full) ?? null,
+      /* The driver's page of this season, like every other link on the page. */
+      href: pastDriverHref(full, page.season),
       photo: { src: src || portrait(driver.driverId, 320), width: 320, height: 920, kind: 'cutout' },
     };
   }));
@@ -171,9 +170,9 @@ function paintFuture(page: TeamPage, index: TeamIndex, profiles: Profiles | null
   show('tpProse', prose.map((line) => `<p>${esc(line)}</p>`).join(''));
 }
 
-export async function paintSeasonPage(page: TeamPage, index: TeamIndex, profiles: Profiles | null): Promise<void> {
+export async function paintSeasonPage(page: TeamPage, index: TeamIndex): Promise<void> {
   const entry = entryOf(page);
   paintIdentity(entry);
-  if (page.season > SITE_SEASON) paintFuture(page, index, profiles, entry);
+  if (page.season > SITE_SEASON) paintFuture(page, index, entry);
   else await paintPast(page, index, entry);
 }

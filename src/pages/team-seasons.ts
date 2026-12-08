@@ -2,8 +2,8 @@
    a page of the season on show fetches it for the switcher alone, and a page of another season
    for everything it paints. */
 export {
-  findTeamPage, findTeamPageByConstructor, teamLineageOfSlug, teamLineagePages, teamPageHref, teamSeasonPages,
-  type LineupDriver, type TeamPage,
+  CAR_PLACEHOLDER_SMALL, findTeamPage, findTeamPageByConstructor, findTeamPageByName, teamLineageOfSlug,
+  teamLineagePages, teamPageHref, teamSeasonPages, type LineupDriver, type TeamPage,
 } from '../data/past-team-seasons';
 import { teamLineagePages, teamPageHref } from '../data/past-team-seasons';
 

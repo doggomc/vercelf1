@@ -1,8 +1,9 @@
-/* The driver pages of the seasons before the one on show: which driver has a page in which
+/* The driver pages of every season but the one on show: which driver has a page in which
    season. The list is src/data/past-driver-seasons.json, written by
-   scripts/past-driver-seasons.py from Jolpica's final standings; scripts/driver-pages.ts writes
+   scripts/past-driver-seasons.py from Jolpica's final standings (and, for a season that has not
+   started, from the entry list the team index records); scripts/driver-pages.ts writes
    one page per driver and season from the same list, so a link here never points at a page the
-   build did not write. Loaded only by the pages that link or switch to a past season. */
+   build did not write. Loaded only by the pages that link or switch to another season. */
 import index from './past-driver-seasons.json';
 import { slugify } from './slugs';
 
@@ -13,7 +14,8 @@ const bySlug = new Map<string, number[]>((index.drivers as Entry[]).map(driver =
 /** The past seasons a driver has a page for, oldest first. */
 export const pastDriverSeasons = (slug: string): number[] => bySlug.get(slug) ?? [];
 
-/** The address of a driver's page for a past season, or null when the build wrote none.
+/** The address of a driver's page for a season other than the one on show, or null when the
+ *  build wrote none.
  *  A name that ends in "Jr." is tried without it as well: the winners of past seasons are
  *  recorded from a second source (src/data/past-winners.ts) that keeps the suffix where
  *  Jolpica's standings, and so the index, do not. */

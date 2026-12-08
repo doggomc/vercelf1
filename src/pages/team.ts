@@ -215,9 +215,8 @@ async function paint(): Promise<void> {
   const page = index?.findTeamPage(slug, year) ?? null;
   if (!index || !page) { notFound(index, slug, year); return; }
   index.paintTeamSeasons(page.lineage, page);
-  const profiles = year > SITE_SEASON ? await import('../data/profiles').catch(() => null) : null;
   const { paintSeasonPage } = await import('./team-past');
-  await paintSeasonPage(page, index, profiles);
+  await paintSeasonPage(page, index);
 }
 
 void paint();

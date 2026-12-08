@@ -13,7 +13,6 @@ import { CIRCUIT_ART } from '../data/circuit-art';
 import { flagHtml } from '../data/flags';
 import { PAST_WINNERS, type PastWinner } from '../data/past-winners';
 import { constructorColor } from '../data/past-teams';
-import { teamProfileHref } from '../data/profiles';
 import type { RaceEvent } from '../data/schedule';
 import { formatDay, formatTime } from '../services/weekend';
 import {
@@ -30,7 +29,7 @@ type Winner = {
   teamHref: string | null;
 };
 
-const toWinner = ([familyName, fullName, team]: PastWinner, driverHref: (name: string) => string | null): Winner => {
+const toWinner = ([familyName, fullName, team]: PastWinner, driverHref: (name: string) => string | null, teamHref: (apiName: string) => string | null): Winner => {
   const label = winnerTeamName(team);
   return {
     familyName,
@@ -38,7 +37,7 @@ const toWinner = ([familyName, fullName, team]: PastWinner, driverHref: (name: s
     team: label,
     color: constructorColor(team),
     driverHref: driverHref(fullName),
-    teamHref: teamProfileHref(label),
+    teamHref: teamHref(team),
   };
 };
 
@@ -131,7 +130,7 @@ type RawWinners = {
 
 /** One request per season, kept for the visit; a failed one is kept out so it can be retried. */
 const fetched = new Map<number, Promise<Winner[]>>();
-function fetchWinners(season: number, driverHref: (name: string) => string | null): Promise<Winner[]> {
+function fetchWinners(season: number, driverHref: (name: string) => string | null, teamHref: (apiName: string) => string | null): Promise<Winner[]> {
   const pending = fetched.get(season);
   if (pending) return pending;
   const request = fetch(`${JOLPI}/${season}/results/1.json?limit=30`, { headers: { accept: 'application/json' } })
@@ -143,7 +142,7 @@ function fetchWinners(season: number, driverHref: (name: string) => string | nul
         const driver = top?.Driver;
         const round = Number(race.round);
         if (!driver?.familyName || !Number.isInteger(round) || round < 1) continue;
-        winners[round - 1] = toWinner([driver.familyName, `${driver.givenName ?? ''} ${driver.familyName}`.trim(), top?.Constructor?.name ?? ''], driverHref);
+        winners[round - 1] = toWinner([driver.familyName, `${driver.givenName ?? ''} ${driver.familyName}`.trim(), top?.Constructor?.name ?? ''], driverHref, teamHref);
       }
       return winners;
     })
@@ -181,17 +180,26 @@ export async function renderPast(view: SeasonView): Promise<void> {
   const list = document.getElementById('roundList');
   if (!list) return;
   if (!wired) { list.addEventListener('click', toggle); wired = true; }
-  /* The winner of a past round has a page for that season. */
-  const { pastDriverHref } = await import('../data/past-driver-seasons').catch(() => ({ pastDriverHref: () => null }));
+  /* The winner of a past round has a page for that season, and so does the team he won it for:
+     both links stay in the season the visitor is looking at. */
+  const none = (): null => null;
+  const [{ pastDriverHref }, { findTeamPageByName, teamPageHref }] = await Promise.all([
+    import('../data/past-driver-seasons').catch(() => ({ pastDriverHref: none })),
+    import('../data/past-team-seasons').catch(() => ({ findTeamPageByName: none, teamPageHref: none })),
+  ]);
   const driverHref = (name: string) => pastDriverHref(name, view.season);
+  const teamHref = (apiName: string) => {
+    const page = findTeamPageByName(apiName, view.season) ?? findTeamPageByName(winnerTeamName(apiName), view.season);
+    return page ? teamPageHref(page) : null;
+  };
   const recorded = PAST_WINNERS[view.season];
   const future = view.season > SITE_SEASON;
   list.innerHTML = view.events
-    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1], driverHref) : null, future))
+    .map(event => card(event, view.flags[event.round - 1], recorded?.[event.round - 1] ? toWinner(recorded[event.round - 1], driverHref, teamHref) : null, future))
     .join('');
   shown = view;
   if (!recorded) {
-    void fetchWinners(view.season, driverHref)
+    void fetchWinners(view.season, driverHref, teamHref)
       .then(winners => { if (shown === view) paintWinners(view, winners); })
       .catch(() => { /* the cards stay as they are: a season with no winner on its chips */ });
   }
