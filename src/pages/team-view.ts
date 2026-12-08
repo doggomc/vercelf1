@@ -19,10 +19,9 @@ export type Entry = {
   firstSeason: string;
   titles: number;
   color: string;
-  /** The logo of that season; '' when the site has none, and the box is then left out. */
+  /** The logo the team wears, on every page of its lineage; '' when the site has none, and the
+   *  box is then left out. */
   logo: string;
-  /** The archive's logo is a tile with a background of its own, shown at the box's full size. */
-  logoTile: boolean;
   car: { src: string; srcset: string; width: number; height: number; photo: boolean } | null;
 };
 
@@ -90,7 +89,6 @@ export function paintIdentity(entry: Entry): void {
   if (logo && entry.logo) {
     logo.src = entry.logo;
     logo.alt = `${entry.name} logo`;
-    logo.classList.toggle('is-tile', entry.logoTile);
   }
 
   const car = $('tpCar') as HTMLImageElement | null;

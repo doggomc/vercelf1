@@ -1,17 +1,28 @@
 /* How a team of a given season looks: the logo, the car and the colour it raced in. The team page
    of another season and the teams list of another season both draw from this, so a card and a
    profile never disagree. Loaded only by the pages that show a season other than the one on show. */
+import { SITE_SEASON } from '../config';
 import { constructorColor } from './past-teams';
 import { pastCar } from './past-photos';
-import { PAST_TEAM_LOGO } from './past-team-logos';
 import { teamLineagePages, type TeamPage } from './past-team-seasons';
 import { teamCarOf, teamLogoOf } from './team-art';
 import { findTeamBySlug } from './team-facts';
 
-/** The logo of a season: the CDN's folder from 2024 on, the archive's tile for 2019-2023, and
- *  none before that. */
-export const teamSeasonLogo = (page: TeamPage, w: number): string =>
-  page.cdn ? teamLogoOf(page.season, page.cdn, w) : PAST_TEAM_LOGO[page.season]?.[page.slug] ?? '';
+/** The initials of a name, white on no background, for a team that has no entry on the grid today
+ *  to take a logo from. */
+const monogram = (name: string): string => {
+  const letters = name.split(/[\s-]+/).filter(Boolean).map((word) => word[0]).join('').slice(0, 3).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${letters.length > 2 ? 38 : 54}" fill="#fff">${letters}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+};
+
+/** The logo every season of a team wears: the one the team carries on the grid today, white on
+ *  no background, so a card or a profile of any year matches the grid as it is now. A team with
+ *  no entry on the grid today (Manor) has none to wear, and its initials stand in. */
+export const teamSeasonLogo = (page: TeamPage, w: number): string => {
+  const current = teamLineagePages(page.lineage).find((other) => other.season === SITE_SEASON);
+  return current?.cdn ? teamLogoOf(SITE_SEASON, current.cdn, w) : monogram(page.name);
+};
 
 /**
  * The colour the team races in: the one it raced under in that season where the site's maps hold

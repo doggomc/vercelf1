@@ -96,7 +96,6 @@ function entryOfProfile(profile: TeamProfileFacts): Entry {
     titles: profile.titles,
     color: profile.color,
     logo: TEAM_LOGO(profile.logo, 160),
-    logoTile: false,
     car: {
       src: TEAM_CAR(profile.logo, 960),
       srcset: `${TEAM_CAR(profile.logo, 480)} 480w, ${TEAM_CAR(profile.logo, 960)} 960w`,

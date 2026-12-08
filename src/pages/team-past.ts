@@ -31,7 +31,6 @@ const seasonPortrait = (driverId: string, season: number): string => {
 };
 
 function entryOf(page: TeamPage): Entry {
-  const logo = teamSeasonLogo(page, 160);
   return {
     slug: page.slug,
     season: page.season,
@@ -43,8 +42,7 @@ function entryOf(page: TeamPage): Entry {
     firstSeason: page.firstSeason,
     titles: page.titles,
     color: teamSeasonColor(page),
-    logo,
-    logoTile: Boolean(logo && !page.cdn),
+    logo: teamSeasonLogo(page, 160),
     /* The season's own car: the library's render where that season has a folder, a photograph of
        the car where it has none. */
     car: teamSeasonCar(page),

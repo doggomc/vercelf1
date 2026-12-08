@@ -296,14 +296,8 @@ for (const [key] of Object.entries(manifest)) {
   const seen = new Set();
   const walk = (name) => { if (seen.has(name)) return; seen.add(name); for (const next of manifest[name]?.imports ?? []) walk(next); };
   walk(key);
-  for (const module of ['src/pages/team-seasons.ts', 'src/data/past-team-logos.ts', 'src/pages/team-past.ts']) {
+  for (const module of ['src/pages/team-seasons.ts', 'src/pages/team-past.ts']) {
     assert(!seen.has(module), `${key} loads ${module} before a season is asked for`);
-  }
-  /* The archive's logos are a map inside the page code of another season: its addresses must not
-     be in the script a page of the season on show downloads. */
-  for (const name of seen) {
-    const file = manifest[name]?.file;
-    if (file?.endsWith('.js')) assert(!bytes(file).includes('/assets/past-logos/'), `${key} carries the archive's logo map in ${file}`);
   }
 }
 assert(existsSync('dist/assets/flags/it-40.png'), 'flags are self-hosted; assets/flags is missing from dist');
