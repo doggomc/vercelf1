@@ -6,7 +6,7 @@ import { initPageGate } from '../features/page-gate';
 import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
-import { fetchWeekends, safeSource, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
+import { fetchWeekends, safeSource, SERIES_ORDER, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
 import { describeReplayFeed } from '../lib/replay-feed-pill';
 initShell({ nav:false, transitions:false });
 mountCockpitViewerCount();
@@ -51,7 +51,7 @@ async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silen
   } catch { /* RacingLap stays the player for this session. */ }
 }
 const params=new URLSearchParams(location.search);
-const seriesOrder: Series[] = ['f1','f2','f3','general','supercup'];
+const seriesOrder: Series[] = SERIES_ORDER;
 function setSources(open: boolean) {
   sourcesOpen = open;
   rail.hidden = !open;
@@ -145,7 +145,7 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
   // keepPlayer only redraws the controls: the player that is already running stays untouched.
   if(url&&!keepPlayer){window.clearTimeout(helpTimer); $('replayHelp').hidden=true;
     $('stageBox').querySelector('iframe')?.remove();
-    const frame=document.createElement('iframe'); frame.src=requestPlayerAutoplay(url); frame.loading='eager';frame.title=`${event.country} Grand Prix ${session.name}`;frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='origin';frame.className='is-ready';$('stageBox').append(frame); helpTimer=window.setTimeout(()=>{if(frame.isConnected&&!document.getElementById('partialOutageStage')) $('replayHelp').hidden=false;},12000);}
+    const frame=document.createElement('iframe'); frame.src=requestPlayerAutoplay(url); frame.loading='eager';frame.title=`${event.title} · ${session.name}`;frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='origin';frame.className='is-ready';$('stageBox').append(frame); helpTimer=window.setTimeout(()=>{if(frame.isConnected&&!document.getElementById('partialOutageStage')) $('replayHelp').hidden=false;},12000);}
   const controls = $('replayControls');
   // The buttons are the main cockpit's source pills, class for class: chip in a wsource-list.
   const makeGroup = (title: string, kind: 'sessions' | 'feeds') => {

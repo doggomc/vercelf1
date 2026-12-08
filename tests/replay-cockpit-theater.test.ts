@@ -61,7 +61,8 @@ describe('replay cockpit series slider', () => {
     expect(script).not.toContain('syncSeriesInk');
   });
   it('offers the series of the weekend only, with no All tab', () => {
-    expect(script).toContain("const seriesOrder: Series[] = ['f1','f2','f3','general','supercup']");
+    expect(script).toContain('const seriesOrder: Series[] = SERIES_ORDER');
+    expect(script).toContain("import { fetchWeekends, safeSource, SERIES_ORDER, seriesNames, weekendTitle,");
     expect(script).toContain('const present = seriesOrder.filter(id => weekend?.events.some(e => e.series === id))');
     expect(script).not.toContain("'All'");
   });

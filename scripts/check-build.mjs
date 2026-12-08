@@ -178,6 +178,17 @@ assert(profileSize < PROFILE_BUDGET, `driver.html ships ${profileSize} B gzip �
 const teamProfileSize = pageGzip('team.html');
 console.log(`team profile gzip: ${teamProfileSize} B of ${PROFILE_BUDGET}`);
 assert(teamProfileSize < PROFILE_BUDGET, `team.html ships ${teamProfileSize} B gzip — over the ${PROFILE_BUDGET} B profile budget`);
+/* The replay archive is a chunk of its own, fetched only by the replay pages: every session of
+   every series that has a player the cockpit can embed. It is data, so it is measured on its own
+   rather than against a page's budget. It grows with the archive; when it passes this, the cut
+   the site ships (scripts/fetch-replays.mjs, writeBrowserIndex) has to get tighter. */
+const ARCHIVE_BUDGET = 40 * 1024;
+const archive = manifest['src/data/replays-browser.json'];
+assert(archive?.isDynamicEntry, 'the replay archive must stay a chunk of its own');
+assert(!startup.has(archive.file), 'the replay archive leaked into the startup bundle');
+const archiveSize = gzip(archive.file);
+console.log(`replay archive gzip: ${archiveSize} B of ${ARCHIVE_BUDGET}`);
+assert(archiveSize < ARCHIVE_BUDGET, `the replay archive ships ${archiveSize} B gzip — over the ${ARCHIVE_BUDGET} B budget`);
 
 /* championship was retired with the grid: /standings and /drivers are whole pages
    with their own small bundles now, not a lazily-opened panel. */

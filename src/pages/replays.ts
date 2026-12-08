@@ -2,7 +2,7 @@ import { initShell } from '../ui/shell';
 import '../viewer-counter';
 // The calendar the site shows already ships with this page; the config chunk does not.
 import { SCHEDULE_SEASON } from '../data/schedule';
-import { fetchWeekends, flagFor, replayHref, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
+import { CALENDAR_SERIES, fetchWeekends, flagFor, onCalendar, replayHref, SERIES_ORDER, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
 initShell();
 const grid = document.querySelector<HTMLElement>('#grid')!;
 const featured = document.querySelector<HTMLElement>('#featured')!;
@@ -14,11 +14,11 @@ const refresh = document.querySelector<HTMLButtonElement>('#refresh')!;
 const seasonFilter = document.querySelector<HTMLSelectElement>('#seasonFilter')!;
 let weekends: Weekend[] = [];
 const query = new URLSearchParams(location.search);
-const SERIES_ORDER: Series[] = ['f1','f2','f3','general','supercup'];
 // A link from the player names the series it was playing, so the right tab opens.
 let filter: string = SERIES_ORDER.includes(query.get('series') as Series) ? query.get('series')! : 'f1';
 const requestedSeason = Number(query.get('season'));
-let season = Number.isInteger(requestedSeason) && requestedSeason >= 2020 && requestedSeason <= 2100 ? requestedSeason : SCHEDULE_SEASON;
+// 2015 is the first season the archive holds.
+let season = Number.isInteger(requestedSeason) && requestedSeason >= 2015 && requestedSeason <= 2100 ? requestedSeason : SCHEDULE_SEASON;
 let loadFailed = false;
 let types: Array<[string,string]> = [['f1','F1']];
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] { const el = document.createElement(tag); el.className = className; el.textContent = text; return el; }
@@ -95,6 +95,41 @@ function link(e: Event, s: Session, cls: string, label: string) { const a=node('
    weekends give it its own photo (see SEASON-2027.md). */
 const CIRCUIT_ART_ROUNDS: Record<number, number> = { 2026: 23, 2027: 24 };
 const hasCircuitArt = (season: number, round: number) => round >= 1 && round <= (CIRCUIT_ART_ROUNDS[season] ?? 0);
+/* The one set of circuit photographs was shot for 2026. A round of an older season shows the
+   picture of the circuit it was held at, under the name that circuit races under in 2026. Madrid
+   is left out on purpose: the Spanish Grand Prix of 2015-2025 was the one at Barcelona, and the
+   Bahrain Grand Prix of those years was not the 2026 one. */
+const ART_2026: Record<string, number> = {
+  'Australian Grand Prix': 1, 'Chinese Grand Prix': 2, 'Japanese Grand Prix': 3, 'Miami Grand Prix': 4, 'Canadian Grand Prix': 5,
+  'Monaco Grand Prix': 6, 'Barcelona-Catalunya Grand Prix': 7, 'Austrian Grand Prix': 8, 'British Grand Prix': 9, 'Belgian Grand Prix': 10,
+  'Hungarian Grand Prix': 11, 'Dutch Grand Prix': 12, 'Italian Grand Prix': 13, 'Azerbaijan Grand Prix': 15, 'Singapore Grand Prix': 17,
+  'United States Grand Prix': 18, 'Mexico City Grand Prix': 19, 'Brazilian Grand Prix': 20, 'Las Vegas Grand Prix': 21, 'Qatar Grand Prix': 22, 'Abu Dhabi Grand Prix': 23,
+};
+/* The same circuit under the name an older season gave it. */
+const ART_ALIASES: Record<string, string> = {
+  'Spanish Grand Prix': 'Barcelona-Catalunya Grand Prix', 'São Paulo Grand Prix': 'Brazilian Grand Prix', 'Mexican Grand Prix': 'Mexico City Grand Prix',
+  'Styrian Grand Prix': 'Austrian Grand Prix', '70th Anniversary Grand Prix': 'British Grand Prix', 'Tuscan Grand Prix': 'Italian Grand Prix', 'European Grand Prix': 'Azerbaijan Grand Prix',
+};
+/* The art belongs to a Grand Prix weekend; a series that races elsewhere has none. */
+function artFor(w: Weekend): { season: number; round: number } | null {
+  if (!onCalendar(w)) return null;
+  if (hasCircuitArt(w.season, w.round)) return { season: w.season, round: w.round };
+  const title = weekendTitle(w);
+  const round = ART_2026[ART_ALIASES[title] ?? title];
+  return round ? { season: 2026, round } : null;
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const shortDay = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
+/* A weekend on the F1 calendar, or a round of a series that keeps its own calendar, is numbered;
+   a test or a season review is not. */
+const numbered = (w: Weekend) => onCalendar(w) || w.events.every(e => !CALENDAR_SERIES.includes(e.series));
+/* A weekend of its own has no circuit to name, so its days stand in for one. */
+function dateSpan(w: Weekend): string {
+  const dates = w.events.flatMap(e => e.sessions.map(s => s.startsAt)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (!dates.length) return w.circuit;
+  const first = shortDay(dates[0]), last = shortDay(dates[dates.length - 1]);
+  return first === last ? first : `${first} – ${last}`;
+}
 function circuitImage(season: number, round: number, featured = false): HTMLImageElement {
   const img = document.createElement('img');
   const dir = season === 2026 ? '/assets/replay-circuits' : `/assets/replay-circuits/${season}`;
@@ -113,10 +148,10 @@ function draw() {
   const list=weekends.filter(w=>w.season===season).map(w=>({...w,events:w.events.filter(e=>filter==='all'||e.series===filter)})).filter(w=>w.events.length);
   for (const [index,w] of list.entries()) {
     const card=node('article','rp-card'); card.id=`round-${w.season}-${w.round}`; card.style.setProperty('--stagger',`${Math.min(index,8)*35}ms`);
-    const top=node('div','rp-card-top'); const tag=node('span','rp-round',`ROUND ${String(w.round).padStart(2,'0')} · ${w.season}`); top.append(tag);
+    const top=node('div','rp-card-top'); const tag=node('span','rp-round',numbered(w)?`ROUND ${String(w.round).padStart(2,'0')} · ${w.season}`:String(w.season)); top.append(tag);
     const code=flagFor(w.country); if(code){const img=document.createElement('img');img.src=`/assets/flags/${code}-40.png`;img.alt='';img.className='rp-flag';top.append(img);} card.append(top);
-    const heading=node('div','rp-card-heading'); const text=node('div','');text.append(node('h3','',weekendTitle(w)),node('p','',w.circuit));heading.append(text);
-    if(hasCircuitArt(w.season,w.round)){heading.append(circuitImage(w.season,w.round));} card.append(heading);
+    const heading=node('div','rp-card-heading'); const text=node('div','');text.append(node('h3','',weekendTitle(w)),node('p','',onCalendar(w)?w.circuit:dateSpan(w)));heading.append(text);
+    const art=artFor(w); if(art){heading.append(circuitImage(art.season,art.round));} card.append(heading);
     const groups=node('div','rp-sessions'); for(const e of w.events){const row=node('div','rp-series');row.append(node('span','rp-series-name',seriesNames[e.series]));const pills=node('div','rp-pills');for(const s of e.sessions) pills.append(link(e,s,'rp-pill',s.name));row.append(pills);groups.append(row);}card.append(groups);grid.append(card);
   }
   empty.hidden=list.length>0;
@@ -126,7 +161,7 @@ function drawFeatured() {
   for(const w of weekends.filter(w=>w.season===season)) for(const e of w.events) for(const s of e.sessions) if((filter === 'all' || e.series === filter) && (!latest || (Date.parse(s.replay.publishedAt || '') || 0) > (Date.parse(latest.s.replay.publishedAt || '') || 0))) latest={w,e,s};
   if(!latest)return; const {w,e,s}=latest;
   const hero=link(e,s,'rp-feature',''); const copy=node('div','rp-feature-copy');copy.append(node('span','rp-feature-label','●  JUST ADDED'),node('h2','',weekendTitle(w)),node('p','',`${seriesNames[e.series]} · ${s.name} · ${w.season}`),node('span','rp-watch','Watch replay  ↗'));hero.append(copy);
-  if(hasCircuitArt(w.season,w.round)){hero.append(circuitImage(w.season,w.round, true));}featured.append(hero);
+  const art=artFor(w); if(art){hero.append(circuitImage(art.season,art.round, true));}featured.append(hero);
 }
 async function load(){refresh.disabled=true;refresh.classList.add('is-spinning');try{weekends=await fetchWeekends();loadFailed=false;const seasons=[...new Set(weekends.map(w=>w.season))].sort((a,b)=>b-a);if(!seasons.includes(season)) season=seasons[0];seasonFilter.replaceChildren(...seasons.map(y=>{const option=document.createElement('option');option.value=String(y);option.textContent=String(y);option.selected=y===season;return option;}));const count=weekends.reduce((n,w)=>n+w.events.reduce((a,e)=>a+e.sessions.length,0),0);summary.textContent=`${weekends.length} weekends · ${count} replays`;setTypes();drawFeatured();draw();const hash=location.hash;if (/^#round-\d{4}-\d+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'});}catch{loadFailed=true;weekends=[];setTypes();featured.replaceChildren();summary.textContent='Unable to load replays';grid.replaceChildren();empty.hidden=false;empty.querySelector('h2')!.textContent='Replays unavailable';empty.querySelector('p')!.textContent='Please check your connection and try refreshing.';}finally{refresh.disabled=false;refresh.classList.remove('is-spinning');}}
 seasonFilter.addEventListener('change',()=>{season=Number(seasonFilter.value);setTypes();drawFeatured();draw();});

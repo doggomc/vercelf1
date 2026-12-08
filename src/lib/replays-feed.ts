@@ -1,13 +1,17 @@
 import { loadSchedules, scheduleFor, SEASONS } from '../data/schedules';
-export type Series = 'f1' | 'f2' | 'f3' | 'supercup' | 'general';
+import { REPLAY_ROUNDS, type ReplayRound } from '../data/replay-rounds';
+/* Every series the replay archive lists. `general` is F1 Academy, the name RacingLap gives it. */
+export type Series = 'f1' | 'f2' | 'f3' | 'supercup' | 'general' | 'nascar' | 'indycar' | 'motogp' | 'formulae' | 'wrc' | 'wsbk' | 'dtm';
 export type Session = { key: string; name: string; startsAt: string; replay: { id: string; publishedAt: string; sources: { label: string; url: string }[] } };
 export type Event = { id: string; title: string; series: Series; season: number; round: number; circuit: string; country: string; sessions: Session[] };
 export type Weekend = { season: number; round: number; circuit: string; country: string; events: Event[] };
-export const seriesNames: Record<Series, string> = { f1: 'F1', f2: 'F2', f3: 'F3', supercup: 'Supercup', general: 'F1 Academy' };
-const flags: Record<string, string> = { Brazil:'br', Mexico:'mx', 'United States':'us', Singapore:'sg', Malaysia:'my', Azerbaijan:'az', Spain:'es', Italy:'it', Australia:'au', China:'cn', Japan:'jp', Bahrain:'bh', 'Saudi Arabia':'sa', Monaco:'mc', Canada:'ca', Austria:'at', 'United Kingdom':'gb', Belgium:'be', Hungary:'hu', Netherlands:'nl', Qatar:'qa', 'United Arab Emirates':'ae' };
+export const seriesNames: Record<Series, string> = { f1: 'F1', f2: 'F2', f3: 'F3', supercup: 'Supercup', general: 'F1 Academy', nascar: 'NASCAR', indycar: 'IndyCar', motogp: 'MotoGP', formulae: 'Formula E', wrc: 'WRC', wsbk: 'WSBK', dtm: 'DTM' };
+/** The order every switcher lists the series in: F1, the series that share its weekends, then the rest. */
+export const SERIES_ORDER: Series[] = ['f1', 'f2', 'f3', 'general', 'supercup', 'nascar', 'indycar', 'motogp', 'formulae', 'wrc', 'wsbk', 'dtm'];
+const flags: Record<string, string> = { Brazil:'br', Mexico:'mx', 'United States':'us', Singapore:'sg', Malaysia:'my', Azerbaijan:'az', Spain:'es', Italy:'it', Australia:'au', China:'cn', Japan:'jp', Bahrain:'bh', 'Saudi Arabia':'sa', Monaco:'mc', Canada:'ca', Austria:'at', 'United Kingdom':'gb', Belgium:'be', Hungary:'hu', Netherlands:'nl', Qatar:'qa', 'United Arab Emirates':'ae', Russia:'ru', France:'fr', Germany:'de', Portugal:'pt', Turkey:'tr' };
 export function weekendTitle(w: Weekend): string {
   const preferred = w.events.find(e => e.series === 'f1') || w.events[0];
-  return preferred?.title?.replace(/^(?:Formula [123]|F1 Academy|Porsche Supercup)\s+/i, '') || `${w.country} Grand Prix`;
+  return preferred?.title?.replace(/^(?:Formula [123]|F1 Academy|Porsche Supercup)\s+/i, '') || w.circuit || `${w.country} Grand Prix`;
 }
 export const flagFor = (country: string): string => flags[country] || '';
 export function groupWeekends(events: Event[]): Weekend[] {
@@ -16,11 +20,15 @@ export function groupWeekends(events: Event[]): Weekend[] {
     if (!e || !seriesNames[e.series] || !Number.isFinite(e.season) || !Number.isFinite(e.round) || !Array.isArray(e.sessions)) continue;
     const sessions = e.sessions.filter(s => s && typeof s.key === 'string' && typeof s.name === 'string' && s.replay && Array.isArray(s.replay.sources) && s.replay.sources.some(source => safeSource(source.url)));
     if (!sessions.length) continue;
-    const key = `${e.season}:${e.round}:${String(e.circuit).toLowerCase()}`;
+    // The rounds of the calendar share a weekend whatever series they hold; a weekend of its own
+    // belongs to one series, so two series that race on the same day stay two weekends.
+    const key = `${e.season}:${e.round}:${String(e.circuit).toLowerCase()}${CALENDAR_SERIES.includes(e.series) && e.country !== '' ? '' : `:${e.series}`}`;
     if (!groups.has(key)) groups.set(key, { season:e.season, round:e.round, circuit:e.circuit, country:e.country, events:[] });
     groups.get(key)!.events.push({ ...e, sessions });
   }
-  return [...groups.values()].sort((a,b) => b.season-a.season || b.round-a.round);
+  // Newest season first. Within it the Grand Prix weekends come first, newest round first; what is
+  // not a round of the calendar — a test, a series that races elsewhere — follows.
+  return [...groups.values()].sort((a,b) => b.season-a.season || Number(onCalendar(b))-Number(onCalendar(a)) || b.round-a.round);
 }
 export function safeSource(url: string): string | null {
   try {
@@ -36,45 +44,159 @@ export function safeSource(url: string): string | null {
   } catch { return null; }
 }
 
-type FullRacesItem = {slug: string; season: number; sessionKey: string; event: string; date: string | null; players: {provider:string;url:string}[]};
-const SESSIONS: Record<string, [string,string]> = {
-  '1st-practice':['fp1','Practice 1'], '2nd-practice':['fp2','Practice 2'], '3rd-practice':['fp3','Practice 3'],
-  'practice-1':['fp1','Practice 1'], 'practice-2':['fp2','Practice 2'], 'practice-3':['fp3','Practice 3'],
-  'sprint-qualifying':['sprint-qualifying','Sprint Qualifying'], 'spint-qualifying':['sprint-qualifying','Sprint Qualifying'], 'sprint-shootout':['sprint-qualifying','Sprint Qualifying'],
-  practice:['fp1','Practice 1'], sprint:['sprint','Sprint'], qualifying:['qualifying','Qualifying'], race:['race','Race'],
+/* What the script writes into replays-browser.json. The series is checked here, not trusted. */
+type FullRacesItem = { slug: string; series: string; season: number; sessionKey: string; session?: string; event: string; date: string | null; players: { provider: string; url: string }[] };
+const SESSION_NAMES: Record<string, string> = {
+  fp1: 'Practice 1', fp2: 'Practice 2', fp3: 'Practice 3', 'sprint-qualifying': 'Sprint Qualifying', sprint: 'Sprint', qualifying: 'Qualifying', race: 'Race',
+  practice: 'Practice', feature: 'Feature Race', 'race-1': 'Race 1', 'race-2': 'Race 2', 'race-3': 'Race 3',
 };
-const EVENTS_2025: Array<[string,string,string,string]> = [
-  ['australia','Australian','Albert Park','Australia'],['china','Chinese','Shanghai','China'],['japan','Japanese','Suzuka','Japan'],['bahrain','Bahrain','Sakhir','Bahrain'],['saudi','Saudi Arabian','Jeddah','Saudi Arabia'],['miami','Miami','Miami','United States'],['emilia','Emilia Romagna','Imola','Italy'],['monaco','Monaco','Monaco','Monaco'],['spain','Spanish','Barcelona','Spain'],['canad','Canadian','Montreal','Canada'],['austria','Austrian','Spielberg','Austria'],['brit','British','Silverstone','United Kingdom'],['belgi','Belgian','Spa','Belgium'],['hungar','Hungarian','Budapest','Hungary'],['dutch','Dutch','Zandvoort','Netherlands'],['ital','Italian','Monza','Italy'],['azerbaijan','Azerbaijan','Baku','Azerbaijan'],['singapore','Singapore','Singapore','Singapore'],['united states','United States','Austin','United States'],['mexico','Mexico City','Mexico City','Mexico'],['sao paulo','São Paulo','Interlagos','Brazil'],['las vegas','Las Vegas','Las Vegas','United States'],['qatar','Qatar','Lusail','Qatar'],['abu dhabi','Abu Dhabi','Yas Marina','United Arab Emirates'],
-];
+/* The series that race on a Formula 1 weekend: their posts are placed on the F1 calendar, so they
+   share its weekend card. Everything else is a weekend of its own. */
+export const CALENDAR_SERIES: Series[] = ['f1', 'f2', 'f3', 'general', 'supercup'];
+/** True for a weekend that sits on a round of the Formula 1 calendar — the round names its
+ *  country — whatever series it holds. */
+export const onCalendar = (w: Weekend) => w.events.some(e => CALENDAR_SERIES.includes(e.series) && e.country !== '');
+/* What Formula 1 publishes around its sessions: the shows of a race weekend and the test days
+   between rounds. They follow the race in a weekend's list. The script that builds the index has
+   its own table of the same keys; tests/replay-index.test.ts keeps the two in step. */
+export const F1_EXTRA_SESSIONS = ['pre-race-show', 'pre-race', 'grand-prix-sunday', 'post-race-show', 'wrap-up-show', 'f1-show', 'paddock-uncut', 'drivers-press-conference', 'team-principals-press-conference', 'teds-qualifying-notebook', 'teds-notebook', 'barcelona-shakedown', 'barcelona-shakedown-1', 'barcelona-shakedown-2', 'barcelona-shakedown-3', 'barcelona-shakedown-4', 'session', 'morning-session', 'evening-session'];
+/* Words that say nothing about which round a post is: "Grand Prix", the series, the kind of page. */
+const STOP_WORDS = new Set(['grand', 'gp', 'formula', 'f1', 'f2', 'f3', 'the', 'of', 'race', 'replay', 'full', 'one', '1', '2', '3', 'championship', 'world', 'series', 'international', 'circuit', 'autodromo', 'arena', 'park', 'ring', 'speedway', 'raceway', 'airfield', 'street', 'test', 'testing', 'day', 'season', 'review', 'show', 'and', 'at', 'de', 'do', 'da', 'united']);
+/* The same place under two names, so "Spain Grand Prix" finds the Spanish Grand Prix. */
+const ALIASES: Record<string, string> = {
+  spanish: 'spain', french: 'france', british: 'britain', dutch: 'netherlands', holland: 'netherlands', italian: 'italy', german: 'germany',
+  russian: 'russia', portuguese: 'portugal', turkish: 'turkey', hungarian: 'hungary', belgian: 'belgium', japanese: 'japan', chinese: 'china',
+  canadian: 'canada', australian: 'australia', austrian: 'austria', brazilian: 'brazil', mexican: 'mexico', malaysian: 'malaysia', indian: 'india',
+  korean: 'korea', european: 'europe', american: 'america', americas: 'america', arabian: 'arabia', arab: 'arabia', emirates: 'arabia', usa: 'united states',
+  monte: 'monaco', silverstone: 'britain',
+};
+const words = (text: string): string[] => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+  .flatMap(word => (Object.hasOwn(ALIASES, word) ? ALIASES[word].split(' ') : [word])).filter(word => word && !STOP_WORDS.has(word));
+const sameWord = (a: string, b: string) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+/** How many of the words that name a post name a round. */
+const nameScore = (a: string, b: string) => words(a).filter(word => words(b).some(other => sameWord(word, other))).length;
+/** The round a post belongs to: the one held within five days of any of its sessions. A post that
+ *  carries no date at all is placed by name, and only when a single round fits it. A post that
+ *  does carry a date is never placed by name: a test at Bahrain is not the Bahrain Grand Prix. */
+function matchRound(rounds: ReplayRound[], title: string, dates: string[]): ReplayRound | null {
+  if (!rounds.length) return null;
+  const times = dates.map(date => Date.parse(`${date}T12:00:00Z`)).filter(Number.isFinite);
+  if (times.length) {
+    let best: ReplayRound | null = null, bestDelta = Infinity;
+    for (const round of rounds) {
+      const time = Date.parse(`${round.date}T12:00:00Z`);
+      if (!Number.isFinite(time)) continue;
+      const delta = Math.min(...times.map(value => Math.abs(value - time)));
+      if (delta < bestDelta) { best = round; bestDelta = delta; }
+    }
+    return best && bestDelta <= 5 * 86400000 ? best : null;
+  }
+  const scored = rounds.map(round => ({ round, score: nameScore(title, round.name) })).sort((a, b) => b.score - a.score);
+  return scored[0] && scored[0].score > 0 && (!scored[1] || scored[0].score > scored[1].score) ? scored[0].round : null;
+}
+const countryName = (country: string) => (country === 'USA' ? 'United States' : country === 'UK' ? 'United Kingdom' : country === 'UAE' ? 'United Arab Emirates' : country);
+/** The rounds of a season: its own calendar for the seasons the site shows, the baked table for
+ *  the seasons it has finished. */
+const roundsFor = (season: number): ReplayRound[] => {
+  const schedule = scheduleFor(season);
+  if (schedule.length) return schedule.map(event => ({ round: event.round, name: event.name, locality: event.locality, country: countryName(event.country), date: event.sessions.find(session => session.slug === 'race')?.start.slice(0, 10) ?? '' }));
+  return Object.hasOwn(REPLAY_ROUNDS, season) ? REPLAY_ROUNDS[season] : [];
+};
+const isSeries = (value: unknown): value is Series => typeof value === 'string' && Object.hasOwn(seriesNames, value);
+const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T12:00:00Z`));
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (date: string) => `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
+/* A post is one page: one session for most of them, a whole weekend for the rest. */
+type Post = { series: Series; season: number; title: string; dates: string[]; sessions: Array<{ key: string; name: string; date: string; slug: string; players: { label: string; url: string }[] }> };
+
 /** Convert the committed FullRaces index to the existing replay cockpit model. */
 export function fullRacesEvents(items: FullRacesItem[]): Event[] {
-  const events = new Map<string, Event>();
+  const posts = new Map<string, Post>();
   for (const item of items) {
-    if (!item || !SESSIONS[item.sessionKey] || !Array.isArray(item.players) || !/^[a-z0-9-]{5,180}$/.test(item.slug)) continue;
-    const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url && new URL(url).hostname === 'ok.ru' ? [{label:String(p.provider || 'OK.ru').slice(0,80),url}] : []; });
-    if (!players.length || !item.date) continue;
-    let round = 0, title = item.event, circuit = '', country = '';
-    if (scheduleFor(item.season).length) {
-      const time = Date.parse(item.date + 'T12:00:00Z');
-      const choices = scheduleFor(item.season).map(e => ({e, delta:Math.abs(time - (e.sessions.find(s => s.slug === 'race')?.ts || 0))})).sort((a,b) => a.delta-b.delta);
-      if (!Number.isFinite(time) || !choices[0] || choices[0].delta > 5*86400000) continue;
-      const e = choices[0].e; round = e.round; circuit = e.locality; country = e.country === 'USA' ? 'United States' : e.country === 'UK' ? 'United Kingdom' : e.country === 'UAE' ? 'United Arab Emirates' : e.country;
-    } else if (item.season === 2025) {
-      const name = item.event.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-      const index = EVENTS_2025.findIndex(([match]) => name.includes(match));
-      if (index < 0) continue;
-      round = index + 1; circuit = EVENTS_2025[index][2]; country = EVENTS_2025[index][3];
-    } else continue;
-    if (!title) continue;
-    const id = `fullraces-${item.season}-${round}`, [key, name] = SESSIONS[item.sessionKey];
-    if (!events.has(id)) events.set(id,{id,title,series:'f1',season:item.season,round,circuit,country,sessions:[]});
-    const event = events.get(id)!;
-    const previous = event.sessions.find(s => s.key === key);
-    if (previous) { for (const p of players) if (!previous.replay.sources.some(x => x.url === p.url)) previous.replay.sources.push(p); }
-    else event.sessions.push({key,name,startsAt:item.date,replay:{id:item.slug,publishedAt:item.date,sources:players}});
+    if (!item || !isSeries(item.series) || !/^[a-z0-9-]{5,180}$/.test(item.slug) || !Number.isInteger(item.season) || item.season < 2000 || item.season > 2100 || !Array.isArray(item.players)) continue;
+    // Formula 1 publishes what its slug names; the other series publish whatever their page names.
+    const key = typeof item.sessionKey === 'string' ? item.sessionKey : '';
+    if (!key || (item.series === 'f1' ? sessionRank('f1', key) > 98 && !F1_EXTRA_SESSIONS.includes(key) : !/^[a-z0-9][a-z0-9-]{0,23}$/.test(key))) continue;
+    const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url && new URL(url).hostname === 'ok.ru' ? [{ label: String(p.provider || 'OK.ru').slice(0, 80), url }] : []; });
+    const title = String(item.event || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!players.length || !title) continue;
+    const date = isDate(item.date) ? item.date : '';
+    if (!posts.has(item.slug)) posts.set(item.slug, { series: item.series, season: item.season, title, dates: [], sessions: [] });
+    const post = posts.get(item.slug)!;
+    if (date && !post.dates.includes(date)) post.dates.push(date);
+    post.sessions.push({ key, name: typeof item.session === 'string' && item.session.trim() && item.session.length <= 40 ? item.session.trim() : own(SESSION_NAMES, key) ?? key, date, slug: item.slug, players });
   }
-  const rank = ['fp1','fp2','fp3','sprint-qualifying','sprint','qualifying','race'];
-  for (const event of events.values()) event.sessions.sort((a,b) => rank.indexOf(a.key)-rank.indexOf(b.key));
+
+  const events = new Map<string, Event>();
+  const loose = new Map<string, Post[]>();
+  const addSession = (event: Event, session: Post['sessions'][number]) => {
+    const previous = event.sessions.find(s => s.key === session.key);
+    if (previous) {
+      for (const p of session.players) if (!previous.replay.sources.some(x => x.url === p.url)) previous.replay.sources.push(p);
+      // A page that carries no date takes the day of the page it shares its session with.
+      if (!previous.startsAt && session.date) { previous.startsAt = session.date; previous.replay.publishedAt = session.date; }
+      return;
+    }
+    event.sessions.push({ key: session.key, name: session.name, startsAt: session.date, replay: { id: session.slug, publishedAt: session.date, sources: [...session.players] } });
+  };
+  for (const post of posts.values()) {
+    const round = CALENDAR_SERIES.includes(post.series) ? matchRound(roundsFor(post.season), post.title, post.dates) : null;
+    if (round) {
+      // F1 keeps the id the cockpit links use; a support series gets one of its own on the same weekend.
+      const id = post.series === 'f1' ? `fullraces-${post.season}-${round.round}` : `fullraces-${post.series}-${post.season}-${round.round}`;
+      if (!events.has(id)) events.set(id, { id, title: round.name, series: post.series, season: post.season, round: round.round, circuit: round.locality, country: round.country, sessions: [] });
+      for (const session of post.sessions) addSession(events.get(id)!, session);
+    } else {
+      // A weekend of its own: a series that does not share the F1 calendar, or a page that is not
+      // part of a Grand Prix (a test, a season review).
+      const key = `${post.series}:${post.season}`;
+      if (!loose.has(key)) loose.set(key, []);
+      loose.get(key)!.push(post);
+    }
+  }
+  const firstDate = (posts: Post[]) => posts.flatMap(post => post.dates).sort()[0] || '';
+  for (const [key, group] of loose) {
+    const [series, season] = [key.split(':')[0] as Series, Number(key.split(':')[1])];
+    // Pages that name the same event within ten days of each other are one weekend: the sessions of
+    // a Grand Prix published one page each, the days of a test, a double-header's two races. The same
+    // name months apart is two rounds that happen to share it (two NASCAR races called Cook Out 400).
+    const weekends: Post[][] = [];
+    for (const post of group) {
+      const start = firstDate([post]);
+      const home = weekends.find(posts => {
+        if (posts[0].title.toLowerCase() !== post.title.toLowerCase()) return false;
+        const began = firstDate(posts);
+        return !start || !began || Math.abs(Date.parse(start) - Date.parse(began)) <= 10 * 86400000;
+      });
+      if (home) home.push(post); else weekends.push([post]);
+    }
+    const ordered = weekends.sort((a, b) => (firstDate(a) || '9999').localeCompare(firstDate(b) || '9999') || a[0].title.localeCompare(b[0].title));
+    // A calendar series that could not be placed starts after the calendar's last round.
+    const base = CALENDAR_SERIES.includes(series) ? Math.max(0, ...roundsFor(season).map(round => round.round)) : 0;
+    ordered.forEach((posts, index) => {
+      const start = firstDate(posts);
+      const event: Event = { id: `fullraces-${series}-${season}-${base + index + 1}`, title: posts[0].title, series, season, round: base + index + 1, circuit: start ? shortDate(start) : seriesNames[series], country: '', sessions: [] };
+      // Two pages that carry the same session on different days are two sessions — the two races of
+      // a double-header — not two copies of one.
+      const days = new Map<string, Set<string>>();
+      for (const post of posts) for (const session of post.sessions) {
+        if (!days.has(session.key)) days.set(session.key, new Set());
+        if (session.date) days.get(session.key)!.add(session.date);
+      }
+      const seen = new Map<string, number>();
+      const sessions = posts.flatMap(post => post.sessions).sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)).map(session => {
+        if ((days.get(session.key)?.size || 0) < 2) return session;
+        const n = (seen.get(session.key) || 0) + 1;
+        seen.set(session.key, n);
+        return { ...session, key: `${session.key}-${n}`, name: `${session.name} ${n}` };
+      });
+      for (const session of sessions) addSession(event, session);
+      events.set(event.id, event);
+    });
+  }
+  // Known sessions in the order they happen; everything else — a rally's days, a weekend's shows —
+  // by the day it was held.
+  for (const event of events.values()) event.sessions.sort((a, b) => sessionRank(event.series, a.key) - sessionRank(event.series, b.key) || a.startsAt.localeCompare(b.startsAt) || a.key.localeCompare(b.key));
   return [...events.values()];
 }
 export type RacingLapItem = {series:Series; season:number; round:number; key:string; name:string; id:string; date:string; sources:{label:string;url:string}[]};
@@ -92,11 +214,18 @@ const RACINGLAP_TYPES: Record<string, Record<string,[string,string]>> = {
 };
 /* The order a weekend's sessions happen in, per series. */
 const SESSION_ORDER: Record<Series, string[]> = {
-  f1: ['fp1','fp2','fp3','sprint-qualifying','sprint','qualifying','race'],
+  f1: ['fp1','fp2','fp3','sprint-qualifying','sprint','qualifying','race','morning-session','evening-session'],
   f2: ['practice','qualifying','sprint','feature','feature-1','feature-2'],
   f3: ['practice','qualifying','sprint','feature','feature-1','feature-2'],
   general: ['practice','qualifying','race-1','race-2','race-3'],
-  supercup: ['qualifying','race']
+  supercup: ['qualifying','race'],
+  nascar: ['practice','qualifying','race'],
+  indycar: ['practice','qualifying','race-1','race-2','race'],
+  motogp: ['fp1','fp2','fp3','qualifying','sprint','race','moto2-fp1','moto2-qualifying','moto2-race','moto3-fp1','moto3-qualifying','moto3-race'],
+  formulae: ['practice','qualifying','race'],
+  wrc: ['shakedown','rally'],
+  wsbk: ['practice','qualifying','superpole','race-1','race-2'],
+  dtm: ['practice','qualifying','race-1','race-2'],
 };
 /* A lookup that never reaches an inherited property, whatever the provider sends. */
 const own = <T>(table: Record<string, T>, key: unknown): T | undefined => (typeof key === 'string' && Object.hasOwn(table, key) ? table[key] : undefined);
@@ -118,6 +247,13 @@ export function mergeRacingLap(events: Event[], items: RacingLapItem[]): Event[]
       result.push(event);
     }
     let session = event.sessions.find(s => s.key === item.key);
+    if (!session && /-\d$/.test(item.key)) {
+      /* A weekend with two races of one kind: RacingLap numbers them, the archive files both under
+         the one name. The one held on the same day is the same race, under the numbered name. */
+      const base = item.key.replace(/-\d$/, '');
+      const twin = event.sessions.find(s => s.key === base && s.startsAt && item.date.startsWith(s.startsAt));
+      if (twin) { twin.key = item.key; twin.name = item.name; session = twin; }
+    }
     if (!session) {
       // F1 sessions take the scheduled start; the support series are not on our schedule.
       const date = (item.series === 'f1' && scheduled.sessions.find(s => s.slug === item.key)?.start) || isoDate(item.date);
@@ -183,7 +319,7 @@ export async function fetchWeekends(signal?: AbortSignal): Promise<Weekend[]> {
   const slot = (item: RacingLapItem) => `${item.series}:${item.season}:${item.round}:${item.key}`;
   const latest = new Map((data.racinglap as RacingLapItem[]).map(item => [slot(item),item]));
   for (const item of live) latest.set(slot(item),item);
-  const weekends = groupWeekends(mergeRacingLap(fullRacesEvents(data.items as FullRacesItem[]), [...latest.values()]));
+  const weekends = groupWeekends(mergeRacingLap(fullRacesEvents(data.items), [...latest.values()]));
   if (!weekends.length) throw new Error('FullRaces index unavailable');
   return weekends;
 }

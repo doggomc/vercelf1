@@ -39,8 +39,11 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
   `freef1-2027.ics`, "from the Bahrain Grand Prix to the Abu Dhabi Grand Prix"). The build fails
   when a page is reworded so a rule no longer matches, and when a built page names a year other
   than the active season.
-- **Replays:** the archive accepts 2026 and 2027 sessions. It fetches an older season's calendar
-  only when the archive holds a session from that season, so the pages never ship two calendars.
+- **Replays:** the archive accepts 2026 and 2027 sessions. A season the site no longer shows is
+  placed on its rounds from `src/data/replay-rounds.ts` (`node scripts/replay-rounds.mjs` rewrites
+  it from the baked calendars), so the page ships only the calendar it shows. Its weekends show
+  the 2026 photograph of the circuit they were held at (`ART_2026` and `ART_ALIASES` in
+  `src/pages/replays.ts`); a circuit the 2026 calendar does not visit has no photograph.
 - **Flags:** `src/data/season-flags.ts` holds the host flag of every round per season; the fetch
   script rewrites it from `META` and `FLAGS`.
 - **Calendar file:** `node scripts/make-ics.mjs` regenerates `site-assets/calendar/f1.ics`
