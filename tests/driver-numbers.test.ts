@@ -41,8 +41,19 @@ describe('the number a driver raced under in a season', () => {
     /* Lando Norris carried the champion's 1 in 2026; 2027 gives him his own number back. */
     expect(seasonNumber(2027, 'norris')).toBe('4');
     expect(seasonNumber(SITE_SEASON, 'norris')).toBe('');
-    expect(seasonNumber(2027, 'antonelli')).toBe('');
+    expect(seasonNumber(2027, 'antonelli')).toBe('12');
     expect(seasonNumber(2027, 'nobody')).toBe('');
+  });
+
+  it('gives every driver entered for 2027 the number he raced under in 2026', () => {
+    const index = JSON.parse(readFileSync('src/data/past-team-seasons.json', 'utf8')) as { pages: Array<{ season: number; drivers?: Array<{ driverId: string }> }> };
+    const grid = JSON.parse(readFileSync('src/data/season-2026.json', 'utf8')) as { drivers: Array<{ Driver: { driverId: string; permanentNumber?: string } }> };
+    const raced = Object.fromEntries(grid.drivers.map((row) => [row.Driver.driverId, row.Driver.permanentNumber ?? '']));
+    const entered = index.pages.filter((page) => page.season === 2027).flatMap((page) => page.drivers ?? []);
+    expect(entered).toHaveLength(22);
+    for (const { driverId } of entered) {
+      expect(seasonNumber(2027, driverId), driverId).toBe(driverId === 'norris' ? '4' : raced[driverId]);
+    }
   });
 
   it('has one for every driver page of a finished season', () => {
