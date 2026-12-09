@@ -33,9 +33,11 @@ describe('auto discovery schedule',()=>{
     const end=app.indexOf('      // Do not unmount',start);
     const block=app.slice(start,end);
     const rows=[
-      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'Sky Sports F1',url:'https://shoewiki.click/sky-1'},
-      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'bad',url:'https://shoewiki.click.evil.test/sky-1'},
-      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'bad',url:'https://shoewiki.click/sky-1?x=1'},
+      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'Sky Sports F1',url:'https://ehgembxe.cfd/sky-1'},
+      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'bad',url:'https://ehgembxe.cfd.evil.test/sky-1'},
+      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'bad',url:'https://ehgembxe.cfd/sky-1?x=1'},
+      // The player host Google flags as deceptive is not one of ours.
+      {id:'auto-timstreams-0123456789abcdef',provider:'timstreams',label:'bad',url:'https://shoewiki.click/sky-1'},
     ];
     const ctx:any={json:{streams:rows},URL};
     runInNewContext(ts.transpile(block+';globalThis.accepted=nextEntries;', {target:ts.ScriptTarget.ES2022}),ctx);

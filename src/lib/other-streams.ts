@@ -862,7 +862,7 @@ export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: 
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encoded.length % 4) % 4));
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
-    const allowed = (['ehgembxe.cfd', 'shoewiki.click'].includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
+    const allowed = (url.hostname === 'ehgembxe.cfd' && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
       (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
     if (!allowed || isFormula1Text(url.pathname)) return null;
     const embedUrl = `https://bintv-sources.pages.dev/?id=${encodeURIComponent(encoded)}`;
@@ -953,8 +953,8 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
       const parts=String(row?.name || '').split(/\s+(?:vs\.?|v|versus)\s+/i), ms=Date.parse(String(row?.time || ''));
       if (parts.length!==2 || !sameTeams(parts[0],parts[1]) || !Number.isFinite(ms) || Math.abs(ms-start)>3*3600000) continue;
       for (const stream of Array.isArray(row.streams) ? row.streams.slice(0,30) : []) {
-        try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || u.hostname!=='shoewiki.click' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
-          const wrapped=btoa(`https://shoewiki.click/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || u.hostname!=='ehgembxe.cfd' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
+          const wrapped=btoa(`https://ehgembxe.cfd/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
           const url=`https://bintv-sources.pages.dev/?id=${wrapped}`; if(!seen.has(url)){seen.add(url);players.push({label:String(stream.name || 'TimStreams').trim().slice(0,80),url});}
         } catch { /* Skip invalid players. */ }
       }
@@ -1005,8 +1005,8 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
     Streams: (Array.isArray(channel?.streams) ? channel.streams : []).slice(0,30).flatMap((stream: any) => {
       try {
         const u = new URL(String(stream?.url || ''));
-        if (u.protocol !== 'https:' || u.hostname !== 'shoewiki.click' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
-        const id = btoa(`https://shoewiki.click/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        if (u.protocol !== 'https:' || u.hostname !== 'ehgembxe.cfd' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
+        const id = btoa(`https://ehgembxe.cfd/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
         return [{Name:stream.name, Iframe:`https://bintv-sources.pages.dev/?id=${id}`}];
       } catch { return []; }
     })

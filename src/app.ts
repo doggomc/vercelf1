@@ -2894,7 +2894,7 @@ async function refreshAutoStreams(controlUpdate = false) {
     autoFocusKnown = Boolean(window.focusSession && typeof window.focusSession.slug === 'string' && window.focusSession.slug);
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['shoewiki.click'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['ehgembxe.cfd'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
         if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
@@ -2911,7 +2911,7 @@ async function refreshAutoStreams(controlUpdate = false) {
             if (player.protocol !== 'https:' || player.username || player.password || player.port || player.hash) return false;
             // BinTV's own player page for its feed sources carries one base64url payload.
             if (player.hostname === 'bintvccs.pages.dev') return player.pathname === '/player/' && [...player.searchParams.keys()].every(k => k === 'd') && player.searchParams.getAll('d').length === 1 && /^[A-Za-z0-9_-]{1,3000}$/.test(player.searchParams.get('d') || '');
-            return ['ehgembxe.cfd', 'shoewiki.click'].includes(player.hostname) && !player.search && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
+            return player.hostname === 'ehgembxe.cfd' && !player.search && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
           }
           if (row.provider === 'strmfree') return !url.search && !url.hash && /^\/embed\/[a-z0-9-]{1,40}\/[a-z0-9_%.-]{1,180}$/i.test(url.pathname) && !url.pathname.includes('..');
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);

@@ -281,7 +281,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(events[1]), 'https://freef1-live.vercel.app').search);
     expect(resolved?.embedUrl).toBe(events[1].embedUrl);
     expect(resolved?.status).toBe('scheduled');
-    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
+    expect(buildBintvUrls(encode('https://ehgembxe.cfd/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
+    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click.evil.example/bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click/not-bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://evil.example/abc'))).toBeNull();
@@ -291,14 +292,14 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
 
   it('normalizes current BinTV 24/7 channels with safe source URLs', () => {
     const catalogue = normalizeBintvChannels({channels:[
-      {url:'sport', name:'Sport Channel', logo:'https://cdn.example/channel.jpg', streams:[{name:'HD',url:'https://shoewiki.click/feed-123'},{name:'bad',url:'https://shoewiki.click.evil.test/feed'},{name:'query',url:'https://shoewiki.click/feed?redirect=bad'}]},
+      {url:'sport', name:'Sport Channel', logo:'https://cdn.example/channel.jpg', streams:[{name:'HD',url:'https://ehgembxe.cfd/feed-123'},{name:'bad',url:'https://shoewiki.click/feed'},{name:'evil',url:'https://ehgembxe.cfd.evil.test/feed'},{name:'query',url:'https://ehgembxe.cfd/feed?redirect=bad'}]},
       {url:'sky-f1', name:'Sky Sports F1', streams:[{name:'HD',url:'https://shoewiki.click/sky-123'}]},
     ]});
     const items = parseBintvStreams(catalogue);
     expect(items).toHaveLength(1);
     expect(items[0].title).toBe('Sport Channel');
     expect(items[0].artwork).toBe('https://cdn.example/channel.jpg');
-    expect(items[0].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://shoewiki.click/bintv/feed-123').replace(/=/g,'')}`);
+    expect(items[0].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://ehgembxe.cfd/bintv/feed-123').replace(/=/g,'')}`);
     expect(() => normalizeBintvChannels({})).toThrow();
   });
 
@@ -361,7 +362,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const event={event_name:'Chelsea Vs Crystal Palace',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Crystal Palace',eventName:'Premier League',startTime:'02/12/2026 09:30:00 PM'},streams:[{channel_name:'Main HD',stream_url:'https://cdn.example/main.mpd'}]};
     const start=Date.parse('2026-12-02T15:30:00Z');
     const nd={data:{good:{homeTeamName:'Crystal Palace FC',awayTeamName:'Chelsea',matchTime:start/1000,matchStatus:2,videoUrl:'https://cdn.example/delay.m3u8'},wrong:{homeTeamName:'Chelsea',awayTeamName:'Arsenal',matchTime:start/1000,matchStatus:2,videoUrl:'https://cdn.example/wrong.m3u8'}}};
-    const tim={events:[{name:'Crystal Palace vs Chelsea',time:'2026-12-02T15:30:00Z',streams:[{name:'Tim Live',url:'https://shoewiki.click/tim-123'}]},{name:'Chelsea vs Arsenal',time:'2026-12-02T15:30:00Z',streams:[{name:'Wrong',url:'https://shoewiki.click/wrong'}]}]};
+    const tim={events:[{name:'Crystal Palace vs Chelsea',time:'2026-12-02T15:30:00Z',streams:[{name:'Tim Live',url:'https://ehgembxe.cfd/tim-123'}]},{name:'Chelsea vs Arsenal',time:'2026-12-02T15:30:00Z',streams:[{name:'Wrong',url:'https://ehgembxe.cfd/wrong'}]}]};
     const players=resolveBintvEventPlayers({matches:[event]},'event-chelsea-vs-crystal-palace-20261202',nd,tim);
     expect(players.map(p=>p.label)).toEqual(['Tim Live','Main HD','NO DELAY 1 · iOS']);
     const wrapped=new URL(players[2].url).searchParams.get('id')!;
@@ -372,7 +373,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   it('fetches BinTV independently from other providers', async () => {
     const id = btoa('https://ehgembxe.cfd/bintv/test-123').replace(/=/g, '');
     const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('source=bintv')) return new Response(JSON.stringify({channels:[{url:'game',name:'Game',streams:[{name:'HD',url:'https://shoewiki.click/game-123'}]}]}), {status:200});
+      if (String(input).includes('source=bintv')) return new Response(JSON.stringify({channels:[{url:'game',name:'Game',streams:[{name:'HD',url:'https://ehgembxe.cfd/game-123'}]}]}), {status:200});
       throw new Error('offline');
     };
     const result = await fetchAllOtherStreams({fetchImpl:mockFetch});
