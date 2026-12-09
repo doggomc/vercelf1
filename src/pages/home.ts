@@ -9,7 +9,7 @@ import {
 import { loadTesting } from '../data/schedules';
 
 initShell();
-void import('../features/glass-fold').then(m => m.initGlassFold(document.getElementById('heroGlass') as HTMLCanvasElement | null)).catch(() => {});
+void import('../features/topography').then(m => m.initTopography(document.getElementById('heroTopo') as HTMLCanvasElement | null)).catch(() => {});
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const text = (id: string, value: string) => {

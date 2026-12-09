@@ -346,14 +346,15 @@ main { flex: 1 0 auto; }
 
 .hero-media { position: absolute; inset: 0; z-index: -2; }
 .hero-media {
-  background: linear-gradient(122deg, #111216 15%, #35363b 32%, #111216 35%, #25262a 51%, #0d0e10 54%, #292a2e 70%, #0d0e10 74%);
+  background: radial-gradient(ellipse 120% 100% at 50% 38%, #171717 0%, #0a0a0b 58%, #000 100%);
 }
-.hero-glass { display: block; width: 100%; height: 100%; }
-.hero-glass[hidden] { display: none; }
+/* The contour lines take the canvas's own colour, so the line tone is set here. */
+.hero-topo { display: block; width: 100%; height: 100%; color: #a3a3a3; }
+.hero-topo[hidden] { display: none; }
 .hero::after {
   content: ''; position: absolute; inset: 0; z-index: -1;
-  /* Keep the animated folds visible while protecting text contrast and the page edge. */
-  background: linear-gradient(180deg, rgba(14,15,17,.45), rgba(14,15,17,.55) 48%, rgba(14,15,17,.84) 84%, var(--page));
+  /* Keep the contour lines visible while protecting text contrast and the page edge. */
+  background: linear-gradient(180deg, rgba(14,15,17,.3), rgba(14,15,17,.48) 48%, rgba(14,15,17,.84) 84%, var(--page));
 }
 .hero-inner {
   display: grid;
