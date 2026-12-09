@@ -9,7 +9,8 @@ import {
 import { loadTesting } from '../data/schedules';
 
 initShell();
-void import('../features/topography').then(m => m.initTopography(document.getElementById('heroTopo') as HTMLCanvasElement | null)).catch(() => {});
+/* The terrain is scenery: it does not follow the pointer or answer touches. */
+void import('../features/topography').then(m => m.initTopography(document.getElementById('heroTopo') as HTMLCanvasElement | null, { interactive: false })).catch(() => {});
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const text = (id: string, value: string) => {

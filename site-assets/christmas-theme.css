@@ -32,18 +32,6 @@ html.christmas-brand .brand-text::after {
   font-size: 10px;
   vertical-align: 2px;
 }
-/* Restrict the snow to the home hero: no overlays over players or controls. */
-html.christmas-brand body[data-page="home"] .hero-media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, rgba(236,248,242,.72) 0 1px, transparent 1.8px), radial-gradient(circle, rgba(236,248,242,.35) 0 1px, transparent 2px);
-  background-size: 83px 89px, 137px 127px;
-  background-position: 14px 12px, 58px 46px;
-  mask-image: linear-gradient(to bottom, #000, transparent 90%);
-  opacity: .65;
-}
 html.christmas-brand .hero-card,
 html.christmas-brand .page-head,
 html.christmas-brand .footer {

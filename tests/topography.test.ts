@@ -15,6 +15,13 @@ describe('topography home background', () => {
     const home = readFileSync(new URL('../src/pages/home.ts', import.meta.url), 'utf8');
     expect(home).toContain("import('../features/topography')");
     expect(home).toContain("getElementById('heroTopo')");
+    /* Scenery only: the pointer and touches must not move the terrain. */
+    expect(home).toContain('interactive: false');
+  });
+
+  it('has no snow dots over the hero', () => {
+    const seasonal = readFileSync(new URL('../site-assets/christmas-theme.css', import.meta.url), 'utf8');
+    expect(seasonal).not.toContain('hero-media::after');
   });
 
   it('leaves the plain background when no canvas is given', () => {
