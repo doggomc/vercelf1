@@ -30,9 +30,6 @@ export function groupWeekends(events: Event[]): Weekend[] {
   // not a round of the calendar — a test, a series that races elsewhere — follows.
   return [...groups.values()].sort((a,b) => b.season-a.season || Number(onCalendar(b))-Number(onCalendar(a)) || b.round-a.round);
 }
-const FILEMOON_HOSTS = new Set(['filemoon.to', 'filemoon.sx', 'bysesukior.com', 'bysesayeveum.com']);
-const VK_HOSTS = new Set(['vkvideo.ru', 'vk.com']);
-const VK_PARAMS = new Set(['oid', 'id', 'hash', 'hd']);
 export function safeSource(url: string): string | null {
   try {
     const u = new URL(url);
@@ -43,26 +40,6 @@ export function safeSource(url: string): string | null {
       return clean.href;
     }
     if (u.hostname === 'weellz.live' && u.pathname === '/replay' && [...u.searchParams.keys()].length === 1 && /^[\w-]{1,120}$/.test(u.searchParams.get('id') || '')) return u.href;
-    if (FILEMOON_HOSTS.has(u.hostname)) {
-      const id = u.pathname.match(/^\/e\/([a-z0-9]{8,20})(?:\/[^/]*)?$/)?.[1];
-      if (id) return `https://${u.hostname}/e/${id}`;
-    }
-    if (VK_HOSTS.has(u.hostname) && u.pathname === '/video_ext.php') {
-      const oid = u.searchParams.get('oid') || '';
-      const id = u.searchParams.get('id') || '';
-      const hash = u.searchParams.get('hash') || '';
-      const hd = u.searchParams.get('hd') || '';
-      if ([...u.searchParams.keys()].some((key) => !VK_PARAMS.has(key))) return null;
-      if (!/^-?\d{1,20}$/.test(oid) || !/^\d{1,20}$/.test(id)) return null;
-      if (hash && !/^[a-f0-9]{8,40}$/i.test(hash)) return null;
-      if (hd && !/^\d{1,2}$/.test(hd)) return null;
-      const clean = new URL(`https://${u.hostname}/video_ext.php`);
-      clean.searchParams.set('oid', oid);
-      clean.searchParams.set('id', id);
-      if (hash) clean.searchParams.set('hash', hash);
-      if (hd) clean.searchParams.set('hd', hd);
-      return clean.href;
-    }
     return null;
   } catch { return null; }
 }
@@ -140,7 +117,7 @@ export function fullRacesEvents(items: FullRacesItem[]): Event[] {
     // Formula 1 publishes what its slug names; the other series publish whatever their page names.
     const key = typeof item.sessionKey === 'string' ? item.sessionKey : '';
     if (!key || (item.series === 'f1' ? sessionRank('f1', key) > 98 && !F1_EXTRA_SESSIONS.includes(key) : !/^[a-z0-9][a-z0-9-]{0,23}$/.test(key))) continue;
-    const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url ? [{ label: String(p.provider || 'OK.ru').slice(0, 80), url }] : []; });
+    const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url && new URL(url).hostname === 'ok.ru' ? [{ label: String(p.provider || 'OK.ru').slice(0, 80), url }] : []; });
     const title = String(item.event || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (!players.length || !title) continue;
     const date = isDate(item.date) ? item.date : '';

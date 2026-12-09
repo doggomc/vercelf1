@@ -9,9 +9,7 @@ const QUALITY = /\b(2160p|1440p|1080p|720p|540p|480p)\b/i;
 export function describeReplayFeed(label: string, url: string, options: { backup?: boolean; fallback?: string } = {}): ReplayFeedPill {
   let host = '';
   try { host = new URL(url).hostname; } catch { /* an address that will not parse names no provider */ }
-  const provider = host === 'ok.ru' ? 'OK.ru' : host === 'weellz.live' ? 'RacingLap'
-    : /^(?:filemoon\.(?:to|sx)|bysesukior\.com|bysesayeveum\.com)$/.test(host) ? 'FileMoon'
-    : host === 'vkvideo.ru' || host === 'vk.com' ? 'VK' : '';
+  const provider = host === 'ok.ru' ? 'OK.ru' : host === 'weellz.live' ? 'RacingLap' : '';
   // The RacingLap feeds carry their provider in the label: "RacingLap · International Feed".
   let title = String(label || '').replace(/\s+/g, ' ').trim().replace(/^(?:RacingLap|Weellz)\s*·\s*/i, '').trim();
   const subs: string[] = [];

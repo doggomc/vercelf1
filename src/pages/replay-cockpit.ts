@@ -34,9 +34,9 @@ let feedPicked = false;
 /** The series the sources bar shows. It starts on the series being watched and follows it. */
 let seriesTab: Series | null = null;
 let sourcesOpen = false;
-/** A session the index has no player of its own for asks fullraces for an ok.ru one and then leads with it. */
+/** A session the index has no ok.ru player for asks fullraces for one and then leads with it. */
 async function detectOkruFeeds(e: Event, s: Session, signal?: AbortSignal, silent = false) {
-  if (s.replay.sources.some(source => !isRacingLapReplay(source.url))) return;
+  if (s.replay.sources.some(source => new URL(source.url).hostname === 'ok.ru')) return;
   const token = ++detectToken;
   try {
     const { detectOkru } = await (okruModule ??= import('../lib/okru-detect'));
@@ -204,11 +204,11 @@ function display(animateGroup?: 'session' | 'feed', restoreFocus = false, keepPl
   const feedSignature = JSON.stringify(sources.map(s => [s.label, s.url]));
   if (feedSignature !== feedControlsSignature) {
     feedControlsSignature = feedSignature; feeds.replaceChildren();
-    const hasOwnFeed = sources.some(feed => !isRacingLapReplay(feed.url));
+    const hasOkru = sources.some(feed => new URL(feed.url).hostname === 'ok.ru');
     sources.forEach((s, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'chip src-pill';
       // The main cockpit's pill: a provider tag, the feed's own name and a quiet sub.
-      const pill = describeReplayFeed(s.label, s.url, { backup: isRacingLapReplay(s.url) && hasOwnFeed, fallback: `Feed ${i + 1}` });
+      const pill = describeReplayFeed(s.label, s.url, { backup: isRacingLapReplay(s.url) && hasOkru, fallback: `Feed ${i + 1}` });
       b.setAttribute('aria-label', pill.name);
       for (const [cls, text] of [['src-pill-tag auto-provider-tag', pill.provider], ['src-pill-title', pill.title], ['src-pill-sub', pill.sub]] as const) {
         if (!text) continue;

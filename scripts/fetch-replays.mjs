@@ -12,7 +12,7 @@
  *
  * What is indexed: every category the sitemap holds — Formula 1 (2015 onward, the seasons the site
  * bakes), Formula 2, Formula 3, F1 Academy, NASCAR, IndyCar, MotoGP, Formula E, WRC, WSBK and DTM.
- * Of each page only the embeds the site allows are kept — ok.ru, FileMoon and VK Video
+ * Of each page only the ok.ru players are kept: they are the one embed the site allows
  * (safeSource in src/lib/replays-feed.ts). A page whose players are all on other hosts stays in
  * the index without players, so it is not fetched again on every run.
  *
@@ -47,7 +47,7 @@ const BROWSER_OUT = resolve(here, '../src/data/replays-browser.json');
 const SITEMAP = 'https://fullraces.com/sitemap-publ.xml';
 const BASE = 'https://fullraces.com/';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const DELAY_MS = Number(process.env.REPLAYS_DELAY_MS || 1200);
+const DELAY_MS = 1200;
 const MAX_PAGES_PER_RUN = Number(process.env.REPLAYS_MAX_PAGES || 160);
 /* The seasons the site bakes a calendar for; an older F1 post could not be placed on a round. */
 const FIRST_F1_SEASON = 2015;
@@ -400,40 +400,7 @@ export function sessionFromCaption(raw, series) {
 /** "Part 2" — a long race is published in parts, each with a player of its own. */
 const partOf = (text) => /^(?:part|pt)\s*(\d{1,2})$/i.exec(String(text || '').trim());
 
-/* The embeds the site allows, with the clean URL each is played from and the name a player gets
-   when the page's caption names no broadcaster. */
-const FILEMOON_HOSTS = new Set(['filemoon.to', 'filemoon.sx', 'bysesukior.com', 'bysesayeveum.com']);
-const VK_HOSTS = new Set(['vkvideo.ru', 'vk.com']);
-const VK_PARAMS = new Set(['oid', 'id', 'hash', 'hd']);
-export function embedFromUrl(parsed) {
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.hash) return null;
-  const host = parsed.hostname.toLowerCase();
-  if (host === 'ok.ru' && /^\/videoembed\/\d{1,30}$/.test(parsed.pathname)) return { url: parsed.href, provider: '' };
-  if (FILEMOON_HOSTS.has(host)) {
-    /* The page appends the file's name to the embed path; the player only needs the id. */
-    const id = parsed.pathname.match(/^\/e\/([a-z0-9]{8,20})(?:\/[^/]*)?$/)?.[1];
-    if (id) return { url: `https://${host}/e/${id}`, provider: 'FileMoon' };
-  }
-  if (VK_HOSTS.has(host) && parsed.pathname === '/video_ext.php') {
-    const oid = parsed.searchParams.get('oid') || '';
-    const id = parsed.searchParams.get('id') || '';
-    const hash = parsed.searchParams.get('hash') || '';
-    const hd = parsed.searchParams.get('hd') || '';
-    if ([...parsed.searchParams.keys()].some((key) => !VK_PARAMS.has(key))) return null;
-    if (!/^-?\d{1,20}$/.test(oid) || !/^\d{1,20}$/.test(id)) return null;
-    if (hash && !/^[a-f0-9]{8,40}$/i.test(hash)) return null;
-    if (hd && !/^\d{1,2}$/.test(hd)) return null;
-    const clean = new URL(`https://${host}/video_ext.php`);
-    clean.searchParams.set('oid', oid);
-    clean.searchParams.set('id', id);
-    if (hash) clean.searchParams.set('hash', hash);
-    if (hd) clean.searchParams.set('hd', hd);
-    return { url: clean.href, provider: 'VK' };
-  }
-  return null;
-}
-
-/** Every allowed player of a page, in page order, with the caption above it split into the session
+/** Every ok.ru player of a page, in page order, with the caption above it split into the session
  *  it belongs to, the part it is and the provider it is. */
 export function playersFromPage(html) {
   const start = html.indexOf('fullstory block_elem');
@@ -447,10 +414,9 @@ export function playersFromPage(html) {
     const raw = match[1].trim().replace(/&amp;/gi, '&');
     let parsed;
     try { parsed = new URL(raw.startsWith('//') ? 'https:' + raw : raw); } catch { continue; }
-    const embed = embedFromUrl(parsed);
-    if (!embed) continue;
-    if (seen.has(embed.url)) continue;
-    seen.add(embed.url);
+    if (parsed.protocol !== 'https:' || parsed.hostname.toLowerCase() !== 'ok.ru' || !/^\/videoembed\/\d+$/.test(parsed.pathname)) continue;
+    if (seen.has(parsed.pathname)) continue;
+    seen.add(parsed.pathname);
     const before = captions.filter((caption) => caption.at < match.index);
     const last = before[before.length - 1];
     let provider = '', session = '', part = '';
@@ -462,9 +428,7 @@ export function playersFromPage(html) {
       if (i >= 0 && partOf(before[i].text)) { part = `Part ${partOf(before[i].text)[1]}`; i -= 1; }
       for (; i >= 0; i--) if (!isProviderCaption(before[i].text) && !partOf(before[i].text)) { session = before[i].text; break; }
     }
-    /* "OK.ru" is what a caption that names no broadcaster falls back to; on another host it is the host's name. */
-    const named = normalizeProvider(provider);
-    players.push({ provider: (named === 'OK.ru' && embed.provider) || named, url: embed.url, session, part, at: match.index });
+    players.push({ provider: normalizeProvider(provider), url: parsed.href, session, part, at: match.index });
   }
   /* A part the page links to instead of embedding it — the "Race Link" above the parts. When one
      player sits above the parts and one part has no player under it, that player is that part. */
@@ -546,12 +510,11 @@ export function itemsFromPlayers(base, players, fetchedAt, stated = null) {
   return list.map(({ known, caption, ...rest }) => rest);
 }
 
-/** The cut of the index the site ships: the sessions with an allowed player, players only. */
-const SHIPPED = /^https:\/\/(?:ok\.ru\/videoembed\/\d+|filemoon\.(?:to|sx)\/e\/[a-z0-9]+|bysesukior\.com\/e\/[a-z0-9]+|bysesayeveum\.com\/e\/[a-z0-9]+|(?:vkvideo\.ru|vk\.com)\/video_ext\.php\?)/;
+/** The cut of the index the site ships: the sessions with an ok.ru player, players only. */
 function writeBrowserIndex(items) {
   const compact = items
-    .filter((item) => item.players?.some((player) => SHIPPED.test(player.url)) && (item.series !== 'f1' || BROWSER_F1_SESSIONS.has(item.sessionKey)))
-    .map(({ slug, series, season, sessionKey, session, event, date, players }) => ({ slug, series, season, sessionKey, session, event, date, players: players.filter((player) => SHIPPED.test(player.url)) }));
+    .filter((item) => item.players?.some((player) => /^https:\/\/ok\.ru\/videoembed\/\d+/.test(player.url)) && (item.series !== 'f1' || BROWSER_F1_SESSIONS.has(item.sessionKey)))
+    .map(({ slug, series, season, sessionKey, session, event, date, players }) => ({ slug, series, season, sessionKey, session, event, date, players: players.filter((player) => /^https:\/\/ok\.ru\/videoembed\/\d+/.test(player.url)) }));
   const racinglapPath = resolve(here, '../src/data/racinglap-replays.json');
   const racinglap = existsSync(racinglapPath) ? JSON.parse(readFileSync(racinglapPath, 'utf8')).items : [];
   writeFileSync(BROWSER_OUT, JSON.stringify({ items: compact, racinglap }));
