@@ -42,6 +42,7 @@ import {
   parsePrivateCockpitParams,
   parseWeeloEvents,
   parseRacingLapOther,
+  RACINGLAP_ARCHIVE,
 } from '../src/lib/other-streams';
 
 describe('Other streams non-F1 filtering & private cockpit resolution', () => {
@@ -504,7 +505,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const result = await fetchAllOtherStreams({fetchImpl: mockFetch});
     expect(result.providerOk.timstreams).toBe(true);
     expect(result.counts.timstreams).toBe(1);
-    expect(result.items[0].provider).toBe('timstreams');
+    expect(result.items.find(item => item.provider === 'timstreams')?.id).toBe('home-v-away');
   });
 
   it('adds only live StreamFree variants as direct non-stripped embeds and round trips them to the cockpit', () => {
@@ -566,7 +567,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const result = await fetchAllOtherStreams({ fetchImpl: mockFetch });
     expect(result.providerOk.strmfree).toBe(true);
     expect(result.counts.strmfree).toBe(1);
-    expect(result.items[0]?.embedUrl).toBe('https://strmfree.st/embed/tennis/final1080p');
+    expect(result.items.find(item => item.provider === 'strmfree')?.embedUrl).toBe('https://strmfree.st/embed/tennis/final1080p');
   });
 
   it('excludes Formula 1 channels from embdlol while keeping non-F1 sports and feeder series', () => {
@@ -861,7 +862,10 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(res.providerOk.embdlol).toBe(false);
     expect(res.providerOk.ppv).toBe(true);
     expect(res.counts.ppv).toBe(1);
-    expect(res.counts.all).toBe(1);
+    // The one PPV feed, plus RacingLap's archive channel, which is listed whatever the providers do.
+    expect(res.counts.weelo).toBe(1);
+    expect(res.counts.all).toBe(2);
+    expect(res.items.filter(item => item.key === RACINGLAP_ARCHIVE.key)).toEqual([RACINGLAP_ARCHIVE]);
   });
 });
 

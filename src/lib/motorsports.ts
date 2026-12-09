@@ -58,6 +58,8 @@ export function orderMotorsportEvents(events: MotorEvent[]): MotorEvent[] {
 /** Other Streams' Motorsport category, plus all RacingLap live non-F1
  * offerings (including F1 Academy and shows), without guessing event matches. */
 export function motorsportDirectoryItems(items:OtherStreamItem[]):OtherStreamItem[] {
+  const seen=new Set<string>(); // A feed kept from a failed refresh is listed once, not twice.
   return items.filter(item => isDirectoryLive(item) && (item.provider==='weelo' || streamCategory(item.category,item.title)==='Motorsport'))
-    .map(item => ({...item,category:item.provider==='weelo'?item.category:streamCategory(item.category,item.title)}));
+    .map(item => ({...item,category:item.provider==='weelo'?item.category:streamCategory(item.category,item.title)}))
+    .filter(item => { if (seen.has(item.key)) return false; seen.add(item.key); return true; });
 }

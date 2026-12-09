@@ -663,6 +663,29 @@ export function parseWeeloEvents(
   return out;
 }
 
+/** RacingLap's 24/7 archive channel (racinglap.net/live/archive-247). It is a page of its own
+ *  and never a session in the API catalogue, so it is listed here. Its player is the same weellz
+ *  embed the session channels use, so it opens in the cockpit exactly like one of them. */
+export const RACINGLAP_ARCHIVE: OtherStreamItem = (() => {
+  const id = 'gebdacefgfaccdedpchdacieee';
+  const urls = buildWeeloUrls(id)!;
+  return {
+    key: `weelo:archive-247:${id}`,
+    provider: 'weelo',
+    id,
+    title: 'F1 TV Archive 24/7',
+    category: 'Motorsport',
+    subtitle: 'RacingLap · 24/7 live around the clock',
+    tag: '24/7',
+    viewers: 0,
+    alwaysLive: true,
+    status: 'live',
+    embedUrl: urls.embedUrl,
+    fallbackUrl: urls.fallbackUrl,
+    color: pickStreamColor('weelo', 'Motorsport'),
+  };
+})();
+
 /** RacingLap API: only currently live non-F1 sessions, including F1 Academy and shows. */
 export function parseRacingLapOther(payload: unknown, now = Date.now()): OtherStreamItem[] {
   const data=payload as {api?:string;version?:number;events?:unknown[]};
@@ -685,6 +708,8 @@ export function parseRacingLapOther(payload: unknown, now = Date.now()): OtherSt
       const urls=buildWeeloUrls(id);
       // Ensure the direct embed is byte-for-byte the API address, without added parameters.
       if (!urls || ch.embed!==urls.embedUrl || url.hash || url.searchParams.getAll('stream').length!==1 || [...url.searchParams.keys()].some(k=>k!=='stream')) continue;
+      // The archive channel is listed in its own right; never list it a second time as a session.
+      if (ch.embed===RACINGLAP_ARCHIVE.embedUrl) continue;
       const dedupe=`${String(e.id || '')}:${id}:${name}`;if (seen.has(dedupe)) continue;seen.add(dedupe);
       const title=e.channels.length>1?`${session} · ${name}`:session;
       const lang=typeof ch.language==='string'?ch.language.toUpperCase().slice(0,8):'';
@@ -1592,7 +1617,8 @@ export async function fetchAllOtherStreams(options: {
       throw new Error('EMB catalogue unavailable');
     })(), value => parseEmbdlolStruct(value, backend)),
     track('ppv', fetchJsonWithTimeout(PPV_STREAMS_URL, {}, 8500, fetchImpl), value => parsePpvStreams(value, backend)),
-    track('weelo', options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(), value => value),
+    // The archive channel is listed whether or not the session catalogue answers.
+    track('weelo', options.skipRacingLap ? Promise.resolve([] as OtherStreamItem[]) : fetchRacingLap(), value => [...value, RACINGLAP_ARCHIVE]),
     track('strmfree', fetchStreamfree(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => parseStreamfreeStreams(value)),
     track('timstreams', fetchJsonWithTimeout(TIMSTREAMS_EVENTS_URL, {}, 8500, fetchImpl), parseTimstreamsEvents),
     track('zlive', Promise.resolve({channels: []}), parseZliveSports),
@@ -1614,7 +1640,7 @@ export async function fetchAllOtherStreams(options: {
   const embItems = embRes.status === 'fulfilled' ? parseEmbdlolStruct(embRes.value, backend) : [];
   const ppvItems = ppvRes.status === 'fulfilled' ? parsePpvStreams(ppvRes.value, backend) : [];
   const weeloOk = weeloRes.status === 'fulfilled';
-  const weeloItems = weeloRes.status === 'fulfilled' ? weeloRes.value : [];
+  const weeloItems = [...(weeloRes.status === 'fulfilled' ? weeloRes.value : []), RACINGLAP_ARCHIVE];
 
   const streamfreeItems = streamfreeRes.status === 'fulfilled' ? parseStreamfreeStreams(streamfreeRes.value) : [];
   const timstreamsItems = timstreamsRes.status === 'fulfilled' ? parseTimstreamsEvents(timstreamsRes.value) : [];
