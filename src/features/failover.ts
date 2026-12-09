@@ -1,10 +1,13 @@
-const MAIN_HOST = 'freef1-live.vercel.app';
+/* The addresses the main site answers on. The old one now sends visitors to the new one through
+   a redirect, and stays in the list so the switch keeps working if that redirect is removed. */
+const MAIN_HOSTS = new Set(['freef1.online', 'www.freef1.online', 'freef1-live.vercel.app']);
+const MAIN_ORIGIN = 'https://freef1.online';
 const BACKUP_HOST = 'freef1-backup.vercel.app';
 const BACKUP_ORIGIN = `https://${BACKUP_HOST}`;
 
-/** Only the production main hostname redirects, and only on a fresh live snapshot. */
+/** Only the main site's own hostnames redirect, and only on a fresh live snapshot. */
 export function failoverDestination(hostname: string, active: boolean, pathname: string, search = '', hash = ''): string | null {
-  if (hostname.toLowerCase() !== MAIN_HOST || !active) return null;
+  if (!MAIN_HOSTS.has(hostname.toLowerCase()) || !active) return null;
   const query = new URLSearchParams(search);
   query.set('__ff_handoff', '1');
   return `${BACKUP_ORIGIN}${pathname.startsWith('/') ? pathname : '/'}?${query.toString()}${hash}`;
@@ -40,7 +43,7 @@ function renderBackupGate(status: boolean | null): void {
   }
   stage.innerHTML = status === null
     ? `<div class="outage-card"><h1 class="outage-title" id="backupOfflineTitle">Checking site status…</h1><p class="outage-copy">Connecting to Race Control.</p></div>`
-    : `<div class="outage-card"><div class="outage-pill"><span class="outage-dot" aria-hidden="true"></span><span>Backup site · Standby</span></div><h1 class="outage-title" id="backupOfflineTitle">Backup site offline</h1><p class="outage-lead">The main site appears to be online.</p><p class="outage-copy">This backup site is available when Race Control activates it.</p><div class="outage-actions"><a class="outage-btn outage-btn-primary" href="https://freef1-live.vercel.app/">Go to main site</a><a class="outage-btn" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer">Discord</a></div></div>`;
+    : `<div class="outage-card"><div class="outage-pill"><span class="outage-dot" aria-hidden="true"></span><span>Backup site · Standby</span></div><h1 class="outage-title" id="backupOfflineTitle">Backup site offline</h1><p class="outage-lead">The main site appears to be online.</p><p class="outage-copy">This backup site is available when Race Control activates it.</p><div class="outage-actions"><a class="outage-btn outage-btn-primary" href="${MAIN_ORIGIN}/">Go to main site</a><a class="outage-btn" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer">Discord</a></div></div>`;
 }
 
 export function initializeBackupGate(): void {

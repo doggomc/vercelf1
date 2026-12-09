@@ -3,11 +3,13 @@ import { applyFailover, failoverDestination, initializeBackupGate } from '../src
 import { parseSiteConfig } from '../src/types/site-config';
 describe('manual failover', () => {
   it('redirects only the main production site when enabled, preserving the route', () => {
+    expect(failoverDestination('freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
+    expect(failoverDestination('www.freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
     expect(failoverDestination('freef1-live.vercel.app', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
-    expect(failoverDestination('freef1-live.vercel.app', false, '/')).toBeNull();
+    expect(failoverDestination('freef1.online', false, '/')).toBeNull();
     expect(failoverDestination('freef1-backup.vercel.app', true, '/')).toBeNull();
     expect(failoverDestination('example.com', true, '/')).toBeNull();
-    expect(failoverDestination('freef1-live.vercel.app', true, '//evil.example')).toBe('https://freef1-backup.vercel.app//evil.example?__ff_handoff=1');
+    expect(failoverDestination('freef1.online', true, '//evil.example')).toBe('https://freef1-backup.vercel.app//evil.example?__ff_handoff=1');
   });
   it('shows the standby message on backup and removes it when activated', () => {
     let stage: any = null;
@@ -24,6 +26,7 @@ describe('manual failover', () => {
     expect(stage.innerHTML).toContain('Backup site offline');
     expect(stage.innerHTML).toContain('The main site appears to be online.');
     expect(stage.innerHTML).toContain('Go to main site');
+    expect(stage.innerHTML).toContain('href="https://freef1.online/"');
     expect(stage.innerHTML).toContain('Discord');
     applyFailover(true);
     expect(stage).toBeNull();

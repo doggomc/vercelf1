@@ -205,7 +205,7 @@ const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 
 /* The origin the profiles are written with: the same rule scripts/driver-pages.ts follows. */
 const SITE_ORIGIN = (
   process.env.SITE_URL
-  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://freef1-live.vercel.app')
+  || 'https://freef1.online'
 ).replace(/\/+$/, '');
 /* Driver profiles are real pages under dist/drivers/<slug>/. The build knows the
    grid from benchmarks/driver-grid.json, so every one of them must exist, carry
