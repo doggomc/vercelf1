@@ -30,6 +30,8 @@ export function groupWeekends(events: Event[]): Weekend[] {
   // not a round of the calendar — a test, a series that races elsewhere — follows.
   return [...groups.values()].sort((a,b) => b.season-a.season || Number(onCalendar(b))-Number(onCalendar(a)) || b.round-a.round);
 }
+/** The race of a weekend: the Grand Prix itself, or one of a double header's. A show around it is not. */
+export const isRaceSession = (key: string) => /(^|-)race(-\d+)?$/.test(key) && key !== 'pre-race';
 export function safeSource(url: string): string | null {
   try {
     const u = new URL(url);

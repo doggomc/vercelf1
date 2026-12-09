@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import archive from '../src/data/replays-browser.json';
-import { groupWeekends, safeSource, replayHref, fullRacesEvents, mergeRacingLap, parseRacingLapReplays, fetchWeekends, onCalendar, type Event, type RacingLapItem, type Series } from '../src/lib/replays-feed';
+import { groupWeekends, safeSource, replayHref, fullRacesEvents, mergeRacingLap, parseRacingLapReplays, fetchWeekends, onCalendar, isRaceSession, type Event, type RacingLapItem, type Series } from '../src/lib/replays-feed';
 import { REPLAY_ROUNDS } from '../src/data/replay-rounds';
 const rl = (over: Partial<RacingLapItem>): RacingLapItem => ({series:'f1', season:2026, round:19, key:'race', name:'Race', id:'abc', date:'', sources:[], ...over});
 const feed = {label:'Weellz · F1 TV',url:'https://weellz.live/replay?id=TG5Ocb9P9Ge-f1tv'};
@@ -10,6 +10,10 @@ const post = (over: Partial<{slug:string; series:Series; season:number; sessionK
 const f1Event = (events: Event[], season: number, round: number) => events.find(e => e.series === 'f1' && e.season === season && e.round === round)!;
 describe('replays feed', () => {
   it('groups series by race weekend and orders newest first', () => { const w=groupWeekends([event('f2'),event('f1',14),event('f1')]); expect(w.map(x=>x.round)).toEqual([14,13]);expect(w[1].events).toHaveLength(2); });
+  it('counts the race of a weekend, and nothing around it', () => {
+    expect(['race', 'race-1', 'race-2', 'moto2-race', 'moto3-race'].every(isRaceSession)).toBe(true);
+    expect(['sprint', 'sprint-qualifying', 'feature', 'qualifying', 'fp1', 'pre-race', 'pre-race-show', 'post-race-show', 'grand-prix-sunday'].some(isRaceSession)).toBe(false);
+  });
   it('only accepts approved replay embeds', () => { expect(safeSource('https://weellz.live/replay?id=abc')).toBeTruthy(); expect(safeSource('https://weellz.live.evil.test/replay?id=abc')).toBeNull();expect(safeSource('javascript:alert(1)')).toBeNull(); });
   it('converts FullRaces Mexico into a single race with both OK.ru broadcasts', () => {
     const items = [{slug:'race-f1-2026-mexico-city-grand-prix',series:'f1' as Series,season:2026,session:'Race',sessionKey:'race',event:'Mexico City Grand Prix',date:'2026-11-01',players:[{provider:'F1TV 1080p',url:'https://ok.ru/videoembed/16714114796204'},{provider:'SkySports',url:'https://ok.ru/videoembed/16723911707308?nochat=1&autoplay=1'}]}];

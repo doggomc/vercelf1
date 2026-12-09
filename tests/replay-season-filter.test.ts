@@ -7,7 +7,11 @@ describe('replay archive defaults', () => {
     const script = readFileSync(new URL('../src/pages/replays.ts', import.meta.url), 'utf8');
     expect(page).toContain('for="seasonFilter"');
     expect(page).toContain('id="seasonFilter"');
-    expect(script).toContain("filter = next[0]?.[0] || 'f1'");
+    // A season opens on a series that has a race in it, F1 while it has one.
+    expect(script).toContain("filter = next.find(([key]) => racing.has(key))?.[0] || next[0]?.[0] || 'f1'");
+    // A season is listed only while it has a race to watch.
+    expect(script).toContain('const listed=weekends.filter(w=>hasRace(w))');
+    expect(script).toContain('isRaceSession(s.key)')
     expect(script).toContain("query.get('series')!");
     expect(script).toContain('? requestedSeason : SCHEDULE_SEASON');
     // Every season the archive holds can be asked for, and nothing older.

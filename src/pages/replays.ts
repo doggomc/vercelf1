@@ -2,7 +2,7 @@ import { initShell } from '../ui/shell';
 import '../viewer-counter';
 // The calendar the site shows already ships with this page; the config chunk does not.
 import { SCHEDULE_SEASON } from '../data/schedule';
-import { CALENDAR_SERIES, fetchWeekends, flagFor, onCalendar, replayHref, SERIES_ORDER, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
+import { CALENDAR_SERIES, fetchWeekends, flagFor, isRaceSession, onCalendar, replayHref, SERIES_ORDER, seriesNames, weekendTitle, type Weekend, type Event, type Session, type Series } from '../lib/replays-feed';
 import { artFor } from '../lib/replay-art';
 import { enhanceSelect } from '../ui/select';
 initShell();
@@ -69,11 +69,14 @@ function selectFilter(next: string, focus = false) {
     requestAnimationFrame(() => grid.classList.remove('is-switching'));
   }, 120);
 }
-/* Tabs for the series that have replays in the season shown; F1 stays the default. */
+/* Tabs for the series that have replays in the season shown; F1 stays the default. A season whose
+   series has no race opens on the first one that has one. */
+const hasRace = (w: Weekend, series?: string) => w.events.some(e => (!series || e.series === series) && e.sessions.some(s => isRaceSession(s.key)));
 function setTypes() {
   const present = new Set(weekends.filter(w => w.season === season).flatMap(w => w.events.map(e => e.series)));
   const next = SERIES_ORDER.filter(s => present.has(s)).map(s => [s, seriesNames[s]] as [string,string]);
-  if (!next.some(([key]) => key === filter)) filter = next[0]?.[0] || 'f1';
+  const racing = new Set<string>(weekends.filter(w => w.season === season && hasRace(w)).flatMap(w => w.events.filter(e => e.sessions.some(s => isRaceSession(s.key))).map(e => e.series)));
+  if (!next.some(([key]) => key === filter) || !racing.has(filter)) filter = next.find(([key]) => racing.has(key))?.[0] || next[0]?.[0] || 'f1';
   if (next.map(([key]) => key).join() !== types.map(([key]) => key).join()) { types = next.length ? next : [['f1','F1']]; drawFilters(); }
 }
 function drawFilters() {
@@ -138,7 +141,8 @@ function drawFeatured() {
   const hero=link(e,s,'rp-feature',''); const copy=node('div','rp-feature-copy');copy.append(node('span','rp-feature-label','●  JUST ADDED'),node('h2','',weekendTitle(w)),node('p','',`${seriesNames[e.series]} · ${s.name} · ${w.season}`),node('span','rp-watch','Watch replay  ↗'));hero.append(copy);
   const art=artFor(w); if(art){hero.append(artImage(art, true));}featured.append(hero);
 }
-async function load(){refresh.disabled=true;refresh.classList.add('is-spinning');try{weekends=await fetchWeekends();loadFailed=false;const seasons=[...new Set(weekends.map(w=>w.season))].sort((a,b)=>b-a);if(!seasons.includes(season)) season=seasons[0];seasonFilter.replaceChildren(...seasons.map(y=>{const option=document.createElement('option');option.value=String(y);option.textContent=String(y);option.selected=y===season;return option;}));const count=weekends.reduce((n,w)=>n+w.events.reduce((a,e)=>a+e.sessions.length,0),0);summary.textContent=`${weekends.length} weekends · ${count} replays`;setTypes();drawFeatured();draw();const hash=location.hash;if (/^#round-\d{4}-\d+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'});}catch{loadFailed=true;weekends=[];setTypes();featured.replaceChildren();summary.textContent='Unable to load replays';grid.replaceChildren();empty.hidden=false;empty.querySelector('h2')!.textContent='Replays unavailable';empty.querySelector('p')!.textContent='Please check your connection and try refreshing.';}finally{refresh.disabled=false;refresh.classList.remove('is-spinning');}}
+async function load(){refresh.disabled=true;refresh.classList.add('is-spinning');try{weekends=await fetchWeekends();loadFailed=false;/* A season is listed only while it has a race to watch. */
+const listed=weekends.filter(w=>hasRace(w));const seasons=[...new Set(listed.map(w=>w.season))].sort((a,b)=>b-a);if(!seasons.includes(season)) season=seasons[0];seasonFilter.replaceChildren(...seasons.map(y=>{const option=document.createElement('option');option.value=String(y);option.textContent=String(y);option.selected=y===season;return option;}));const count=listed.reduce((n,w)=>n+w.events.reduce((a,e)=>a+e.sessions.length,0),0);summary.textContent=`${listed.length} weekends · ${count} replays`;setTypes();drawFeatured();draw();const hash=location.hash;if (/^#round-\d{4}-\d+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'});}catch{loadFailed=true;weekends=[];setTypes();featured.replaceChildren();summary.textContent='Unable to load replays';grid.replaceChildren();empty.hidden=false;empty.querySelector('h2')!.textContent='Replays unavailable';empty.querySelector('p')!.textContent='Please check your connection and try refreshing.';}finally{refresh.disabled=false;refresh.classList.remove('is-spinning');}}
 seasonFilter.addEventListener('change',()=>{season=Number(seasonFilter.value);setTypes();drawFeatured();draw();});
 refresh.addEventListener('click',load);window.addEventListener('resize',glide);drawFilters();load();
 // Check for newly published sessions while the replay directory stays open.
