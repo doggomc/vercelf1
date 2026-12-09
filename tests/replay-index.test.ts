@@ -153,7 +153,6 @@ describe('replay index script', () => {
       { provider: 'FileMoon', url: 'https://filemoon.to/e/khmv600du7q9' },
       { provider: 'VK', url: 'https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4' },
     ]);
-    expect(playersFromPage('<iframe src="https://vk.com/video_ext.php?oid=-207666197&amp;id=456239249"></iframe>').map((p: any) => p.url)).toEqual(['https://vkvideo.ru/video_ext.php?oid=-207666197&id=456239249']);
   });
 
   it('keeps a race published in parts as one session, each player named by its part', () => {

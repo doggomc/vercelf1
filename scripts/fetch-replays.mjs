@@ -404,8 +404,6 @@ const partOf = (text) => /^(?:part|pt)\s*(\d{1,2})$/i.exec(String(text || '').tr
    when the page's caption names no broadcaster. */
 const FILEMOON_HOSTS = new Set(['filemoon.to', 'filemoon.sx', 'bysesukior.com', 'bysesayeveum.com']);
 const VK_HOSTS = new Set(['vkvideo.ru', 'vk.com']);
-/* vk.com serves the old embed page, which no longer plays; the same video plays from vkvideo.ru. */
-const VK_EMBED_HOST = 'vkvideo.ru';
 const VK_PARAMS = new Set(['oid', 'id', 'hash', 'hd']);
 export function embedFromUrl(parsed) {
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.hash) return null;
@@ -425,7 +423,7 @@ export function embedFromUrl(parsed) {
     if (!/^-?\d{1,20}$/.test(oid) || !/^\d{1,20}$/.test(id)) return null;
     if (hash && !/^[a-f0-9]{8,40}$/i.test(hash)) return null;
     if (hd && !/^\d{1,2}$/.test(hd)) return null;
-    const clean = new URL(`https://${VK_EMBED_HOST}/video_ext.php`);
+    const clean = new URL(`https://${host}/video_ext.php`);
     clean.searchParams.set('oid', oid);
     clean.searchParams.set('id', id);
     if (hash) clean.searchParams.set('hash', hash);
