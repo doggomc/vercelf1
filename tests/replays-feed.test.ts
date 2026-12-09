@@ -11,6 +11,19 @@ const f1Event = (events: Event[], season: number, round: number) => events.find(
 describe('replays feed', () => {
   it('groups series by race weekend and orders newest first', () => { const w=groupWeekends([event('f2'),event('f1',14),event('f1')]); expect(w.map(x=>x.round)).toEqual([14,13]);expect(w[1].events).toHaveLength(2); });
   it('only accepts approved replay embeds', () => { expect(safeSource('https://weellz.live/replay?id=abc')).toBeTruthy(); expect(safeSource('https://weellz.live.evil.test/replay?id=abc')).toBeNull();expect(safeSource('javascript:alert(1)')).toBeNull(); });
+  it('accepts FileMoon and VK Video embeds and nothing that only looks like them', () => {
+    expect(safeSource('https://filemoon.to/e/a52nl25lsekv/Formula1.2025.Race.mkv')).toBe('https://filemoon.to/e/a52nl25lsekv');
+    expect(safeSource('https://filemoon.sx/e/ug23ugy6jgfp')).toBe('https://filemoon.sx/e/ug23ugy6jgfp');
+    expect(safeSource('https://filemoon.to.evil.test/e/a52nl25lsekv')).toBeNull();
+    expect(safeSource('http://filemoon.to/e/a52nl25lsekv')).toBeNull();
+    expect(safeSource('https://filemoon.to/e/A52NL25LSEKV')).toBeNull();
+    expect(safeSource('https://luluvdoo.com/e/j683glj2xd2k')).toBeNull();
+    expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4')).toBe('https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4');
+    expect(safeSource('https://vk.com/video_ext.php?oid=-207666197&id=456239249')).toBe('https://vk.com/video_ext.php?oid=-207666197&id=456239249');
+    expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-1&id=2&hash=zz')).toBeNull();
+    expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-1&id=2&autoplay=1')).toBeNull();
+    expect(safeSource('https://vkvideo.ru.evil.test/video_ext.php?oid=-1&id=2')).toBeNull();
+  });
   it('converts FullRaces Mexico into a single race with both OK.ru broadcasts', () => {
     const items = [{slug:'race-f1-2026-mexico-city-grand-prix',series:'f1' as Series,season:2026,session:'Race',sessionKey:'race',event:'Mexico City Grand Prix',date:'2026-11-01',players:[{provider:'F1TV 1080p',url:'https://ok.ru/videoembed/16714114796204'},{provider:'SkySports',url:'https://ok.ru/videoembed/16723911707308?nochat=1&autoplay=1'}]}];
     const [e] = fullRacesEvents(items);
@@ -62,7 +75,7 @@ describe('replays feed', () => {
     // Practice is recognised whatever the page called it.
     expect(f1Event(events, 2026, 2).sessions.map(s => s.key)).toEqual(expect.arrayContaining(['fp1', 'sprint-qualifying']));
     // Every session the archive lists has a player the cockpit can embed.
-    expect(events.every(e => e.sessions.every(s => s.replay.sources.some(p => safeSource(p.url) && new URL(p.url).hostname === 'ok.ru')))).toBe(true);
+    expect(events.every(e => e.sessions.every(s => s.replay.sources.some(p => safeSource(p.url))))).toBe(true);
   });
   it('lists more than Formula 1: every other series is there, on weekends of its own', () => {
     const events = fullRacesEvents(archive.items);

@@ -137,6 +137,24 @@ describe('replay index script', () => {
     expect(items.every((item: any) => item.series === 'f2' && item.season === 2026 && item.event === 'Abu Dhabi Grand Prix')).toBe(true);
   });
 
+  it('keeps FileMoon and VK Video players, names them by host, and leaves the Dood clones out', () => {
+    const page = `
+<div class="fullstory block_elem">
+  <p><strong>Server #1</strong></p><iframe src="https://filemoon.to/e/khmv600du7q9/09.F1.2024.R24.Abu.Dhabi.Grand.Prix.Race.SkyF1HD.1080P.mkv"></iframe>
+  <p><strong>Server #2</strong></p><iframe src="https://vkvideo.ru/video_ext.php?oid=-197659490&amp;id=456242050&amp;hash=33b53d4514244cf6&amp;hd=4"></iframe>
+  <p><strong>Server #3</strong></p><iframe src="https://luluvdoo.com/e/n6329wqobvrs"></iframe>
+  <p><strong>Server #4</strong></p><iframe src="https://filemoon.to.evil.test/e/khmv600du7q9"></iframe>
+</div>`;
+    const base = metaFromSlug('race-abu-dhabi-grand-prix-formula-1-full-race-replay-december-8-2024-f1');
+    const items = itemsFromPlayers(base, playersFromPage(page), '2026-12-09T00:00:00Z', pageDate(page));
+    expect(items).toHaveLength(1);
+    expect(items[0].sessionKey).toBe('race');
+    expect(items[0].players).toEqual([
+      { provider: 'FileMoon', url: 'https://filemoon.to/e/khmv600du7q9' },
+      { provider: 'VK', url: 'https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4' },
+    ]);
+  });
+
   it('keeps a race published in parts as one session, each player named by its part', () => {
     const page = `<div class="fullstory block_elem">
   <p><strong>Race</strong><br /><a href="//ok.ru/videoembed/1?autoplay=1">Link</a></p>
