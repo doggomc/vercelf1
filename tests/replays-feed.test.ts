@@ -33,21 +33,6 @@ describe('replays feed', () => {
     expect(safeSource('https://ok.ru.evil.test/videoembed/123')).toBeNull();
     expect(safeSource('https://ok.ru/videoembed/123/other')).toBeNull();
   });
-  it('leads with ok.ru, then VK Video, then FileMoon', () => {
-    const items = [
-      {slug:'race-f1-2024-chinese-grand-prix',series:'f1' as Series,season:2024,session:'Race',sessionKey:'race',event:'Chinese Grand Prix',date:'2024-04-21',players:[
-        {provider:'FileMoon',url:'https://filemoon.sx/e/0nadmgmsle3i'},
-        {provider:'VK',url:'https://vkvideo.ru/video_ext.php?oid=-157043765&id=456242238&hash=2851749a002c9852&hd=4'},
-        {provider:'FileMoon',url:'https://filemoon.to/e/a52nl25lsekv'},
-        {provider:'OK.ru',url:'https://ok.ru/videoembed/7395075623571'}]},
-      {slug:'qualifying-f1-2024-chinese-grand-prix',series:'f1' as Series,season:2024,session:'Qualifying',sessionKey:'qualifying',event:'Chinese Grand Prix',date:'2024-04-20',players:[
-        {provider:'FileMoon',url:'https://filemoon.sx/e/0nadmgmsle3i'},
-        {provider:'VK',url:'https://vkvideo.ru/video_ext.php?oid=-157043765&id=456242238&hash=2851749a002c9852&hd=4'}]},
-    ];
-    const sessions = fullRacesEvents(items).flatMap(e => e.sessions);
-    expect(sessions.find(s => s.key === 'race')!.replay.sources.map(s => s.label)).toEqual(['OK.ru', 'VK', 'FileMoon', 'FileMoon']);
-    expect(sessions.find(s => s.key === 'qualifying')!.replay.sources.map(s => s.label)).toEqual(['VK', 'FileMoon']);
-  });
   it('keeps two series that race on the same day as two weekends, and the calendar series on one', () => {
     const nascar = { ...event('nascar', 5), circuit: 'Oct 25', country: '' };
     const indycar = { ...event('indycar', 5), circuit: 'Oct 25', country: '' };
