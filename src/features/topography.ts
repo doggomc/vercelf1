@@ -1,10 +1,17 @@
-/* Topography background: anti-aliased contour lines of a drifting noise field, drawn with
-   WebGL, or with marching squares on a 2D canvas when the shader path is unavailable.
-   The pointer raises a spring-driven hill and a press sends out a ripple.
+/* Topography background: anti-aliased contour lines of a drifting noise field.
 
    Ported to plain TypeScript from the React `TopographyBackground` component (motion/react,
    @animate-ui/react): the site ships no framework, so the spring is integrated here and the
-   canvas is driven by requestAnimationFrame. */
+   canvas is driven by requestAnimationFrame.
+
+   The terrain is drawn by a WebGL mesh whose vertices evaluate the field, so the fragment
+   shader only turns an interpolated level into a line: a few operations per pixel instead
+   of two octaves of noise. When WebGL is missing, is refused as a software renderer, or
+   rejects the shader, marching squares on a 2D canvas draws the same field instead; that
+   module is loaded on demand, so a visitor with WebGL never downloads it.
+
+   A governor paces the frames and lowers the resolution when a device cannot keep up; the
+   last resort is a single still frame. */
 
 import {
   FEATURE,
@@ -30,41 +37,38 @@ export type TopographyOptions = {
   interactive?: boolean;
 };
 
-const MIN_FRAME = 10;
+const MAX_DPR = 2;
 const RISE_MS = 1800;
 const RIPPLE_MS = 2600;
 const MAX_RIPPLES = 4;
 const STIFFNESS = 120;
 const DAMPING = 20;
-const MAX_DPR = 2;
+const MAX_GRID_VERTICES = 160000;
+const WINDOW_FRAMES = 10;
+const WINDOW_MS = 600;
 
-const vertex = `
-attribute vec2 position;
-void main() { gl_Position = vec4(position, 0.0, 1.0); }
-`;
+/* Per tier, best first: the buffer's resolution scale, the frame interval and the mesh
+   spacing in CSS pixels. The terrain drifts a few pixels a second, so 30 frames a second is
+   indistinguishable from the display rate and costs half as much. A device that cannot hold
+   a tier drops to the next one, and a device that cannot hold the last tier gets a still
+   frame instead of a stuttering one. A coarser mesh on the lower tiers halves and then
+   quarters the vertex work for a device that is bound by triangles rather than pixels. */
+export const TIERS = [
+  { scale: 1, frame: 33, cell: 4 },
+  { scale: 0.75, frame: 33, cell: 6 },
+  { scale: 0.5, frame: 33, cell: 8 },
+  { scale: 0.5, frame: 50, cell: 8 },
+] as const;
 
-const fragment = `
-#extension GL_OES_standard_derivatives : enable
-precision highp float;
-uniform highp sampler2D u_perm;
-uniform vec2 u_size;
-uniform float u_dpr;
-uniform float u_feature;
-uniform float u_z;
-uniform float u_levels;
-uniform float u_amount;
-uniform float u_lift;
-uniform vec2 u_hill;
-uniform vec4 u_ripple[${MAX_RIPPLES}];
-uniform float u_reach;
-uniform vec3 u_color;
-uniform float u_opacity;
+const constants = `
 const float RANGE = ${RANGE.toFixed(4)};
 const float HILL_RADIUS = ${HILL_RADIUS.toFixed(1)};
 const float RIPPLE_WIDTH = ${RIPPLE_WIDTH.toFixed(1)};
+`;
 
-/* The permutation table lives in a 256x1 texture: every GPU can index that, while
-   indexing a uniform array with a computed index is optional in WebGL 1. */
+/* The permutation table lives in a 256x1 texture: every GPU can index that, while indexing
+   a uniform array with a computed index is optional in WebGL 1. */
+const noiseGlsl = `
 float perm(float i) {
   return floor(texture2D(u_perm, vec2((mod(i, 256.0) + 0.5) / 256.0, 0.5)).r * 255.0 + 0.5);
 }
@@ -95,10 +99,17 @@ float pnoise(vec3 p) {
         mix(grad(perm(AB + 1.0), f.x, f.y - 1.0, f.z - 1.0), grad(perm(BB + 1.0), f.x - 1.0, f.y - 1.0, f.z - 1.0), u), v),
     w);
 }
+`;
+
+/* The pointer's hill and ripples only exist in the interactive variant: a background that
+   ignores the pointer must not pay for them per vertex or per pixel. */
+const fieldGlsl = (interactive: boolean) => `
 float field(vec2 p) {
   vec2 n = p / u_feature;
   float v = pnoise(vec3(n, u_z)) * 1.1 + pnoise(vec3(n * 2.1, u_z * 1.7)) * 0.45;
-  vec2 h = p - u_hill;
+${
+  interactive
+    ? `  vec2 h = p - u_hill;
   v += u_lift * exp(-dot(h, h) / (2.0 * HILL_RADIUS * HILL_RADIUS));
   for (int i = 0; i < ${MAX_RIPPLES}; i++) {
     vec4 r = u_ripple[i];
@@ -108,27 +119,90 @@ float field(vec2 p) {
         * exp(-(d * d) / (2.0 * RIPPLE_WIDTH * RIPPLE_WIDTH));
     }
   }
-  return v * u_amount;
+`
+    : ''
+}  return v * u_amount;
 }
-void main() {
-  /* CSS pixels, origin top-left, so the hill and the ripples line up with the pointer. */
-  vec2 p = vec2(gl_FragCoord.x, u_size.y * u_dpr - gl_FragCoord.y) / u_dpr;
-  float level = (field(p) + RANGE) / (2.0 * RANGE / u_levels);
+`;
+
+const pointerUniforms = `
+uniform float u_lift;
+uniform vec2 u_hill;
+uniform vec4 u_ripple[${MAX_RIPPLES}];
+uniform float u_reach;
+`;
+
+const contourGlsl = `
+float lineAlpha(float level) {
   /* Distance in pixels to the nearest contour, from the field's screen-space slope. */
   float d = abs(fract(level - 0.5) - 0.5) / max(fwidth(level), 1e-5);
   float major = 1.0 - step(0.5, mod(floor(level + 0.5), 5.0));
   float width = mix(1.0, 1.5, major);
-  float a = clamp(width * 0.5 + 0.5 - d, 0.0, 1.0) * mix(0.4, 0.85, major) * u_opacity;
+  return clamp(width * 0.5 + 0.5 - d, 0.0, 1.0) * mix(0.4, 0.85, major);
+}
+`;
+
+const meshVertex = (interactive: boolean) => `
+attribute vec2 position;
+uniform highp sampler2D u_perm;
+uniform vec2 u_size;
+uniform float u_feature;
+uniform float u_z;
+uniform float u_step;
+uniform float u_amount;
+${interactive ? pointerUniforms : ''}varying float v_level;
+${constants}${noiseGlsl}${fieldGlsl(interactive)}
+void main() {
+  /* CSS pixels with the origin at the top-left, so the mesh and the pointer agree. */
+  vec2 clip = position / u_size * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  v_level = (field(position) + RANGE) / u_step;
+}
+`;
+
+const meshFragment = `
+#extension GL_OES_standard_derivatives : enable
+precision highp float;
+uniform vec3 u_color;
+uniform float u_opacity;
+varying float v_level;
+${contourGlsl}
+void main() {
+  float a = lineAlpha(v_level) * u_opacity;
   gl_FragColor = vec4(u_color * a, a);
 }
 `;
 
+const MESH_UNIFORMS = [
+  'u_perm',
+  'u_size',
+  'u_feature',
+  'u_z',
+  'u_step',
+  'u_amount',
+  'u_color',
+  'u_opacity',
+];
+const POINTER_UNIFORMS = ['u_lift', 'u_hill', 'u_ripple', 'u_reach'];
+
+type Grid = {
+  key: string;
+  position: WebGLBuffer;
+  index: WebGLBuffer;
+  count: number;
+  type: number;
+};
+
 type Gpu = {
   gl: WebGLRenderingContext;
   program: WebGLProgram;
-  buffer: WebGLBuffer;
   texture: WebGLTexture;
   uniforms: Record<string, WebGLUniformLocation | null>;
+  /** Index of the `position` attribute. */
+  attribute: number;
+  /** True when 32-bit indices are available, which lifts the 65,536-vertex limit. */
+  wide: boolean;
+  grid: Grid | null;
 };
 
 type Spring = { value: number; velocity: number };
@@ -144,7 +218,112 @@ function advance(spring: Spring, target: number, seconds: number) {
   }
 }
 
-function createGpu(canvas: HTMLCanvasElement): Gpu | null {
+/**
+ * The mesh covering a `width` x `height` canvas: a grid no finer than `minCell` CSS pixels
+ * (at 8 px the interpolated field is still within 0.15 px of the exact one) and no larger
+ * than `maxVertices` points.
+ */
+export function planGrid(
+  width: number,
+  height: number,
+  maxVertices: number,
+  minCell = 4,
+) {
+  let cell = Math.max(minCell, Math.ceil(Math.sqrt((width * height) / maxVertices)));
+  let cols = Math.ceil(width / cell) + 1;
+  let rows = Math.ceil(height / cell) + 1;
+  while (cols * rows > maxVertices) {
+    cell++;
+    cols = Math.ceil(width / cell) + 1;
+    rows = Math.ceil(height / cell) + 1;
+  }
+  return { cell, cols, rows };
+}
+
+export type Governor = {
+  readonly tier: number;
+  readonly still: boolean;
+  /** Forgets the current measurement window, e.g. after the canvas was paused. */
+  reset(): void;
+  /**
+   * Feeds one rendered frame: its interval in milliseconds and how many animation frames
+   * were passed over to hold the tier's pace. Returns true when the tier dropped.
+   */
+  sample(interval: number, passed: number): boolean;
+};
+
+/**
+ * Watches the frame intervals and steps down the tiers when a device cannot keep up. A
+ * window fails when half of its frames arrived late, or when nearly every animation frame
+ * had to be drawn — the latter means the browser is delivering frames at about the pace
+ * already, so the GPU has no room left. A window is ten frames, or 600 ms once four frames
+ * have arrived, so a device that is far behind is not kept waiting for ten of them.
+ */
+export function createGovernor(startTier: number): Governor {
+  let tier = Math.min(Math.max(0, startTier), TIERS.length - 1);
+  let still = false;
+  let clock = 0;
+  let warm = 0;
+  let counted = 0;
+  let late = 0;
+  let passed = 0;
+  let span = 0;
+  let bad = 0;
+  return {
+    get tier() {
+      return tier;
+    },
+    get still() {
+      return still;
+    },
+    reset() {
+      warm = 0;
+      counted = 0;
+      late = 0;
+      passed = 0;
+      span = 0;
+      bad = 0;
+    },
+    sample(interval, skipped) {
+      /* An interval of a second or more is a pause (a hidden tab, a stalled page), not a
+         slow frame. */
+      if (still || interval <= 0 || interval > 1000) return false;
+      clock += interval;
+      warm++;
+      /* Shader warm-up and the page's own first second say nothing about the device. */
+      if (warm <= 6 || clock < 1200) return false;
+      const frame = TIERS[tier]!.frame;
+      counted++;
+      span += interval;
+      if (interval > frame * 1.35) late++;
+      passed += skipped;
+      if (counted < WINDOW_FRAMES && (counted < 4 || span < WINDOW_MS)) return false;
+      const failing = late * 2 >= counted || passed < counted * 0.25;
+      const average = span / counted;
+      counted = 0;
+      late = 0;
+      passed = 0;
+      span = 0;
+      bad = failing ? bad + 1 : 0;
+      /* The first drop needs two bad windows in a row; a device that fails lower down is
+         already known to be struggling. */
+      if (bad < (tier === 0 ? 2 : 1)) return false;
+      bad = 0;
+      warm = 0;
+      tier += average > frame * 2 ? 2 : 1;
+      if (tier >= TIERS.length) {
+        tier = TIERS.length - 1;
+        still = true;
+      }
+      return true;
+    },
+  };
+}
+
+function createGpu(
+  canvas: HTMLCanvasElement,
+  interactive: boolean,
+): { gpu: Gpu | null; taken: boolean } {
   const gl = canvas.getContext('webgl', {
     antialias: false,
     alpha: true,
@@ -152,55 +331,21 @@ function createGpu(canvas: HTMLCanvasElement): Gpu | null {
     depth: false,
     stencil: false,
     powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: true,
   });
-  if (!gl || !gl.getExtension('OES_standard_derivatives')) return null;
-  const shader = (kind: number, source: string) => {
-    const value = gl.createShader(kind);
-    if (!value) return null;
-    gl.shaderSource(value, source);
-    gl.compileShader(value);
-    if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) {
-      gl.deleteShader(value);
-      return null;
-    }
-    return value;
-  };
-  const vs = shader(gl.VERTEX_SHADER, vertex);
-  const fs = shader(gl.FRAGMENT_SHADER, fragment);
-  const program = gl.createProgram();
-  if (!vs || !fs || !program) {
-    if (vs) gl.deleteShader(vs);
-    if (fs) gl.deleteShader(fs);
-    if (program) gl.deleteProgram(program);
-    return null;
-  }
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  const buffer = gl.createBuffer();
-  const texture = gl.createTexture();
-  if (!buffer || !texture) {
-    gl.deleteProgram(program);
-    if (buffer) gl.deleteBuffer(buffer);
-    if (texture) gl.deleteTexture(texture);
-    return null;
-  }
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-    gl.STATIC_DRAW,
+  if (!gl) return { gpu: null, taken: false };
+  if (!gl.getExtension('OES_standard_derivatives')) return { gpu: null, taken: true };
+  /* A software renderer shades this on the CPU at a few frames a second — a few hundred
+     milliseconds a frame here — while the 2D canvas draws the same lines in a few
+     milliseconds, so it takes over. */
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(
+    gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '',
   );
-  const position = gl.getAttribLocation(program, 'position');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name))
+    return { gpu: null, taken: true };
+  const texture = gl.createTexture();
+  if (!texture) return { gpu: null, taken: true };
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -219,27 +364,112 @@ function createGpu(canvas: HTMLCanvasElement): Gpu | null {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const shader = (kind: number, source: string) => {
+    const value = gl.createShader(kind);
+    if (!value) return null;
+    gl.shaderSource(value, source);
+    gl.compileShader(value);
+    if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) {
+      gl.deleteShader(value);
+      return null;
+    }
+    return value;
+  };
+  const vs = shader(gl.VERTEX_SHADER, meshVertex(interactive));
+  const fs = shader(gl.FRAGMENT_SHADER, meshFragment);
+  const program = gl.createProgram();
+  if (!vs || !fs || !program) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    if (program) gl.deleteProgram(program);
+    gl.deleteTexture(texture);
+    return { gpu: null, taken: true };
+  }
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    gl.deleteTexture(texture);
+    return { gpu: null, taken: true };
+  }
+
   const uniforms: Gpu['uniforms'] = {};
-  for (const name of [
-    'u_perm',
-    'u_size',
-    'u_dpr',
-    'u_feature',
-    'u_z',
-    'u_levels',
-    'u_amount',
-    'u_lift',
-    'u_hill',
-    'u_ripple',
-    'u_reach',
-    'u_color',
-    'u_opacity',
-  ])
+  for (const name of interactive ? [...MESH_UNIFORMS, ...POINTER_UNIFORMS] : MESH_UNIFORMS)
     uniforms[name] = gl.getUniformLocation(program, name);
+  gl.useProgram(program);
   gl.uniform1i(uniforms.u_perm!, 0);
+  const attribute = gl.getAttribLocation(program, 'position');
+  gl.enableVertexAttribArray(attribute);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
-  return { gl, program, buffer, texture, uniforms };
+  return {
+    gpu: {
+      gl,
+      program,
+      texture,
+      uniforms,
+      attribute,
+      wide: !!gl.getExtension('OES_element_index_uint'),
+      grid: null,
+    },
+    taken: true,
+  };
+}
+
+/** Builds the vertex and index buffers for the canvas size and mesh spacing. */
+function setGrid(gpu: Gpu, width: number, height: number, minCell: number): Grid {
+  const { gl } = gpu;
+  const { cell, cols, rows } = planGrid(
+    width,
+    height,
+    gpu.wide ? MAX_GRID_VERTICES : 60000,
+    minCell,
+  );
+  const key = `${width}x${height}@${cell}`;
+  if (gpu.grid?.key === key) return gpu.grid;
+  if (gpu.grid) {
+    gl.deleteBuffer(gpu.grid.position);
+    gl.deleteBuffer(gpu.grid.index);
+  }
+  const vertices = new Float32Array(cols * rows * 2);
+  for (let row = 0, i = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++) {
+      vertices[i++] = col * cell;
+      vertices[i++] = row * cell;
+    }
+  const count = (cols - 1) * (rows - 1) * 6;
+  const wide = cols * rows > 65535;
+  const indices = wide ? new Uint32Array(count) : new Uint16Array(count);
+  for (let row = 0, i = 0; row < rows - 1; row++)
+    for (let col = 0; col < cols - 1; col++) {
+      const a = row * cols + col;
+      const b = a + cols;
+      indices[i++] = a;
+      indices[i++] = b;
+      indices[i++] = a + 1;
+      indices[i++] = a + 1;
+      indices[i++] = b;
+      indices[i++] = b + 1;
+    }
+  /* Null only on a context that has just been lost, where every call below is a no-op. */
+  const position = gl.createBuffer()!;
+  const index = gl.createBuffer()!;
+  gl.bindBuffer(gl.ARRAY_BUFFER, position);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  gpu.grid = {
+    key,
+    position,
+    index,
+    count,
+    type: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+  };
+  return gpu.grid;
 }
 
 /** Normalises any CSS colour to rgb components 0..1 plus its alpha. */
@@ -289,8 +519,8 @@ export function initTopography(
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   let target = canvas;
-  const gpu = createGpu(target);
-  if (!gpu && target.getContext('webgl')) {
+  const first = createGpu(target, interactive);
+  if (!first.gpu && first.taken) {
     /* A canvas keeps the first context type it was given, so a WebGL attempt that failed
        after the context existed (a shader the driver rejects, say) has to hand over to a
        fresh element for the 2D path. */
@@ -306,7 +536,7 @@ export function initTopography(
     run(renderer);
   };
 
-  if (gpu) start(gpu);
+  if (first.gpu) start(first.gpu);
   else {
     void import('./topography-contours')
       .then((module) => {
@@ -329,6 +559,11 @@ export function initTopography(
         }
       })();
     const color = readColor(stroke);
+    const isGpu = (value: Gpu | ContourRenderer): value is Gpu => 'gl' in value;
+    const governor = createGovernor(0);
+    /* The fragment shader is cheap, so the buffer may be large; beyond this many pixels the
+       lines gain nothing a visitor can see. */
+    const budget = 4e6;
 
     let frame = 0;
     let lastFrame = 0;
@@ -336,10 +571,10 @@ export function initTopography(
     let risen = 0;
     let visible = true;
     let lost = false;
-    let quality = 1;
-    let slow = 0;
-    let measured = 0;
+    let skipped = 0;
     let sized = '';
+    let width = Math.max(1, target.clientWidth);
+    let height = Math.max(1, target.clientHeight);
     const hill: Spring = { value: 0, velocity: 0 };
     let spotX = 0;
     let spotY = 0;
@@ -347,31 +582,23 @@ export function initTopography(
     const ripples: { x: number; y: number; start: number }[] = [];
     const rippleUniforms = new Float32Array(MAX_RIPPLES * 4);
 
-    const isGpu = (value: Gpu | ContourRenderer): value is Gpu =>
-      'gl' in value;
-
-    const draw = (dt: number) => {
-      const width = Math.max(1, target.clientWidth);
-      const height = Math.max(1, target.clientHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * quality;
-      const motion = !reduced.matches;
+    const draw = (dt: number, tier: number) => {
+      const motion = !reduced.matches && !governor.still;
       if (motion) {
         elapsed += dt;
         risen = Math.min(RISE_MS, risen + dt);
-        advance(hill, inside ? 1 : 0, dt / 1000);
+        if (interactive) advance(hill, inside ? 1 : 0, dt / 1000);
       }
       while (ripples.length && elapsed - ripples[0]!.start >= RIPPLE_MS)
         ripples.shift();
-      const amount = motion
-        ? 1 - Math.pow(1 - risen / RISE_MS, 3)
-        : 1;
+      const amount = motion ? 1 - Math.pow(1 - risen / RISE_MS, 3) : 1;
       /* The terrain keeps its detail on a phone: the features shrink with the viewport rather
          than leaving a 390 px canvas with two curves across it. */
       const fit = Math.min(1, Math.max(0.6, width / 1100));
       const state: ContourFrame = {
         width,
         height,
-        dpr,
+        dpr: 0,
         feature: feature * fit,
         z: motion ? elapsed * 0.00005 * speed : 0,
         step: (2 * RANGE) / levels,
@@ -387,6 +614,14 @@ export function initTopography(
         reach: 0.8 * Math.hypot(width, height),
         stroke,
       };
+      /* Never more pixels than the budget, whatever the display's density and size. */
+      const dpr =
+        Math.min(
+          window.devicePixelRatio || 1,
+          MAX_DPR,
+          Math.sqrt(budget / (width * height)),
+        ) * TIERS[tier]!.scale;
+      state.dpr = dpr;
 
       if (isGpu(renderer)) {
         const { gl, uniforms } = renderer;
@@ -397,26 +632,31 @@ export function initTopography(
           target.height = h;
         }
         gl.viewport(0, 0, w, h);
-        gl.uniform2f(uniforms.u_size!, w / dpr, h / dpr);
-        gl.uniform1f(uniforms.u_dpr!, dpr);
         gl.uniform1f(uniforms.u_feature!, state.feature);
         gl.uniform1f(uniforms.u_z!, state.z);
-        gl.uniform1f(uniforms.u_levels!, levels);
+        gl.uniform1f(uniforms.u_step!, state.step);
         gl.uniform1f(uniforms.u_amount!, state.amount);
-        gl.uniform1f(uniforms.u_lift!, state.lift);
-        gl.uniform2f(uniforms.u_hill!, state.hillX, state.hillY);
-        gl.uniform1f(uniforms.u_reach!, state.reach);
         gl.uniform3f(uniforms.u_color!, color.red, color.green, color.blue);
         gl.uniform1f(uniforms.u_opacity!, color.alpha);
-        rippleUniforms.fill(0);
-        state.ripples.forEach((ripple, i) => {
-          rippleUniforms[i * 4] = ripple.x;
-          rippleUniforms[i * 4 + 1] = ripple.y;
-          rippleUniforms[i * 4 + 2] = ripple.progress;
-          rippleUniforms[i * 4 + 3] = 1;
-        });
-        gl.uniform4fv(uniforms.u_ripple!, rippleUniforms);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        if (interactive) {
+          gl.uniform1f(uniforms.u_lift!, state.lift);
+          gl.uniform2f(uniforms.u_hill!, state.hillX, state.hillY);
+          gl.uniform1f(uniforms.u_reach!, state.reach);
+          rippleUniforms.fill(0);
+          state.ripples.forEach((ripple, i) => {
+            rippleUniforms[i * 4] = ripple.x;
+            rippleUniforms[i * 4 + 1] = ripple.y;
+            rippleUniforms[i * 4 + 2] = ripple.progress;
+            rippleUniforms[i * 4 + 3] = 1;
+          });
+          gl.uniform4fv(uniforms.u_ripple!, rippleUniforms);
+        }
+        const grid = setGrid(renderer, width, height, TIERS[tier]!.cell);
+        gl.bindBuffer(gl.ARRAY_BUFFER, grid.position);
+        gl.vertexAttribPointer(renderer.attribute, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, grid.index);
+        gl.uniform2f(uniforms.u_size!, width, height);
+        gl.drawElements(gl.TRIANGLES, grid.count, grid.type, 0);
       } else {
         const key = `${width}x${height}@${dpr}`;
         if (key !== sized) {
@@ -427,45 +667,43 @@ export function initTopography(
         }
         renderer.draw(state);
       }
-
-      /* A full-screen shader at device pixel ratio 2 can outrun a modest GPU. When frames
-         keep arriving late, render fewer pixels rather than drop frames. */
-      if (motion && dt > 0) {
-        measured++;
-        if (dt > 26) slow++;
-        if (measured >= 45) {
-          if (slow > 30 && quality > 0.5) {
-            quality = quality > 0.75 ? 0.75 : 0.5;
-            sized = '';
-          }
-          measured = 0;
-          slow = 0;
-        }
-      }
     };
 
     const render = (now: number) => {
       frame = 0;
       if (lost || document.hidden || !visible) return;
-      if (!reduced.matches && now - lastFrame < MIN_FRAME) {
+      const since = lastFrame ? now - lastFrame : 0;
+      const motion = !reduced.matches && !governor.still;
+      if (motion && lastFrame && since < TIERS[governor.tier]!.frame - 2) {
+        skipped++;
         frame = requestAnimationFrame(render);
         return;
       }
-      const dt = lastFrame ? Math.min(now - lastFrame, 100) : 0;
+      const dt = Math.min(since, 100);
       lastFrame = now;
-      draw(dt);
-      if (!reduced.matches) frame = requestAnimationFrame(render);
+      draw(dt, governor.tier);
+      if (!motion) return;
+      if (governor.sample(since, skipped)) sized = '';
+      skipped = 0;
+      if (!governor.still) frame = requestAnimationFrame(render);
     };
 
     const update = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       lastFrame = 0;
+      skipped = 0;
+      governor.reset();
       if (!lost && !document.hidden && visible)
         frame = requestAnimationFrame(render);
     };
 
-    const resize = new ResizeObserver(update);
+    /* The size comes from the observer, so a frame never has to read the layout. */
+    const resize = new ResizeObserver(() => {
+      width = Math.max(1, target.clientWidth);
+      height = Math.max(1, target.clientHeight);
+      update();
+    });
     resize.observe(target);
     const intersection =
       typeof IntersectionObserver === 'undefined'
@@ -516,16 +754,17 @@ export function initTopography(
     }
 
     /* A lost context comes back on its own once the tab is foregrounded again; the shader,
-       buffer and texture are rebuilt then, and the background simply waits in between. */
+       buffers and texture are rebuilt then, and the background simply waits in between. */
     const onContextLost = (event: Event) => {
       event.preventDefault();
       lost = true;
       update();
     };
     const onContextRestored = () => {
-      const restored = createGpu(target);
+      const restored = createGpu(target, interactive).gpu;
       if (restored) renderer = restored;
       lost = !restored;
+      sized = '';
       update();
     };
     if (isGpu(renderer)) {
@@ -554,7 +793,10 @@ export function initTopography(
         target.removeEventListener('webglcontextrestored', onContextRestored);
         if (isGpu(renderer)) {
           const { gl } = renderer;
-          gl.deleteBuffer(renderer.buffer);
+          if (renderer.grid) {
+            gl.deleteBuffer(renderer.grid.position);
+            gl.deleteBuffer(renderer.grid.index);
+          }
           gl.deleteTexture(renderer.texture);
           gl.deleteProgram(renderer.program);
         }

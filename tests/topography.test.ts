@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { initTopography } from '../src/features/topography';
+import { TIERS, createGovernor, initTopography, planGrid } from '../src/features/topography';
 import { PERMUTATION, noise } from '../src/features/topography-noise';
 import { createContourRenderer } from '../src/features/topography-contours';
 
@@ -146,5 +146,97 @@ describe('topography 2D fallback', () => {
     ).not.toThrow();
     expect(strokes.length).toBe(2);
     expect(strokes.every((stroke) => stroke.points === 0)).toBe(true);
+  });
+});
+
+describe('topography mesh', () => {
+  it('is never finer than the tier spacing and never larger than the vertex budget', () => {
+    for (const [width, height, max] of [
+      [390, 984, 160000],
+      [1440, 900, 160000],
+      [1920, 1080, 160000],
+      [3840, 2160, 160000],
+      [1440, 900, 60000],
+      [1920, 1080, 60000],
+      [7680, 2160, 60000],
+      [30000, 100, 60000],
+    ] as const) {
+      const { cell, cols, rows } = planGrid(width, height, max, 8);
+      expect(cell).toBeGreaterThanOrEqual(8);
+      expect(cols * rows).toBeLessThanOrEqual(max);
+      /* The grid covers the canvas: the last column and row sit at or past its edge. */
+      expect((cols - 1) * cell).toBeGreaterThanOrEqual(width);
+      expect((rows - 1) * cell).toBeGreaterThanOrEqual(height);
+      expect(cols).toBeLessThanOrEqual(Math.ceil(width / cell) + 1);
+    }
+    expect(planGrid(1440, 900, 160000)).toEqual({ cell: 4, cols: 361, rows: 226 });
+    expect(planGrid(1440, 900, 160000, 8)).toEqual({ cell: 8, cols: 181, rows: 114 });
+    expect(planGrid(3840, 2160, 160000)).toEqual({ cell: 8, cols: 481, rows: 271 });
+  });
+});
+
+describe('topography governor', () => {
+  /* A device that holds its pace: every frame on time, one animation frame passed over. */
+  const steady = (governor: ReturnType<typeof createGovernor>, seconds: number) => {
+    for (let i = 0; i < seconds * 30; i++) governor.sample(33.3, 1);
+  };
+  const feed = (governor: ReturnType<typeof createGovernor>, interval: number, passed: number, frames: number) => {
+    let dropped = 0;
+    for (let i = 0; i < frames; i++) if (governor.sample(interval, passed)) dropped++;
+    return dropped;
+  };
+
+  it('stays on the best tier while frames arrive on time', () => {
+    const governor = createGovernor(0);
+    steady(governor, 20);
+    expect(governor.tier).toBe(0);
+    expect(governor.still).toBe(false);
+  });
+
+  it('ignores the warm-up, and one bad window is not enough on the best tier', () => {
+    const governor = createGovernor(0);
+    /* The first 1.2 s are never measured, however slow they are. */
+    expect(feed(governor, 90, 0, 13)).toBe(0);
+    steady(governor, 2);
+    /* A run of slow frames has to outlast a whole window before it counts. */
+    let slow = 0;
+    while (!governor.sample(60, 0)) slow++;
+    expect(slow).toBeGreaterThan(10);
+    expect(governor.tier).toBe(1);
+  });
+
+  it('drops two tiers at once when frames are far too slow', () => {
+    const governor = createGovernor(0);
+    steady(governor, 2);
+    let slow = 0;
+    while (!governor.sample(150, 0)) slow++;
+    expect(governor.tier).toBe(2);
+  });
+
+  it('settles on the slowest animated tier when the browser delivers 30 frames a second', () => {
+    const governor = createGovernor(0);
+    for (let i = 0; i < 400 && !governor.still; i++)
+      governor.sample(governor.tier === 3 ? 66.6 : 33.3, governor.tier === 3 ? 1 : 0);
+    expect(governor.tier).toBe(3);
+    expect(governor.still).toBe(false);
+  });
+
+  it('ends on a still frame when even the lowest tier is too slow', () => {
+    const governor = createGovernor(0);
+    for (let i = 0; i < 600 && !governor.still; i++) governor.sample(120, 0);
+    expect(governor.still).toBe(true);
+    expect(governor.tier).toBe(TIERS.length - 1);
+    /* A still background stays still. */
+    expect(governor.sample(33.3, 1)).toBe(false);
+    expect(governor.tier).toBe(TIERS.length - 1);
+  });
+
+  it('never steps back up', () => {
+    const governor = createGovernor(0);
+    feed(governor, 80, 0, 40);
+    const dropped = governor.tier;
+    expect(dropped).toBeGreaterThan(0);
+    steady(governor, 60);
+    expect(governor.tier).toBe(dropped);
   });
 });
