@@ -998,6 +998,24 @@ export async function fetchBintvEventPlayers(id: string, fetchImpl: typeof fetch
   return resolveBintvEventPlayers(primary.value,id,nd.status==='fulfilled'?nd.value:null,tim.status==='fulfilled'?tim.value:null);
 } 
 
+/** 24/7 channels the provider refused when every one of them was opened in a real browser on
+ *  2026-12-09: the playlist answers 502 and the player stays black. A snapshot, not a rule, so a
+ *  channel that comes back stays hidden until the list is measured again. */
+const BINTV_OFFLINE_CODES = new Set([
+  '1gv2rhxc-4292', '2p9ptshb-3537', '3zhczzbl-9086', '5u81h0on-8286',
+  '6dw9r22a-7192', '78hy66n6-8198', '8duxc8wz-191', '9bn5lr9r-5959',
+  '9z4cqq8i-8179', 'adfmf81h-6160', 'ahl77cgo-3597', 'b6a3cjbx-9022',
+  'bje2rae0-84', 'bsudwrf4-653', 'bwmdfd5u-3733', 'dbo09jwh-5404',
+  'dnr1b6k5-3961', 'dxclfs9n-2151', 'fcxpeb2i-9275', 'gbw09ann-983',
+  'gzli3jta-570', 'igt9rkg7-6621', 'iit0e7qs-6560', 'jyqzet0b-2901',
+  'lj7sa6yf-2457', 'lkz8kkmu-2821', 'n1bvkqup-1709', 'oay9sxar-3985',
+  'oqq5c86g-7521', 'qrmke5x4-2028', 't218wwwk-3361', 'tnxwmkhb-3003',
+  'toarnao3-525', 'twg31g84-6394', 'uionhys2-461', 'um03zyi2-53',
+  'umicawgj-6598', 'vowrwhdn-2491', 'vz0b8dai-3533', 'wghuk9nx-1967',
+  'wmexaezp-3816', 'wtnngz3p-4867', 'yebuybr2-6867', 'yeelvfrn-353',
+  'ym6y4zya-9910', 'yrqvb007-1124', 'ys99t6uq-4735', 'ytjrtde4-6087',
+]);
+
 export function normalizeBintvChannels(payload: unknown): Record<string, unknown> {
   const channels = (payload as {channels?: unknown} | null)?.channels;
   if (!Array.isArray(channels)) throw new Error('Invalid BinTV channel catalogue');
@@ -1006,7 +1024,7 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
     Streams: (Array.isArray(channel?.streams) ? channel.streams : []).slice(0,30).flatMap((stream: any) => {
       try {
         const u = new URL(String(stream?.url || ''));
-        if (u.protocol !== 'https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
+        if (u.protocol !== 'https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname) || BINTV_OFFLINE_CODES.has(u.pathname.slice(1).toLowerCase())) return [];
         const id = btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
         return [{Name:stream.name, Iframe:`https://bintv-sources.pages.dev/?id=${id}`}];
       } catch { return []; }

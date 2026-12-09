@@ -234,6 +234,16 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(() => normalizeBintvChannels({})).toThrow();
   });
 
+  it('leaves out the 24/7 channels the provider no longer serves', () => {
+    const catalogue = normalizeBintvChannels({channels:[
+      {url:'gone', name:'Gone Channel', streams:[{name:'HD',url:'https://prodigyliquise.ddns.net/1gv2rhxc-4292'}]},
+      {url:'up', name:'Live Channel', streams:[{name:'HD',url:'https://prodigyliquise.ddns.net/live-1'}]},
+    ]});
+    const items = parseBintvStreams(catalogue);
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toContain('Live Channel');
+  });
+
   it('discovers BinTV event pages from the new feed without exposing raw sources', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',teamAFlag:'https://img.example/a.png',teamBFlag:'https://img.example/b.png',event_logo:'http://img.example/league.png',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://media.example/a.mpd'}]};
     const items=parseBintvEventPages({matches:[event,event,{...event,status:'FINISHED'},{...event,event_name:'Formula 1'}]}, Date.parse('2026-12-02T09:00:00Z'));
