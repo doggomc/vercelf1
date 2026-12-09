@@ -2894,7 +2894,7 @@ async function refreshAutoStreams(controlUpdate = false) {
     autoFocusKnown = Boolean(window.focusSession && typeof window.focusSession.slug === 'string' && window.focusSession.slug);
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev'], timstreams: ['ehgembxe.cfd'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-sources.pages.dev', 'bintvccs.pages.dev', 'bintvapps.pages.dev'], timstreams: ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
         if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
@@ -2902,7 +2902,7 @@ async function refreshAutoStreams(controlUpdate = false) {
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
           if (row.provider === 'bintv') {
             // BinTV's player wrapper only. The full watch page is never embedded.
-            if (url.hostname === 'bintvccs.pages.dev') return url.pathname === '/' && !url.hash && [...url.searchParams.keys()].every(k => k === 'src') && url.searchParams.getAll('src').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('src') || '');
+            if (url.hostname === 'bintvccs.pages.dev' || url.hostname === 'bintvapps.pages.dev') return url.pathname === '/' && !url.hash && [...url.searchParams.keys()].every(k => k === 'src') && url.searchParams.getAll('src').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('src') || '');
             if (url.pathname !== '/' || url.hash || [...url.searchParams.keys()].some(k => k !== 'id') || url.searchParams.getAll('id').length !== 1) return false;
             const id = url.searchParams.get('id') || '';
             if (!/^[A-Za-z0-9_-]{1,4000}$/.test(id)) return false;
@@ -2910,13 +2910,13 @@ async function refreshAutoStreams(controlUpdate = false) {
             const player = new URL(decoded);
             if (player.protocol !== 'https:' || player.username || player.password || player.port || player.hash) return false;
             // BinTV's own player page for its feed sources carries one base64url payload.
-            if (player.hostname === 'bintvccs.pages.dev') return player.pathname === '/player/' && [...player.searchParams.keys()].every(k => k === 'd') && player.searchParams.getAll('d').length === 1 && /^[A-Za-z0-9_-]{1,3000}$/.test(player.searchParams.get('d') || '');
-            return player.hostname === 'ehgembxe.cfd' && !player.search && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
+            if (player.hostname === 'bintvccs.pages.dev' || player.hostname === 'bintvapps.pages.dev') return player.pathname === '/player/' && [...player.searchParams.keys()].every(k => k === 'd') && player.searchParams.getAll('d').length === 1 && /^[A-Za-z0-9_-]{1,3000}$/.test(player.searchParams.get('d') || '');
+            return ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'].includes(player.hostname) && !player.search && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(player.pathname);
           }
           if (row.provider === 'strmfree') return !url.search && !url.hash && /^\/embed\/[a-z0-9-]{1,40}\/[a-z0-9_%.-]{1,180}$/i.test(url.pathname) && !url.pathname.includes('..');
           if (row.provider === 'timstreams') return !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname);
           if (row.provider === 'cdnlive') return url.pathname === '/api/v1/channels/player/' && ['Sky Sports F1 FHD UK', 'DAZN F1 FHD'].includes(url.searchParams.get('name') || '');
-          if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname));
+          if (row.provider === 'wikisport') return (url.hostname === 'siempreon.shop' && url.pathname === '/fslivepro.php') || (url.hostname === 'taifood-blog.asia' && /^\/embed\/[a-z0-9_/%-]+$/i.test(url.pathname)) || (url.hostname === 'embedsports.me' && /^\/streams\/[a-z0-9_-]+$/i.test(url.pathname)) || (url.hostname === 'tvpclive.com' && /^\/embed\/stream-[0-9]+\.php$/i.test(url.pathname)) || (url.hostname === 'thedaddy.li' && /^\/stream\/stream-[0-9]+\.php$/i.test(url.pathname));
           if (row.provider === 'westream') return url.href === 'https://westreamf1.com/westreamf1.php';
           if (row.provider === 'ehgembxe') return /^ehgembxe\/f596f98r-(?:7758|4089|5690)$/.test(row.resolvePath || '') && url.href === `https://ehgembxe.cfd/${row.resolvePath.slice('ehgembxe/'.length)}`;
           return true;

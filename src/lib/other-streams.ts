@@ -757,7 +757,7 @@ export function extractTimstreamsPlayer(payload: unknown, eventId: string): stri
     if (stream.vip === true || typeof stream.url !== 'string') continue;
     try {
       const url = new URL(stream.url);
-      if (url.protocol === 'https:' && url.hostname === 'ehgembxe.cfd' && !url.port && !url.username && !url.password && !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname)) return url.href;
+      if (url.protocol === 'https:' && BINTV_PLAYER_HOSTS.includes(url.hostname) && !url.port && !url.username && !url.password && !url.search && !url.hash && /^\/[a-z0-9-]{1,160}$/i.test(url.pathname)) return url.href;
     } catch { /* Ignore malformed provider URLs. */ }
   }
   return null;
@@ -852,17 +852,24 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
   return items;
 }
 
+/* The hosts the provider's 24/7 feeds point at. They rotate, and each one answers only inside
+   the provider's own wrapper, so every one of them is wrapped the same way. */
+const BINTV_PLAYER_HOSTS = ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'];
+const BINTV_EVENT_PLAYER = 'https://bintvapps.pages.dev/player/';
+
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
-  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvccs.pages.dev/?src=${rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '')}`; return {embedUrl:url,fallbackUrl:url}; }
+  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvapps.pages.dev/?src=${rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '')}`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
   if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
   try {
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encoded.length % 4) % 4));
     const url = new URL(raw);
+    // The provider's own player for an event feed, played straight from its page.
+    if (url.protocol === 'https:' && url.hostname === 'bintvapps.pages.dev' && url.pathname === '/player/' && !url.port && !url.username && !url.password && !url.hash && [...url.searchParams.keys()].every(k => k === 'd') && /^[A-Za-z0-9_-]{1,6000}$/.test(url.searchParams.get('d') || '')) return { embedUrl: url.href, fallbackUrl: url.href };
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
-    const allowed = (url.hostname === 'ehgembxe.cfd' && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
+    const allowed = (BINTV_PLAYER_HOSTS.includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
       (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
     if (!allowed || isFormula1Text(url.pathname)) return null;
     const embedUrl = `https://bintv-sources.pages.dev/?id=${encodeURIComponent(encoded)}`;
@@ -953,8 +960,8 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
       const parts=String(row?.name || '').split(/\s+(?:vs\.?|v|versus)\s+/i), ms=Date.parse(String(row?.time || ''));
       if (parts.length!==2 || !sameTeams(parts[0],parts[1]) || !Number.isFinite(ms) || Math.abs(ms-start)>3*3600000) continue;
       for (const stream of Array.isArray(row.streams) ? row.streams.slice(0,30) : []) {
-        try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || u.hostname!=='ehgembxe.cfd' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
-          const wrapped=btoa(`https://ehgembxe.cfd/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
+          const wrapped=btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
           const url=`https://bintv-sources.pages.dev/?id=${wrapped}`; if(!seen.has(url)){seen.add(url);players.push({label:String(stream.name || 'TimStreams').trim().slice(0,80),url});}
         } catch { /* Skip invalid players. */ }
       }
@@ -971,9 +978,8 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
         if (typeof stream.user_agent==='string' && stream.user_agent.length<=500 && !/[\r\n]/.test(stream.user_agent)) params.a=stream.user_agent;
         params.t=name;
         const data=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(params)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-        const player=`https://bintvccs.pages.dev/player/?d=${data}`;
-        const wrapped=btoa(player).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-        const url=`https://bintv-sources.pages.dev/?id=${wrapped}`;
+        // The old player host answers 451; the event feeds play on the provider's current one, straight from its page.
+        const url=`${BINTV_EVENT_PLAYER}?d=${data}`;
         if (seen.has(url)) continue;
         seen.add(url);
         players.push({label:String(stream.channel_name || '').trim().slice(0,80) || `Source ${players.length+1}`, url});
@@ -1005,8 +1011,8 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
     Streams: (Array.isArray(channel?.streams) ? channel.streams : []).slice(0,30).flatMap((stream: any) => {
       try {
         const u = new URL(String(stream?.url || ''));
-        if (u.protocol !== 'https:' || u.hostname !== 'ehgembxe.cfd' || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
-        const id = btoa(`https://ehgembxe.cfd/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        if (u.protocol !== 'https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) return [];
+        const id = btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
         return [{Name:stream.name, Iframe:`https://bintv-sources.pages.dev/?id=${id}`}];
       } catch { return []; }
     })

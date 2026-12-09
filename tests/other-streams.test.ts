@@ -282,7 +282,10 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(resolved?.embedUrl).toBe(events[1].embedUrl);
     expect(resolved?.status).toBe('scheduled');
     expect(buildBintvUrls(encode('https://ehgembxe.cfd/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
-    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))).toBeNull();
+    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
+    expect(buildBintvUrls(encode('https://prodigyliquise.ddns.net/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
+    expect(buildBintvUrls(encode('https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ'))).toEqual({ embedUrl: 'https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ', fallbackUrl: 'https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ' });
+    expect(buildBintvUrls(encode('https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ&x=1'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click.evil.example/bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click/not-bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://evil.example/abc'))).toBeNull();
@@ -292,12 +295,13 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
 
   it('normalizes current BinTV 24/7 channels with safe source URLs', () => {
     const catalogue = normalizeBintvChannels({channels:[
-      {url:'sport', name:'Sport Channel', logo:'https://cdn.example/channel.jpg', streams:[{name:'HD',url:'https://ehgembxe.cfd/feed-123'},{name:'bad',url:'https://shoewiki.click/feed'},{name:'evil',url:'https://ehgembxe.cfd.evil.test/feed'},{name:'query',url:'https://ehgembxe.cfd/feed?redirect=bad'}]},
+      {url:'sport', name:'Sport Channel', logo:'https://cdn.example/channel.jpg', streams:[{name:'HD',url:'https://ehgembxe.cfd/feed-123'},{name:'Rotated',url:'https://shoewiki.click/rotated-1'},{name:'bad',url:'https://evil.example/feed'},{name:'evil',url:'https://ehgembxe.cfd.evil.test/feed'},{name:'query',url:'https://ehgembxe.cfd/feed?redirect=bad'}]},
       {url:'sky-f1', name:'Sky Sports F1', streams:[{name:'HD',url:'https://shoewiki.click/sky-123'}]},
     ]});
     const items = parseBintvStreams(catalogue);
-    expect(items).toHaveLength(1);
-    expect(items[0].title).toBe('Sport Channel');
+    expect(items).toHaveLength(2);
+    expect(items[0].title).toBe('Sport Channel · HD');
+    expect(items[1].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://shoewiki.click/bintv/rotated-1').replace(/=/g,'')}`);
     expect(items[0].artwork).toBe('https://cdn.example/channel.jpg');
     expect(items[0].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://ehgembxe.cfd/bintv/feed-123').replace(/=/g,'')}`);
     expect(() => normalizeBintvChannels({})).toThrow();
@@ -306,7 +310,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   it('discovers BinTV event pages from the new feed without exposing raw sources', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',teamAFlag:'https://img.example/a.png',teamBFlag:'https://img.example/b.png',event_logo:'http://img.example/league.png',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://media.example/a.mpd'}]};
     const items=parseBintvEventPages({matches:[event,event,{...event,status:'FINISHED'},{...event,event_name:'Formula 1'}]}, Date.parse('2026-12-02T09:00:00Z'));
-    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvccs.pages.dev/?src=chelsea-vs-arsenal-20261202');
+    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvapps.pages.dev/?src=chelsea-vs-arsenal-20261202');
     expect(items[0].teamLogos).toEqual(['https://img.example/a.png','https://img.example/b.png']);
     expect(items[0].tournamentLogo).toBe('https://img.example/league.png');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
@@ -332,10 +336,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://cdn.example/live.mpd',kid:'11111111111111111111111111111111',key:'22222222222222222222222222222222'}]};
     const id='event-chelsea-vs-arsenal-20261202';
     const url=resolveBintvEventPlayer({matches:[event]},id)!;
-    expect(url).toMatch(/^https:\/\/bintv-sources\.pages\.dev\/\?id=/);
-    const outer=new URL(url).searchParams.get('id')!;
-    const inner=new URL(atob(outer.replace(/-/g,'+').replace(/_/g,'/')));
-    expect(inner.origin+inner.pathname).toBe('https://bintvccs.pages.dev/player/');
+    expect(url).toMatch(/^https:\/\/bintvapps\.pages\.dev\/player\/\?d=/);
+    const inner=new URL(url);
     const data=JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/')));
     expect(data.u).toBe('https://cdn.example/live.mpd');
     expect(data.k).toBe(event.streams[0].kid); expect(data.s).toBe(event.streams[0].key);
@@ -365,8 +367,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const tim={events:[{name:'Crystal Palace vs Chelsea',time:'2026-12-02T15:30:00Z',streams:[{name:'Tim Live',url:'https://ehgembxe.cfd/tim-123'}]},{name:'Chelsea vs Arsenal',time:'2026-12-02T15:30:00Z',streams:[{name:'Wrong',url:'https://ehgembxe.cfd/wrong'}]}]};
     const players=resolveBintvEventPlayers({matches:[event]},'event-chelsea-vs-crystal-palace-20261202',nd,tim);
     expect(players.map(p=>p.label)).toEqual(['Tim Live','Main HD','NO DELAY 1 · iOS']);
-    const wrapped=new URL(players[2].url).searchParams.get('id')!;
-    const inner=new URL(atob(wrapped.replace(/-/g,'+').replace(/_/g,'/')));
+    const inner=new URL(players[2].url);
+    expect(inner.origin+inner.pathname).toBe('https://bintvapps.pages.dev/player/');
     expect(JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/'))).u).toBe('https://cdn.example/delay.m3u8');
   });
 

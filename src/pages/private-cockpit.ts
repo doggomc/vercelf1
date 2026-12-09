@@ -144,7 +144,7 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
       if (!player) throw new Error('BinTV source no longer available');
       if (token !== activeToken || document.getElementById('partialOutageStage')) return;
       if (binMoreSources) {
-        binMoreSources.href = `https://bintvccs.pages.dev/watch/?m=${encodeURIComponent(eventId.slice(6))}&i=0`;
+        binMoreSources.href = `https://bintvapps.pages.dev/?src=${encodeURIComponent(eventId.slice(6))}`;
         binMoreSources.hidden = false;
       }
       targetUrl = player.url;
