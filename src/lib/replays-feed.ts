@@ -135,6 +135,9 @@ const shortDate = (date: string) => `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]
 type Post = { series: Series; season: number; title: string; dates: string[]; sessions: Array<{ key: string; name: string; date: string; slug: string; players: { label: string; url: string }[] }> };
 
 /** Convert the committed FullRaces index to the existing replay cockpit model. */
+const FEED_RANK: Record<string, number> = { 'ok.ru': 0, 'vkvideo.ru': 1, 'weellz.live': 3 };
+const feedRank = (url: string) => { const host = new URL(url).hostname; return host in FEED_RANK ? FEED_RANK[host] : 2; };
+
 export function fullRacesEvents(items: FullRacesItem[]): Event[] {
   const posts = new Map<string, Post>();
   for (const item of items) {
@@ -143,6 +146,9 @@ export function fullRacesEvents(items: FullRacesItem[]): Event[] {
     const key = typeof item.sessionKey === 'string' ? item.sessionKey : '';
     if (!key || (item.series === 'f1' ? sessionRank('f1', key) > 98 && !F1_EXTRA_SESSIONS.includes(key) : !/^[a-z0-9][a-z0-9-]{0,23}$/.test(key))) continue;
     const players = item.players.flatMap(p => { const url = safeSource(p?.url); return url ? [{ label: String(p.provider || 'OK.ru').slice(0, 80), url }] : []; });
+    // The feed that leads is the one whose host the visitor is least likely to be warned about:
+    // ok.ru, then VK Video, then FileMoon, whose player loads a domain Google lists as dangerous.
+    players.sort((a, b) => feedRank(a.url) - feedRank(b.url));
     const title = String(item.event || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (!players.length || !title) continue;
     const date = isDate(item.date) ? item.date : '';
