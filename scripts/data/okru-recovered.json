@@ -1,0 +1,114 @@
+{
+ "2020-f1-italian-grand-prix-full-race-replay": [
+  {
+   "slug": "2020-f1-italian-grand-prix-full-race-replay",
+   "url": "https://fullraces.com/2020-f1-italian-grand-prix-full-race-replay",
+   "series": "f1",
+   "season": 2020,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "Italian Grand Prix",
+   "date": null,
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/2121272789678"
+    },
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/2863964424930"
+    }
+   ]
+  }
+ ],
+ "f1-race-chinese-grand-prix-full-race-replay-april-21-2024-formula-one": [
+  {
+   "slug": "f1-race-chinese-grand-prix-full-race-replay-april-21-2024-formula-one",
+   "url": "https://fullraces.com/f1-race-chinese-grand-prix-full-race-replay-april-21-2024-formula-one",
+   "series": "f1",
+   "season": 2024,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "Chinese Grand Prix",
+   "date": "2024-04-21",
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/7485947316883"
+    }
+   ]
+  }
+ ],
+ "1st-practice-formula-1-british-grand-prix-full-race-replay-july-4-2024-f1": [
+  {
+   "slug": "1st-practice-formula-1-british-grand-prix-full-race-replay-july-4-2024-f1",
+   "url": "https://fullraces.com/1st-practice-formula-1-british-grand-prix-full-race-replay-july-4-2024-f1",
+   "series": "f1",
+   "season": 2024,
+   "session": "Practice 1",
+   "sessionKey": "fp1",
+   "event": "British Grand Prix",
+   "date": "2024-07-04",
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/7624545012371"
+    }
+   ]
+  }
+ ],
+ "2020-f1-tuscan-grand-prix-full-race-replay": [
+  {
+   "slug": "2020-f1-tuscan-grand-prix-full-race-replay",
+   "url": "https://fullraces.com/2020-f1-tuscan-grand-prix-full-race-replay",
+   "series": "f1",
+   "season": 2020,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "Tuscan Grand Prix",
+   "date": null,
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/2121272789678"
+    }
+   ]
+  }
+ ],
+ "f1-united-states-grand-prix-full-race-replay-22-10-2023-formula-one": [
+  {
+   "slug": "f1-united-states-grand-prix-full-race-replay-22-10-2023-formula-one",
+   "url": "https://fullraces.com/f1-united-states-grand-prix-full-race-replay-22-10-2023-formula-one",
+   "series": "f1",
+   "season": 2023,
+   "session": "Race",
+   "sessionKey": "race",
+   "event": "United States Grand Prix",
+   "date": "2023-10-22",
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/6818340932243"
+    }
+   ]
+  }
+ ],
+ "pre-race-formula-1-emilia-romagna-grand-prix-full-race-replay-may-19-2024-f1": [
+  {
+   "slug": "pre-race-formula-1-emilia-romagna-grand-prix-full-race-replay-may-19-2024-f1",
+   "url": "https://fullraces.com/pre-race-formula-1-emilia-romagna-grand-prix-full-race-replay-may-19-2024-f1",
+   "series": "f1",
+   "season": 2024,
+   "session": "Pre-Race",
+   "sessionKey": "pre-race",
+   "event": "Emilia Romagna Grand Prix",
+   "date": "2024-05-19",
+   "players": [
+    {
+     "provider": "OK.ru",
+     "url": "https://ok.ru/videoembed/7483744324243"
+    }
+   ]
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   dateFromSlug, numericDateFromSlug, dateFromText, metaFromSlug, slugsFromSitemap, isProviderCaption, normalizeProvider,
-  sessionFromCaption, playersFromPage, itemsFromPlayers, pageDate, F1_SESSION_KEYS,
-  okruTitle, sharedVideoOwner, resolveSharedVideos, readSharedOwners,
+  sessionFromCaption, playersFromPage, itemsFromPlayers, pageDate, mergeRecovered, F1_SESSION_KEYS,
+  okruTitle, sharedVideoOwner, resolveSharedVideos, readSharedOwners, okPageState,
 } from '../scripts/fetch-replays.mjs';
 import archive from '../src/data/replays-browser.json';
 import { F1_EXTRA_SESSIONS } from '../src/lib/replays-feed';
@@ -135,6 +135,42 @@ describe('replay index script', () => {
       ['episode-1-new-kids', 'Episode 1 "New Kids"', '2026-12-06', ['OK.ru']],
     ]);
     expect(items.every((item: any) => item.series === 'f2' && item.season === 2026 && item.event === 'Abu Dhabi Grand Prix')).toBe(true);
+  });
+
+  it('merges recovered ok.ru players into the sessions they belong to', () => {
+    const slug = 'race-f1-2024-bahrain-grand-prix-full-race-replay-mar-2-2024-formula-one';
+    const item = (sessionKey: string, session: string, players: any[], season: number | null = 2024) => ({ slug, url: `https://fullraces.com/${slug}`, series: 'f1', season, session, sessionKey, event: 'Bahrain Grand Prix', date: '2024-03-02', players });
+    const items = [item('race', 'Race', [{ provider: 'F1TV', url: 'https://ok.ru/videoembed/1' }])];
+    const recovered = {
+      [slug]: [
+        item('race', 'Race', [{ provider: 'F1TV', url: 'https://ok.ru/videoembed/1' }, { provider: 'FileMoon', url: 'https://filemoon.to/e/khmv600du7q9' }]),
+        item('qualifying', 'Qualifying', [{ provider: 'SkySports', url: 'https://ok.ru/videoembed/2' }]),
+        // A session whose only player is on a host the site does not allow stays out.
+        item('fp1', 'Practice 1', [{ provider: 'FileMoon', url: 'https://filemoon.to/e/a52nl25lsekv' }]),
+        // A session the page never said a season for stays out, as it does when the source lists it.
+        item('fp2', 'Practice 2', [{ provider: 'OK.ru', url: 'https://ok.ru/videoembed/3' }], null),
+      ],
+    };
+    const { items: out, added } = mergeRecovered(items as any, recovered as any);
+    expect(added).toBe(1);
+    expect(out).toHaveLength(2);
+    expect(out[0].players).toEqual([{ provider: 'F1TV', url: 'https://ok.ru/videoembed/1' }]);
+    expect(out[1]).toMatchObject({ sessionKey: 'qualifying', session: 'Qualifying', season: 2024, players: [{ provider: 'SkySports', url: 'https://ok.ru/videoembed/2' }] });
+    // A player the index already has is not added twice.
+    expect(mergeRecovered(out as any, recovered as any).added).toBe(0);
+  });
+
+  it('tells a live ok.ru video from one that is blocked or gone', () => {
+    // A video that is up: the page is titled with the video and shows its own preview.
+    expect(okPageState('<html><head><title>.</title><meta property="og:image" content="https://iv.okcdn.ru/videoPreview?id=1&amp;type=37"></head></html>')).toBe('alive');
+    expect(okPageState('<html><head><title>2020 Italian Grand Prix Race Highlights</title><meta property="og:image" content="https://iv.okcdn.ru/i?r=BDFSTM1h2o92"></head></html>')).toBe('alive');
+    // A video ok.ru has blocked for copyright or removed: the site's own page and its logo.
+    expect(okPageState('<html><head><title>Одноклассники</title><meta property="og:image" content="https://st-ok.cdn-vk.ru/res/i/ok_logo-r.png"></head></html>')).toBe('dead');
+    // A video titled like the site itself is still a video while it shows its own preview.
+    expect(okPageState('<html><head><title>Одноклассники</title><meta property="og:image" content="https://iv.okcdn.ru/videoPreview?id=2&amp;type=37"></head></html>')).toBe('alive');
+    // Anything else is not an answer: the login flow ok.ru sends a visitor to, a network error.
+    expect(okPageState('<html><body><form id="anonymVKIDAutologin"></form></body></html>')).toBe('unknown');
+    expect(okPageState('')).toBe('unknown');
   });
 
   it('keeps a race published in parts as one session, each player named by its part', () => {

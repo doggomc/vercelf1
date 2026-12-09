@@ -59,9 +59,11 @@ describe('replays feed', () => {
       // An older season's round comes from the baked calendar, under the calendar's own name.
       if (rounds) expect(rounds.some(r => r.round === e.round && r.name === e.title && r.locality === e.circuit)).toBe(true);
     }
-    // The current season's rounds come from the calendar this page already ships.
+    // The current season's rounds come from the calendar this page already ships. ok.ru blocks
+    // videos without notice and the index drops the blocked ones, so the guard is that the season
+    // keeps at least 20 of its 23 rounds, not that every one of them is still on ok.ru.
     const current = f1.filter(e => e.season === 2026 && e.country).map(e => e.round);
-    expect(current).toEqual(expect.arrayContaining(Array.from({length:20}, (_, i) => i+1)));
+    expect(new Set(current).size).toBeGreaterThanOrEqual(20);
     expect(Math.max(...current)).toBeLessThanOrEqual(23);
     // Practice is recognised whatever the page called it.
     expect(f1Event(events, 2026, 2).sessions.map(s => s.key)).toEqual(expect.arrayContaining(['fp1', 'sprint-qualifying']));

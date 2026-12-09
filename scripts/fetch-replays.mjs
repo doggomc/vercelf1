@@ -33,7 +33,7 @@
  * per run. fullraces' robots.txt allows crawling (User-agent: * / Allow: /), and players are never
  * copied or re-hosted — the site embeds their ok.ru player, exactly like the source page does.
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -520,28 +520,57 @@ function writeBrowserIndex(items) {
   writeFileSync(BROWSER_OUT, JSON.stringify({ items: compact, racinglap }));
 }
 
-/* An ok.ru embed answers 200 for videos it has deleted: the shell loads and the player is handed
-   "Видео не найдено" over its API, which shows up to the visitor as a frame that never plays and
-   no error anywhere. The embed's own markup carries the id we need to ask about, and the public
-   page for that id tells the truth. One request per dead player, not one per player. */
-const DEAD_MARKERS = /Видео не найдено|Video not found|REMOVED|DELETED/i;
+/* An ok.ru embed answers 200 for a video it has blocked or deleted: the shell is the same page to
+   the byte and only the player is told, so the embed's own markup says nothing about it. The
+   public page for the id does: it is titled with the video and shows its preview while the video
+   is up, and is the site's own page with its logo once the video is gone. */
+const OK_SITE_TITLE = 'Одноклассники';
 
-async function okEmbedAlive(url) {
+/** The first bytes of a page, without waiting for the rest: the head is all a liveness check reads. */
+function head(url, bytes = 16384) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('curl', ['-fsSL', '--compressed', '--max-time', '25', '-A', UA, url], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      child.kill();
+      if (error) reject(error); else resolve(out);
+    };
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => { out += chunk; if (out.length >= bytes) finish(); });
+    child.on('error', finish);
+    child.on('close', (code) => (code === 0 ? finish() : finish(new Error(`${url} -> curl ${code}`))));
+  });
+}
+
+/** What the head of an ok.ru video page says: 'alive', 'dead' or 'unknown'. */
+export function okPageState(html) {
+  const title = decodeEntities((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '').trim();
+  const image = (html.match(/<meta property="og:image" content="([^"]*)"/) || [])[1] || '';
+  if (!title) return 'unknown';
+  // A video titled like the site itself is still a video when it shows its own preview.
+  if (title !== OK_SITE_TITLE || /videoPreview|iv\.okcdn\.ru\/i\?/.test(image)) return 'alive';
+  return /ok_logo/.test(image) ? 'dead' : 'unknown';
+}
+
+/** What ok.ru says about a player: 'alive', 'dead' (blocked or removed) or 'unknown' (not
+ *  answered — ok.ru sends an anonymous visitor off to its login flow now and then, and a network
+ *  error looks the same). Only 'dead' may remove a player. */
+export async function okEmbedAlive(url, { tries = 3 } = {}) {
   const id = (url.match(/videoembed\/(\d+)/) || [])[1];
-  if (!id) return true;
-  let html = '';
-  try {
-    html = await get(url);
-  } catch {
-    return false;
+  if (!id) return 'alive';
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    let html = '';
+    try {
+      html = await head(`https://ok.ru/video/${id}`);
+    } catch { /* answered on the next try */ }
+    const state = okPageState(html);
+    if (state !== 'unknown') return state;
+    if (attempt < tries) await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
   }
-  if (DEAD_MARKERS.test(html)) return false;
-  /* Different ids: the page's own id (metadata) and the movie id its player is pointed at. When
-     they disagree ok.ru is serving a moved or deleted movie under a stale embed. */
-  const metaIds = [...html.matchAll(/"videoId"\s*:\s*"?(\d{6,})/g)].map((m) => m[1]);
-  const movieIds = [...html.matchAll(/"movieId"\s*:\s*"?(\d{6,})/g)].map((m) => m[1]);
-  if (metaIds.length && movieIds.length && !movieIds.includes(metaIds[0])) return false;
-  return true;
+  return 'unknown';
 }
 
 /* One ok.ru video belongs to one page. A page that carries a video another page already has plays
@@ -584,6 +613,44 @@ export function sharedVideoOwner(claims, title, owners = {}) {
 export function readSharedOwners() {
   if (!existsSync(SHARED_OWNERS)) return {};
   return Object.fromEntries(Object.entries(JSON.parse(readFileSync(SHARED_OWNERS, 'utf8'))).map(([id, entry]) => [id, typeof entry === 'string' ? entry : entry.slug]));
+}
+
+/* ok.ru players the source no longer embeds but that are still up, read back from the Wayback
+   Machine: scripts/data/okru-recovered.json holds, per page, the sessions with their players.
+   They are merged into the index on every run, so a page that drops its ok.ru embed again does
+   not lose its rounds. */
+const RECOVERED = resolve(here, 'data/okru-recovered.json');
+function readRecovered() {
+  try { return JSON.parse(readFileSync(RECOVERED, 'utf8')); } catch { return {}; }
+}
+function writeRecovered(recovered) {
+  writeFileSync(RECOVERED, JSON.stringify(recovered, null, 1) + '\n');
+}
+export function mergeRecovered(items, recovered) {
+  const out = items.map((item) => ({ ...item, players: [...(item.players || [])] }));
+  const index = new Map();
+  out.forEach((item, at) => { const key = `${item.slug}|${item.sessionKey}`; if (!index.has(key)) index.set(key, at); });
+  let added = 0;
+  for (const sessions of Object.values(recovered || {})) {
+    for (const session of sessions) {
+      const players = (session.players || [])
+        .filter((player) => player && /^https:\/\/ok\.ru\/videoembed\/\d{1,30}$/.test(String(player.url)))
+        .map((player) => ({ provider: String(player.provider || 'OK.ru').slice(0, 80), url: String(player.url) }));
+      // A session the source never said a season for is left out, as it is when the source lists it.
+      if (!players.length || !Number.isInteger(session.season) || !/^[a-z0-9-]{5,180}$/.test(String(session.slug))) continue;
+      const key = `${session.slug}|${session.sessionKey}`;
+      const at = index.get(key);
+      if (at === undefined) {
+        index.set(key, out.length);
+        out.push({ slug: session.slug, url: session.url, series: session.series, season: session.season, session: session.session, sessionKey: session.sessionKey, event: session.event, date: session.date ?? null, players, fetchedAt: null });
+        added += players.length;
+        continue;
+      }
+      const have = new Set(out[at].players.map((player) => player.url));
+      for (const player of players) if (!have.has(player.url)) { out[at].players.push(player); have.add(player.url); added += 1; }
+    }
+  }
+  return { items: out, added };
 }
 
 /** Keeps every ok.ru video on one page: the items with the copies of a shared video removed from
@@ -638,31 +705,60 @@ async function main() {
   if (args.has('--health')) {
     /* Report (and optionally prune) players that ok.ru has taken down. */
     const prune = args.has('--prune');
+    const pruned = new Set();
+    /* One id is asked about once, however many players carry it. */
+    const targets = new Map();
+    for (const item of (existing.items || [])) for (const player of item.players || []) if (/ok\.ru/.test(player.url)) targets.set(player.url, { item, player });
+    const queue = [...targets.values()];
+    /* ok.ru answers a burst with its login flow instead of the page, so the requests are spaced
+       out whatever the number of workers. */
+    const workers = Math.max(1, Number(process.env.REPLAYS_HEALTH_WORKERS || 2));
+    const spacing = Math.max(0, Number(process.env.REPLAYS_HEALTH_SPACING_MS || 900));
     let checked = 0;
     let dead = 0;
-    for (const item of (existing.items || [])) {
-      const keep = [];
-      for (const player of item.players || []) {
-        if (/ok\.ru/.test(player.url)) {
-          checked += 1;
-          const alive = await okEmbedAlive(player.url);
-          if (!alive) {
-            dead += 1;
-            console.log(`  dead  ${item.season} ${item.event} ${item.session}  ${player.provider}  ${player.url}`);
-            if (!prune) { keep.push(player); continue; }
-            continue;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 700));
+    let unknown = 0;
+    const unknownUrls = [];
+    let next = 0;
+    let slot = Date.now();
+    const worker = async () => {
+      while (next < queue.length) {
+        const { item, player } = queue[next++];
+        const wait = slot - Date.now();
+        slot = Math.max(Date.now(), slot) + spacing;
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+        checked += 1;
+        const state = await okEmbedAlive(player.url);
+        if (state === 'dead') {
+          dead += 1;
+          pruned.add(player.url);
+          console.log(`  dead  ${item.season} ${item.event} ${item.session}  ${player.provider}  ${player.url}`);
+        } else if (state === 'unknown') {
+          unknown += 1;
+          unknownUrls.push(player.url);
         }
-        keep.push(player);
+        if (checked % 25 === 0) process.stdout.write(`\r  ${checked}/${queue.length} checked, ${dead} dead, ${unknown} not answered   `);
       }
-      if (prune) item.players = keep;
-    }
+    };
+    await Promise.all(Array.from({ length: workers }, worker));
+    if (queue.length) process.stdout.write('\n');
+    console.log(`health: ${queue.length} ok.ru players, ${dead} dead, ${unknown} not answered`);
+    for (const url of unknownUrls) console.log(`  unknown  ${url}`);
     if (prune) {
+      for (const item of (existing.items || [])) item.players = (item.players || []).filter((player) => !pruned.has(player.url));
       existing.generatedAt = new Date().toISOString();
       existing.withPlayers = (existing.items || []).filter((item) => item.players.length).length;
       writeFileSync(OUT, JSON.stringify(existing) + '\n');
       writeBrowserIndex(existing.items || []);
+      /* A recovered player that has died is dropped from the recovery file too, or the next run
+         would put it back. */
+      if (pruned.size) {
+        const recovered = readRecovered();
+        for (const [slug, sessions] of Object.entries(recovered)) {
+          const kept = sessions.map((session) => ({ ...session, players: (session.players || []).filter((player) => !pruned.has(player.url)) })).filter((session) => session.players.length);
+          if (kept.length) recovered[slug] = kept; else delete recovered[slug];
+        }
+        writeRecovered(recovered);
+      }
     }
     console.log(`health: ${checked} ok.ru player(s) checked, ${dead} dead${prune ? ' and pruned' : ' (report only)'}`);
     return;
@@ -755,8 +851,12 @@ async function main() {
 
   // A page that never said which season it belongs to is left out, and looked at again next run.
   const crawled = posts.flatMap((post) => post.items || itemsFromPlayers(post.base, [], post.fetchedAt)).filter((item) => Number.isInteger(item.season));
+  /* Rounds the source stopped embedding but ok.ru still serves come back first, so a video two
+     pages carry is judged with every player the index has. */
+  const recovered = mergeRecovered(crawled, readRecovered());
+  if (recovered.added) console.log(`recovered ok.ru players: ${recovered.added}`);
   /* A video two pages carry is kept on the page it is really of. */
-  const items = (await resolveSharedVideos(crawled, { owners: readSharedOwners(), log: console.log })).items;
+  const items = (await resolveSharedVideos(recovered.items, { owners: readSharedOwners(), log: console.log })).items;
   const seasons = [...new Set(items.map((item) => item.season).filter(Boolean))].sort((a, b) => b - a);
   const series = [...new Set(items.map((item) => item.series).filter(Boolean))].sort();
   items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || a.slug.localeCompare(b.slug) || a.session.localeCompare(b.session));
