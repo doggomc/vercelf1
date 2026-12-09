@@ -19,7 +19,8 @@ describe('replays feed', () => {
     expect(safeSource('https://filemoon.to/e/A52NL25LSEKV')).toBeNull();
     expect(safeSource('https://luluvdoo.com/e/j683glj2xd2k')).toBeNull();
     expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4')).toBe('https://vkvideo.ru/video_ext.php?oid=-197659490&id=456242050&hash=33b53d4514244cf6&hd=4');
-    expect(safeSource('https://vk.com/video_ext.php?oid=-207666197&id=456239249')).toBe('https://vk.com/video_ext.php?oid=-207666197&id=456239249');
+    // vk.com's embed page no longer plays; the same video is played from vkvideo.ru.
+    expect(safeSource('https://vk.com/video_ext.php?oid=-207666197&id=456239249')).toBe('https://vkvideo.ru/video_ext.php?oid=-207666197&id=456239249');
     expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-1&id=2&hash=zz')).toBeNull();
     expect(safeSource('https://vkvideo.ru/video_ext.php?oid=-1&id=2&autoplay=1')).toBeNull();
     expect(safeSource('https://vkvideo.ru.evil.test/video_ext.php?oid=-1&id=2')).toBeNull();
