@@ -1,6 +1,6 @@
 import { BACKEND_API } from '../config';
 
-export type OtherStreamProvider = 'embdlol' | 'ppv' | 'weelo' | 'strmfree' | 'timstreams' | 'zlive' | 'aura' | 'bintv' | 'ntv' | 'matchora' | 'live24' | 'esportex' | 'embedme' | 'embedse';
+export type OtherStreamProvider = 'embdlol' | 'ppv' | 'weelo' | 'strmfree' | 'timstreams' | 'zlive' | 'aura' | 'bintv' | 'ntv' | 'matchora' | 'esportex' | 'embedse';
 
 /** Priority for directory headings and provider selector; remaining providers
  * retain alphabetical order by their display name. */
@@ -55,10 +55,7 @@ const MATCHORA_URLS = [
   'https://matchora.pro/api/v1/schedule?watchable=1&live=1',
   'https://johoha.cyou/api/v1/schedule?watchable=1&live=1',
 ];
-const EMBEDME_URL = 'https://embedme.st/api/v1/games.php?status=live&limit=100';
-const EMBEDME_CHANNELS_URL = 'https://embedme.st/api/v1/channels.php';
 const ESPORTEX_URL = 'https://api.esportex.site/api/streams';
-const LIVE24_URL = 'https://ntv.cx/api/get-matches?server=falcon&type=both';
 const NTV_RAPTOR_URL = 'https://ntv.cx/api/get-matches?server=raptor&type=both';
 const NTV_CACHE_KEY = 'freef1-ntv-raptor-v1';
 const BINTV_EVENTS_URL = 'https://tim-streams.com/api/channels?source=bintv';
@@ -105,10 +102,8 @@ const PROVIDER_COLORS: Record<OtherStreamProvider, string> = {
   aura: '#C1FF55',
   bintv: '#58B6E8',
   ntv: '#E3BC45',
-  embedme: '#6385D8',
   embedse: '#497DE0',
   matchora: '#E55F67',
-  live24: '#4B9DDE',
   esportex: '#7A87F5',
 };
 
@@ -1095,18 +1090,14 @@ export function parseNtvRaptor(payload: unknown, now = Date.now()): OtherStreamI
   return out;
 }
 
-/** Fantastic Soda's Matchora and Live24 feeds: keep only positively identified
+/** Fantastic Soda's Matchora feed: keep only positively identified
  * live sports, and build player URLs from constrained IDs rather than trusting URLs. */
 const SODA_SPORTS = /\b(?:football|soccer|basketball|hockey|cricket|tennis|golf|rugby|baseball|boxing|mma|ufc|wrestling|volleyball|handball|racing|motorsport|darts|snooker|cycling|curling|badminton|table tennis|lacrosse|futsal|american football|australian football|esports?)\b/i;
 export function buildMatchoraUrls(id: string): { embedUrl: string; fallbackUrl: string } | null {
   if (!/^[0-9]{1,20}$/.test(id)) return null;
   return { embedUrl: `https://matchora.st/embed/channel/${id}`, fallbackUrl: `https://matchora.pro/embed/channel/${id}` };
 }
-export function buildLive24Urls(id: string): { embedUrl: string; fallbackUrl: string } | null {
-  if (!/^[a-z0-9][a-z0-9-]{0,159}$/.test(id) || isFormula1Text(id)) return null;
-  const url = `https://livelive24.st/live24.html?url=${encodeURIComponent(id)}`;
-  return { embedUrl: url, fallbackUrl: url };
-}
+
 export function parseMatchora(payload: unknown, now = Date.now()): OtherStreamItem[] {
   const data = payload as {events?: unknown} | null;
   if (!Array.isArray(data?.events)) return [];
@@ -1126,27 +1117,6 @@ export function parseMatchora(payload: unknown, now = Date.now()): OtherStreamIt
       if (!urls || seen.has(key)) continue;
       seen.add(key);
       out.push({key:`matchora:${key}`,provider:'matchora',id,title,category,subtitle:[category,league,name].filter(Boolean).join(' · '),tag:name ? `Matchora · ${name}` : 'Matchora',viewers:Math.max(0,Math.min(Number(c.watching)||0,100000000)),alwaysLive:false,startAt:kickoff,status:'live',...urls,color:pickStreamColor('matchora',category),teamLogos:streamTeamLogos(e.home_badge,e.away_badge),league:league || category});
-    }
-  }
-  return out;
-}
-export function parseLive24(payload: unknown, now = Date.now()): OtherStreamItem[] {
-  const data = payload as {success?: unknown; live?: unknown} | null;
-  if (data?.success !== true || !Array.isArray(data.live)) return [];
-  const out: OtherStreamItem[] = [], seen = new Set<string>();
-  for (const raw of data.live) {
-    if (!raw || typeof raw !== 'object') continue;
-    const e = raw as Record<string, unknown>, title = String(e.title || '').trim().slice(0,140), category = String(e.category || '').trim().slice(0,80), league = String(e.tournament || '').trim().slice(0,80), startAt = Number(e.date);
-    if (e.live !== true || !title || !SODA_SPORTS.test(`${category} ${league} ${title}`) || isFormula1Text(`${title} ${category} ${league} ${e.id || ''}`) || !Number.isFinite(startAt) || startAt <= 0 || startAt > now) continue;
-    for (const rawSource of Array.isArray(e.sources) ? e.sources : []) {
-      if (!rawSource || typeof rawSource !== 'object') continue;
-      const source = rawSource as Record<string, unknown>; let url: URL;
-      try { url = new URL(String(source.url || '')); } catch { continue; }
-      if (url.protocol !== 'https:' || url.hostname !== 'livelive24.st' || url.port || url.username || url.password || url.pathname !== '/live24.html' || url.hash || [...url.searchParams.keys()].some(k => k !== 'url') || url.searchParams.getAll('url').length !== 1) continue;
-      const id = url.searchParams.get('url') || '', label = String(source.channelName || '').trim().slice(0,80), urls = buildLive24Urls(id);
-      if (!urls || seen.has(id) || isFormula1Text(label) || isLowResStream(label)) continue;
-      seen.add(id);
-      out.push({key:`live24:${id}`,provider:'live24',id,title,category,subtitle:[category,league,label].filter(Boolean).join(' · '),tag:label ? `Live24 · ${label}` : 'Live24',viewers:0,alwaysLive:false,startAt,status:'live',...urls,color:pickStreamColor('live24',category)});
     }
   }
   return out;
@@ -1216,64 +1186,6 @@ export function parseEmbedse(payload: unknown, now=Date.now()): OtherStreamItem[
   return out;
 }
 
-/** EmbedMe's public gateway, never arbitrary upstream URLs or player HTML. */
-export function buildEmbedMeUrls(id: string): {embedUrl:string; fallbackUrl:string} | null {
-  if (!/^(?:game-[A-Za-z0-9_]{1,80}(?:-v[0-9]{1,10})?|channel-[0-9]{1,20})$/.test(id) || isFormula1Text(id)) return null;
-  const url = `https://embedme.st/play/${id}.php`;
-  return {embedUrl:url, fallbackUrl:url};
-}
-
-export function parseEmbedMe(payload: unknown, now = Date.now()): OtherStreamItem[] {
-  const data = payload as {success?:unknown; data?:unknown; meta?:{stale?:unknown}} | null;
-  if (data?.success !== true || data.meta?.stale === true || !Array.isArray(data.data)) return [];
-  const items: OtherStreamItem[] = [], seen = new Set<string>();
-  for (const raw of data.data) {
-    if (!raw || typeof raw !== 'object') continue;
-    const event = raw as Record<string, any>;
-    const sport = String(event.sport || '').toLowerCase();
-    const sportNames: Record<string,string> = { soccer:'Soccer', nfl:'American Football', cfb:'American Football', nba:'Basketball', wnba:'Basketball', mlb:'Baseball', nhl:'Ice Hockey', ufc:'MMA' };
-    const eventId = String(event.id || ''), category = String(sportNames[sport] || event.sport_label || event.sport || '').trim().slice(0,80);
-    const league = String(event.league || '').trim().slice(0,80);
-    const title = String(event.custom_title || [event.home?.name,event.away?.name].filter(Boolean).join(' vs ')).trim().slice(0,140);
-    const startAt = Date.parse(String(event.start_at || ''));
-    const endAt = event.end_at ? Date.parse(String(event.end_at)) : NaN;
-    if (event.status !== 'live' || !title || !/^[A-Za-z0-9_]{1,80}$/.test(eventId) || !SODA_SPORTS.test(`${category} ${event.sport || ''} ${league}`) || isFormula1Text(`${eventId} ${category} ${event.sport || ''} ${league} ${title}`) || !Number.isFinite(startAt) || startAt > now || (Number.isFinite(endAt) && endAt <= now)) continue;
-    const streams = Array.isArray(event.streams) ? event.streams : [];
-    for (const stream of streams) {
-      if (!stream || typeof stream !== 'object') continue;
-      let url: URL;
-      try { url = new URL(String(stream.player_url || stream.url || '')); } catch { continue; }
-      if (url.protocol !== 'https:' || url.hostname !== 'embedme.st' || url.port || url.username || url.password || url.search || url.hash) continue;
-      const match = url.pathname.match(/^\/play\/(game-[A-Za-z0-9_]{1,80}(?:-v[0-9]{1,10})?)\.php$/);
-      if (!match || !new RegExp(`^game-${eventId}(?:-v[0-9]{1,10})?$`).test(match[1])) continue;
-      const id = match[1], urls = buildEmbedMeUrls(id);
-      if (!urls || seen.has(id)) continue;
-      const label = String(stream.label || stream.language || '').trim().slice(0,40);
-      seen.add(id);
-      items.push({key:`embedme:${id}`,provider:'embedme',id,title,category,subtitle:[category,league,label].filter(Boolean).join(' · '),tag:label ? `EmbedMe · ${label}` : 'EmbedMe',viewers:0,alwaysLive:false,startAt,status:'live',...urls,color:pickStreamColor('embedme',category),teamLogos:streamTeamLogos(event.home?.logo,event.away?.logo),league:league || category});
-    }
-  }
-  return items;
-}
-
-/** Channel metadata can be stale: retain the directory without claiming playback. */
-export function parseEmbedMeChannels(payload: unknown): OtherStreamItem[] {
-  const data = payload as {success?:unknown; data?:unknown; meta?:{stale?:unknown}} | null;
-  if (data?.success !== true || !Array.isArray(data.data)) return [];
-  const items: OtherStreamItem[] = [], seen = new Set<string>();
-  for (const raw of data.data.slice(0, 500)) {
-    if (!raw || typeof raw !== 'object') continue;
-    const channel = raw as Record<string, any>;
-    const number = String(channel.id || ''), title = String(channel.name || '').trim().slice(0,140);
-    const id = `channel-${number}`, urls = buildEmbedMeUrls(id);
-    if (!urls || !title || isFormula1Text(title) || channel.embed?.available !== true || channel.embed?.url !== urls.embedUrl || seen.has(id)) continue;
-    seen.add(id);
-    const stale = data.meta?.stale === true;
-    const active = ['running','live'].includes(String(channel.status || '').toLowerCase());
-    items.push({key:`embedme:${id}`,provider:'embedme',id,title,category:'Sports',subtitle:'24/7 channel',tag:stale ? 'EmbedMe · Status unverified' : active ? 'EmbedMe · 24/7' : 'EmbedMe · Availability unverified',viewers:0,alwaysLive:true,stale:stale || !active,...urls,color:pickStreamColor('embedme','Sports')});
-  }
-  return items;
-}
 
 const PROVIDER_TO_CODE: Record<OtherStreamProvider, string> = {
   embdlol: '1',
@@ -1286,9 +1198,7 @@ const PROVIDER_TO_CODE: Record<OtherStreamProvider, string> = {
   bintv: '8',
   ntv: '9',
   matchora: '10',
-  live24: '11',
   esportex: '12',
-  embedme: '13',
   embedse: '14',
 };
 
@@ -1303,9 +1213,7 @@ const CODE_TO_PROVIDER: Record<string, OtherStreamProvider> = {
   '8': 'bintv',
   '9': 'ntv',
   '10': 'matchora',
-  '11': 'live24',
   '12': 'esportex',
-  '13': 'embedme',
   '14': 'embedse',
   embdlol: 'embdlol',
   ppv: 'ppv',
@@ -1317,9 +1225,7 @@ const CODE_TO_PROVIDER: Record<string, OtherStreamProvider> = {
   bintv: 'bintv',
   ntv: 'ntv',
   matchora: 'matchora',
-  live24: 'live24',
   esportex: 'esportex',
-  embedme: 'embedme',
   embedse: 'embedse',
 };
 
@@ -1392,16 +1298,12 @@ export function parsePrivateCockpitParams(
     const urls = buildEmbedseUrls(rawId);
     if (!urls) return null;
     embedUrl = urls.embedUrl; fallbackUrl = urls.fallbackUrl;
-  } else if (provider === 'embedme') {
-    const urls = buildEmbedMeUrls(rawId);
-    if (!urls) return null;
-    embedUrl = urls.embedUrl; fallbackUrl = urls.fallbackUrl;
   } else if (provider === 'esportex') {
     const urls=buildEsportexUrls(rawId);
     if (!urls) return null;
     embedUrl=urls.embedUrl; fallbackUrl=urls.fallbackUrl;
-  } else if (provider === 'matchora' || provider === 'live24') {
-    const urls = provider === 'matchora' ? buildMatchoraUrls(rawId) : buildLive24Urls(rawId);
+  } else if (provider === 'matchora') {
+    const urls = buildMatchoraUrls(rawId);
     if (!urls) return null;
     embedUrl = urls.embedUrl;
     fallbackUrl = urls.fallbackUrl;
@@ -1491,18 +1393,6 @@ async function fetchJsonWithTimeout(
 
 /** Try the provider's documented active domains if one fails or returns invalid JSON.
  * A valid empty schedule is authoritative and must not trigger duplicate requests. */
-/** Only fresh live pages, bounded to three pages and with no stale playback claims. */
-async function fetchEmbedMe(fetchImpl: typeof fetch): Promise<unknown> {
-  const events: unknown[] = [];
-  for (let offset = 0; offset < 300; offset += 100) {
-    const data = await fetchJsonWithTimeout(`${EMBEDME_URL}&offset=${offset}`, {}, 8500, fetchImpl) as {success?:unknown; data?:unknown; meta?:{stale?:unknown; total?:unknown}};
-    if (data?.success !== true || !Array.isArray(data.data) || data.meta?.stale === true) throw new Error('EmbedMe schedule unavailable or stale');
-    events.push(...data.data);
-    const total = Number(data.meta?.total);
-    if (data.data.length < 100 || !Number.isFinite(total) || events.length >= total) break;
-  }
-  return {success:true,data:events};
-}
 
 async function fetchMatchora(fetchImpl: typeof fetch): Promise<unknown> {
   let lastError: unknown;
@@ -1614,7 +1504,7 @@ export async function fetchAllOtherStreams(options: {
       throw error;
     });
   }
-  const [embRes, ppvRes, weeloRes, streamfreeRes, timstreamsRes, zliveRes, auraRes, bintvRes, ntvRes, matchoraRes, live24Res, esportexRes, embedseRes, embedmeRes] = await Promise.allSettled([
+  const [embRes, ppvRes, weeloRes, streamfreeRes, timstreamsRes, zliveRes, auraRes, bintvRes, ntvRes, matchoraRes, esportexRes, embedseRes] = await Promise.allSettled([
     track('embdlol', (async () => {
       let primary: any;
       try { primary = await fetchJsonWithTimeout(EMBDLOL_STRUCT_URL, {}, 8500, fetchImpl); if (Array.isArray(primary?.channels) && primary.channels.length) return primary; } catch (_) { /* try old domain */ }
@@ -1632,15 +1522,8 @@ export async function fetchAllOtherStreams(options: {
     track('bintv', fetchBintv(fetchImpl, !options.fetchImpl && !options.forceRefresh), value => [...parseBintvStreams(value), ...(((value as any)?.eventPages || []) as OtherStreamItem[])]),
     track('ntv', fetchNtv(fetchImpl, !options.fetchImpl && !options.forceRefresh), parseNtvRaptor),
     track('matchora', fetchMatchora(fetchImpl), parseMatchora),
-    track('live24', fetchJsonWithTimeout(LIVE24_URL, {}, 8500, fetchImpl), parseLive24),
     track('esportex', (async () => parseEsportexStreams(await fetchJsonWithTimeout(ESPORTEX_URL, {}, 8500, fetchImpl)))(), value => value),
     track('embedse', (async () => { const data = await fetchJsonWithTimeout(`${backend}/api/stream/embedse`, {}, 12000, fetchImpl); parseEmbedse(data); return data; })(), parseEmbedse),
-    track('embedme', (async () => {
-      const [events, channels] = await Promise.allSettled([fetchEmbedMe(fetchImpl), fetchJsonWithTimeout(EMBEDME_CHANNELS_URL, {}, 8500, fetchImpl)]);
-      const validChannels = channels.status === 'fulfilled' && (channels.value as any)?.success === true && Array.isArray((channels.value as any)?.data);
-      if (events.status === 'rejected' && !validChannels) throw new Error('EmbedMe unavailable');
-      return [...(events.status === 'fulfilled' ? parseEmbedMe(events.value) : []), ...(validChannels ? parseEmbedMeChannels((channels as PromiseFulfilledResult<unknown>).value) : [])];
-    })(), value => value),
   ]);
 
   const embItems = embRes.status === 'fulfilled' ? parseEmbdlolStruct(embRes.value, backend) : [];
@@ -1656,11 +1539,9 @@ export async function fetchAllOtherStreams(options: {
   const ppvUrls = new Set(ppvItems.map(item => item.embedUrl));
   const ntvItems = ntvRes.status === 'fulfilled' ? parseNtvRaptor(ntvRes.value).filter(item => !ppvUrls.has(item.embedUrl)) : [];
   const matchoraItems = matchoraRes.status === 'fulfilled' ? parseMatchora(matchoraRes.value) : [];
-  const live24Items = live24Res.status === 'fulfilled' ? parseLive24(live24Res.value) : [];
   const esportexItems = esportexRes.status === 'fulfilled' ? esportexRes.value : [];
-  const embedmeItems = embedmeRes.status === 'fulfilled' ? embedmeRes.value : [];
   const embedseItems = embedseRes.status === 'fulfilled' ? parseEmbedse(embedseRes.value) : [];
-  const items = [...embedseItems, ...embedmeItems, ...esportexItems, ...embItems, ...weeloItems, ...ppvItems, ...streamfreeItems, ...timstreamsItems, ...zliveItems, ...auraItems, ...bintvItems, ...ntvItems, ...matchoraItems, ...live24Items];
+  const items = [...embedseItems, ...esportexItems, ...embItems, ...weeloItems, ...ppvItems, ...streamfreeItems, ...timstreamsItems, ...zliveItems, ...auraItems, ...bintvItems, ...ntvItems, ...matchoraItems];
 
   return {
     items,
@@ -1676,9 +1557,7 @@ export async function fetchAllOtherStreams(options: {
       bintv: bintvItems.length,
       ntv: ntvItems.length,
       matchora: matchoraItems.length,
-      live24: live24Items.length,
       esportex: esportexItems.length,
-      embedme: embedmeItems.length,
       embedse: embedseItems.length,
     },
     providerOk: {
@@ -1692,9 +1571,7 @@ export async function fetchAllOtherStreams(options: {
       bintv: bintvRes.status === 'fulfilled',
       ntv: ntvRes.status === 'fulfilled',
       matchora: matchoraRes.status === 'fulfilled',
-      live24: live24Res.status === 'fulfilled',
       esportex: esportexRes.status === 'fulfilled',
-      embedme: embedmeRes.status === 'fulfilled',
       embedse: embedseRes.status === 'fulfilled',
     },
   };

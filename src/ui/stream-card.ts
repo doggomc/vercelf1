@@ -5,7 +5,7 @@ import { channelSpriteIndex } from '../lib/channel-sprite';
 import { buildPrivateCockpitHref, type OtherStreamItem } from '../lib/other-streams';
 import { RACINGLAP_ICON } from '../lib/racinglap-icon';
 
-export const PROVIDER_LABELS: Record<OtherStreamItem['provider'], string> = { embedse: 'EmbedSE', embedme: 'EmbedMe', matchora: 'Matchora', live24: 'Live24', esportex: 'EmbedSportex', aura: 'Aura Sports', bintv: 'BinTV', ntv: 'NTV Raptor', embdlol: 'EMB', ppv: 'PPV', strmfree: 'StreamFree', timstreams: 'TimStreams', weelo: 'RacingLap', zlive: 'ZLive' };
+export const PROVIDER_LABELS: Record<OtherStreamItem['provider'], string> = { embedse: 'EmbedSE', matchora: 'Matchora', esportex: 'EmbedSportex', aura: 'Aura Sports', bintv: 'BinTV', ntv: 'NTV Raptor', embdlol: 'EMB', ppv: 'PPV', strmfree: 'StreamFree', timstreams: 'TimStreams', weelo: 'RacingLap', zlive: 'ZLive' };
 
 // Light artwork needs a dark tile; dark and mixed-colour marks keep a pale tile.
 const LIGHT_SPRITES = new Set([4, 7, 16, 18, 23, 24, 30, 31, 32, 42, 47, 63, 66, 67, 68, 71, 84, 88, 90, 99, 107, 108, 128]);

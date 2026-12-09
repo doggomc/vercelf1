@@ -11,15 +11,10 @@ import {
   buildAuraUrls,
   buildBintvUrls,
   buildNtvUrls,
-  buildEmbedMeUrls,
   parseEmbedse,
   buildEmbedseUrls,
-  parseEmbedMe,
-  parseEmbedMeChannels,
   buildMatchoraUrls,
-  buildLive24Urls,
   parseMatchora,
-  parseLive24,
   parseNtvRaptor,
   parseBintvStreams,
   normalizeBintvChannels,
@@ -71,65 +66,6 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parseEmbedse({ok:true,matches:[]},now)).toEqual([]);
   });
 
-  it('accepts only fresh live sports and validated EmbedMe gateway URLs', () => {
-    const now = Date.parse('2026-11-07T12:00:00Z');
-    const event = {id:'soccer_123',sport:'soccer',sport_label:'Soccer',league:'Premier League',status:'live',start_at:'2026-11-07T11:00:00Z',end_at:'2026-11-07T14:00:00Z',home:{name:'Home'},away:{name:'Away'},streams:[
-      {player_url:'https://embedme.st/play/game-soccer_123.php',label:'English'},
-      {player_url:'https://embedme.st/play/game-soccer_123-v22.php',label:'French'},
-      {player_url:'https://evil.example/play/game-soccer_123.php'},
-      {player_url:'https://embedme.st/play/game-soccer_999.php'},
-      {player_url:'https://embedme.st/play/game-soccer_123.php?bad=1'},
-      {player_url:'https://embedme.st/play/game-soccer_123.php'}
-    ]};
-    const data = {success:true,meta:{stale:false},data:[event,{...event,id:'600057450',sport:'f1',sport_label:'F1',league:'Formula 1'}, {...event,status:'finished'}, {...event,status:'upcoming'}, {...event,start_at:'2026-11-08T12:00:00Z'}, {...event,end_at:'2026-11-07T11:30:00Z'}]};
-    const items = parseEmbedMe(data,now);
-    expect(items).toHaveLength(2);
-    expect(items.map(item=>item.embedUrl)).toEqual(['https://embedme.st/play/game-soccer_123.php','https://embedme.st/play/game-soccer_123-v22.php']);
-    expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[1]).split('?')[1])?.embedUrl).toBe(items[1].embedUrl);
-    expect(buildEmbedMeUrls('../evil')).toBeNull();
-    expect(buildEmbedMeUrls('game-soccer_123.php?evil')).toBeNull();
-    expect(parseEmbedMe({...data,meta:{stale:true}},now)).toEqual([]);
-    expect(parseEmbedMe({...data,success:false},now)).toEqual([]);
-  });
-  it('maps EmbedMe sport codes and marks stale provider data unavailable', async () => {
-    const now = Date.now();
-    const event = {id:'40123',sport:'nfl',sport_label:'NFL',league:'NFL',status:'live',start_at:new Date(now-60000).toISOString(),end_at:new Date(now+60000).toISOString(),home:{name:'Home'},away:{name:'Away'},streams:[{player_url:'https://embedme.st/play/game-40123.php'}]};
-    expect(parseEmbedMe({success:true,meta:{stale:false},data:[event]},now)[0].category).toBe('American Football');
-    const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('/channels.php')) throw new Error('offline');
-      if (String(input).startsWith('https://embedme.st/')) return new Response(JSON.stringify({success:true,data:[event],meta:{stale:true,total:1}}),{status:200});
-      throw new Error('offline');
-    };
-    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
-    expect(result.providerOk.embedme).toBe(false);
-    expect(result.counts.embedme).toBe(0);
-  });
-  it('fetches a bounded number of fresh EmbedMe live pages', async () => {
-    const calls:string[] = [];
-    const mockFetch: typeof fetch = async input => {
-      const url = String(input); if (!url.startsWith('https://embedme.st/')) throw new Error('offline');
-      calls.push(url); const offset = Number(new URL(url).searchParams.get('offset'));
-      return new Response(JSON.stringify({success:true,data:offset === 0 ? Array(100).fill(null) : [],meta:{stale:false,total:101}}),{status:200});
-    };
-    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
-    expect(result.providerOk.embedme).toBe(true);
-    expect(calls).toEqual(['https://embedme.st/api/v1/games.php?status=live&limit=100&offset=0','https://embedme.st/api/v1/channels.php','https://embedme.st/api/v1/games.php?status=live&limit=100&offset=100']);
-  });
-  it('accepts validated channel gateways and labels stale availability without trusting URLs', async () => {
-    const channel = {id:'14',name:'ESPN',status:'running',embed:{available:true,url:'https://embedme.st/play/channel-14.php'}};
-    const data = {success:true,meta:{stale:true},data:[channel,channel,{...channel,id:'44',name:'Sky Sports F1',embed:{available:true,url:'https://embedme.st/play/channel-44.php'}},{...channel,id:'15',embed:{available:true,url:'https://evil.example/play/channel-15.php'}}]};
-    const items = parseEmbedMeChannels(data);
-    expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({id:'channel-14',stale:true,tag:'EmbedMe · Status unverified'});
-    expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[0]).split('?')[1])?.embedUrl).toBe(channel.embed.url);
-    const mockFetch: typeof fetch = async input => {
-      if (String(input).includes('/channels.php')) return new Response(JSON.stringify(data),{status:200});
-      throw new Error('offline');
-    };
-    const result = await fetchAllOtherStreams({fetchImpl:mockFetch,skipRacingLap:true});
-    expect(result.providerOk.embedme).toBe(true);
-    expect(result.items.filter(item => item.provider === 'embedme')).toEqual(items);
-  });
   it('adds only live non-F1 Matchora sports channel players', () => {
     const now = 1900000000000;
     const base = {id:'event1', home:'Team A', away:'Team B', sport:'Football', league:'League', kickoff:1899999000, live:true, finished:false, channels:[{id:'12345',name:'Sports HD',playing:true,dead:false},{id:'12346',name:'F1',playing:true}]};
@@ -176,15 +112,6 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const result = await fetchAllOtherStreams({fetchImpl,skipRacingLap:true});
     expect(result.providerOk.matchora).toBe(false);
   });
-  it('validates Live24 player URLs and excludes future and F1 events', () => {
-    const now = 1900000000000;
-    const event = {title:'Team A vs Team B', category:'Football', tournament:'League', live:true,date:now-1000,sources:[{url:'https://livelive24.st/live24.html?url=game-stream-1',channelName:'Stream 1'},{url:'https://evil.test/live24.html?url=bad'}]};
-    const items = parseLive24({success:true,live:[event,{...event,title:'Formula 1',date:now-1},{...event,date:now+1}]},now);
-    expect(items).toHaveLength(1);
-    expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[0]).split('?')[1])?.embedUrl).toBe(items[0].embedUrl);
-    expect(buildLive24Urls('../bad')).toBeNull();
-  });
-
   it('hides scheduled streams from the directory, including unconfirmed past starts', () => {
     const item = parseNtvRaptor({success:true,all:[{id:'ppv-2',title:'Teams',category:'Football',date:2000000000000,live:false,sources:[{url:'https://taifood-blog.asia/embed/soccer/match'}]}]}, 1900000000000)[0];
     expect(isDirectoryLive(item)).toBe(false);
@@ -193,7 +120,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   });
 
   it('orders PPV, EMB and StreamFree first, with the remaining providers alphabetically', () => {
-    const labels = {embedse:'EmbedSE',embedme:'EmbedMe', matchora:'Matchora', live24:'Live24', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
+    const labels = {embedse:'EmbedSE',matchora:'Matchora', esportex:'EmbedSportex', ppv:'PPV', embdlol:'EMB', strmfree:'StreamFree', aura:'Aura Sports', bintv:'BinTV', ntv:'NTV Raptor', timstreams:'TimStreams', weelo:'Weelo', zlive:'ZLive'};
     const providers: Array<keyof typeof labels> = ['zlive','embdlol','aura','strmfree','ppv','bintv'];
     expect(providers.sort((a,b)=>compareStreamProviders(a,b,labels))).toEqual(['ppv','embdlol','strmfree','aura','bintv','zlive']);
   });
