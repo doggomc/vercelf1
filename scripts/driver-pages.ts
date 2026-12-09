@@ -56,7 +56,7 @@ function gridFromCache(): Driver[] | null {
 
 const SITE_ORIGIN = (
   process.env.SITE_URL
-  || 'https://freef1.online'
+  || 'https://www.freef1.online'
 ).replace(/\/+$/, '');
 
 function driverPage(template: string, full: string, season: number, path: string): string {

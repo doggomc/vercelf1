@@ -26,7 +26,7 @@ describe('manual failover', () => {
     expect(stage.innerHTML).toContain('Backup site offline');
     expect(stage.innerHTML).toContain('The main site appears to be online.');
     expect(stage.innerHTML).toContain('Go to main site');
-    expect(stage.innerHTML).toContain('href="https://freef1.online/"');
+    expect(stage.innerHTML).toContain('href="https://www.freef1.online/"');
     expect(stage.innerHTML).toContain('Discord');
     applyFailover(true);
     expect(stage).toBeNull();

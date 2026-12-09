@@ -36,7 +36,7 @@ try {
         'BEGIN:VEVENT', `UID:f1-${season}-${isTesting ? 'testing' : `r${event.round}`}-${session.slug}@freef1.netlify.app`, `DTSTAMP:${season}0101T000000Z`,
         `DTSTART:${stamp(session.ts)}`, `DTEND:${stamp(end)}`, `SUMMARY:F1 ${event.name}: ${session.name}`,
         `LOCATION:${esc(`${event.circuit}, ${event.locality}, ${event.country}`)}`,
-        `DESCRIPTION:${isTesting ? 'Pre-season testing' : `Round ${event.round} of ${schedule.length}`} · Watch live on FreeF1: https://freef1.online/cockpit`, 'END:VEVENT',
+        `DESCRIPTION:${isTesting ? 'Pre-season testing' : `Round ${event.round} of ${schedule.length}`} · Watch live on FreeF1: https://www.freef1.online/cockpit`, 'END:VEVENT',
       );
     }
   }

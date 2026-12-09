@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const ORIGIN = 'https://freef1.online';
+const ORIGIN = 'https://www.freef1.online';
 const RETIRED = 'freef1-live.vercel.app';
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const pages = readdirSync(new URL('../', import.meta.url)).filter(file => file.endsWith('.html'));

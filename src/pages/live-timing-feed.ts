@@ -4,7 +4,7 @@
    2. OpenF1 REST feed (https://api.openf1.org/v1) for instant final classification
       between sessions and automatic fallback when SignalR is idle or blocked. */
 
-import { slugify } from '../data/slugs';
+import { driverSlugFromName, slugify } from '../data/slugs';
 
 export const F1_SIGNALR_URL = 'wss://livetiming.formula1.com/signalrcore';
 export const F1_STATIC_BASE = 'https://livetiming.formula1.com/static/';
@@ -430,7 +430,7 @@ export function snapshotFromF1State(state: Record<string, any>, now: number = Da
       tla: String(drv.Tla || num),
       lastName: last,
       fullName: full,
-      driverHref: first && last ? `/drivers/${slugify(`${first} ${last}`)}/` : '/drivers',
+      driverHref: first && last ? `/drivers/${driverSlugFromName(first, last)}/` : '/drivers',
       teamColor: normalizeHex(drv.TeamColour, drv.TeamName),
       teamName: String(drv.TeamName || ''),
       isOut,
@@ -810,7 +810,7 @@ export function snapshotFromOpenF1(bundle: OpenF1Bundle, now: number = Date.now(
       tla: String(drv.name_acronym || entry.driverNum),
       lastName: last,
       fullName: full,
-      driverHref: first && last ? `/drivers/${slugify(`${first} ${last}`)}/` : '/drivers',
+      driverHref: first && last ? `/drivers/${driverSlugFromName(first, last)}/` : '/drivers',
       teamColor: normalizeHex(drv.team_colour, drv.team_name),
       teamName: String(drv.team_name || ''),
       isOut: entry.isOut,

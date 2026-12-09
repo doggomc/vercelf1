@@ -3369,7 +3369,7 @@ function syncDocumentMeta(route) {
   const path = route === 'home' ? '/' : '/' + route;
   const baseOrigin = typeof location !== 'undefined' && /^https?:/i.test(location.protocol)
     ? location.origin
-    : 'https://freef1.online';
+    : 'https://www.freef1.online';
   const url = baseOrigin + path;
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical) canonical.setAttribute('href', url);

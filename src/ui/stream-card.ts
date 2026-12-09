@@ -130,10 +130,10 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
       const sprite = document.createElement('span'); sprite.className = 'os-art-sprite';
       const image = document.createElement('img'); image.src = '/assets/channel-logos/channels.webp'; image.alt = ''; image.loading = 'lazy';
       image.style.left = `-${(spriteIndex % 10) * 68}px`; image.style.top = `-${Math.floor(spriteIndex / 10) * 48}px`;
-      image.addEventListener('error', () => sprite.remove(), { once: true }); sprite.appendChild(image); fallback.appendChild(sprite);
+      image.addEventListener('error', () => { sprite.remove(); fallback.appendChild(initials); }, { once: true }); sprite.appendChild(image); fallback.appendChild(sprite);
     } else if (logo) {
       const image = document.createElement('img'); image.className = 'os-art-channel-logo'; image.src = logo; image.alt = ''; image.loading = 'lazy';
-      image.addEventListener('error', () => image.remove(), { once: true }); fallback.appendChild(image);
+      image.addEventListener('error', () => { image.remove(); fallback.appendChild(initials); }, { once: true }); fallback.appendChild(image);
     } else fallback.appendChild(initials);
   }
   visual.appendChild(fallback);

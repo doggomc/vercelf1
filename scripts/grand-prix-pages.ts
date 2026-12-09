@@ -7,7 +7,7 @@ import { loadSchedules, scheduleFor, SEASONS } from '../src/data/schedules';
 import { PAST_SEASONS } from '../src/data/past-seasons';
 import { grandPrixSlug, displayRoundName } from '../src/pages/schedule-format';
 const ROOT = resolve(import.meta.dirname, '..');
-const origin = (process.env.SITE_URL || 'https://freef1.online').replace(/\/+$/, '');
+const origin = (process.env.SITE_URL || 'https://www.freef1.online').replace(/\/+$/, '');
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c] ?? c));
 export function grandPrixPages(): Plugin {
   return { name:'freef1-grand-prix-pages', apply:'build', closeBundle:{order:'post', async handler() {

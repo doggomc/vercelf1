@@ -23,7 +23,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (char) =>
 
 const SITE_ORIGIN = (
   process.env.SITE_URL
-  || 'https://freef1.online'
+  || 'https://www.freef1.online'
 ).replace(/\/+$/, '');
 
 type TeamPage = { slug: string; season: number; name: string; entryName: string };

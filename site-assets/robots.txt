@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://freef1.online/sitemap.xml
+Sitemap: https://www.freef1.online/sitemap.xml
