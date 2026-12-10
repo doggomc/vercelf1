@@ -261,15 +261,12 @@ function paintSnapshot(snap: TimingSnapshot): void {
             const cls = [`is-${m.kind}`, RC_FLAG_KINDS.has(m.kind) ? 'is-flag' : '', i === 0 ? 'is-latest' : '', arrived ? 'is-new' : '']
               .filter(Boolean).join(' ');
             return `<li class="lt-rc-item ${cls}" style="--i:${Math.min(i, 12)}">
-              <span class="lt-rc-node" aria-hidden="true"></span>
-              <div class="lt-rc-card">
-                <div class="lt-rc-meta">
-                  <span class="lt-rc-kind">${esc(m.label)}</span>
-                  ${i === 0 ? '<span class="lt-rc-live">Latest</span>' : ''}
-                  <span class="lt-rc-when">${m.time ? `<span class="lt-rc-time">${esc(m.time)}</span>` : ''}${m.lap ? `<span class="lt-rc-lap">${esc(m.lap)}</span>` : ''}</span>
-                </div>
-                <p class="lt-rc-msg">${rcMessageHtml(m.message)}</p>
+              <div class="lt-rc-meta">
+                <span class="lt-rc-kind">${esc(m.label)}</span>
+                ${i === 0 ? '<span class="lt-rc-live">Latest</span>' : ''}
+                <span class="lt-rc-when">${m.time ? `<span class="lt-rc-time">${esc(m.time)}</span>` : ''}${m.lap ? `<span class="lt-rc-lap">${esc(m.lap)}</span>` : ''}</span>
               </div>
+              <p class="lt-rc-msg">${rcMessageHtml(m.message)}</p>
             </li>`;
           }).join('')
         : '<li class="lt-muted">No race-control messages recorded for this session.</li>';

@@ -90,6 +90,21 @@ describe('race control messages', () => {
       'chequered', 'double-yellow', 'green-flag', 'red-flag', 'yellow-flag']);
   });
 
+  /* The panel sat apart from the rest of the site: fourteen accent colours, glowing dots, a
+     timeline rail, warning stripes and a sweeping highlight. It is a log a visitor scans during a
+     session, so every kind still names a colour, but only the kinds that stop or marshal the
+     session are allowed to paint one onto the row. */
+  it('keeps the neutral kinds neutral and never tints a whole card', () => {
+    const css = readFileSync(new URL('../src/styles/layout.css', import.meta.url), 'utf8');
+    const block = css.slice(css.indexOf('.lt-rc-list {'), css.indexOf('.lt-radio-row {'));
+    for (const gone of ['.lt-rc-node', '.lt-rc-card', 'ltRcSweep', 'ltRcPing', 'ltRcBlink', 'repeating-linear-gradient']) {
+      expect(block, `${gone} should be gone`).not.toContain(gone);
+    }
+    // The row is the card: same surface and border as the radio row.
+    expect(block).toMatch(/\.lt-rc-item \{[^}]*background: rgba\(255,255,255,\.035\)/);
+    expect(block).toMatch(/\.lt-rc-item \{[^}]*border: 1px solid var\(--line\)/);
+  });
+
   it('gives every kind its colour in the stylesheet and draws the message with it', () => {
     const css = readFileSync(new URL('../src/styles/layout.css', import.meta.url), 'utf8');
     const page = readFileSync(new URL('../src/pages/live-timing.ts', import.meta.url), 'utf8');
