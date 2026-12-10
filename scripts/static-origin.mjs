@@ -83,7 +83,7 @@ function pages(label, value) {
   }
   const metadata = { version: 1, origin, fingerprint: digest };
   writeFileSync(join(output, 'release.json'), JSON.stringify(metadata) + '\n');
-  writeFileSync(join(output, '_headers'), '/bundles/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n/font-cache/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n/assets/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=86400, must-revalidate\n/release.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=0, must-revalidate\n');
+  writeFileSync(join(output, '_headers'), '/bundles/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n/font-cache/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n/assets/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=31536000, immutable\n/release.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=0, must-revalidate\n');
   writeFileSync(join(output, '404.html'), '<!doctype html><title>Not found</title><h1>Not found</h1>\n');
   console.log(`Static assets prepared: ${files(output).length} files, fingerprint ${digest}`);
 }
@@ -117,7 +117,11 @@ async function link(label) {
         if (JSON.parse(transformed).icons.some(icon => /^(?:https?:)?\/\/(?:www\.)?freef1\.online\//.test(String(icon.src)))) throw new Error('Manifest icon still on the site origin');
         writeFileSync(file, transformed); linkedManifests++;
       }
-      console.log(`Linked ${count} HTML files and ${linkedManifests} manifests to verified release ${origin}`); return;
+      /* The pages and manifests now name the Pages origin, so Vercel keeps no copy of these: a
+         file served from both origins is billed twice and can drift. The staged set under
+         pages-static/ is the only copy that ships to Cloudflare. */
+      for (const dir of dirs) rmSync(join(dist, dir), { recursive: true, force: true });
+      console.log(`Linked ${count} HTML files and ${linkedManifests} manifests to verified release ${origin}; pruned local ${dirs.join(', ')}`); return;
     } catch (error) { lastError = error; if (attempt < 17) await new Promise(r => setTimeout(r, 5000)); }
   }
   throw new Error(`Unable to link matching Pages assets: ${lastError?.message}`);

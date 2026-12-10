@@ -102,3 +102,31 @@ describe('baked CDN images', () => {
     expect(strays).toEqual([]);
   });
 });
+
+describe('every asset goes through the static offload', () => {
+  const read = (p: string) => readFileSync(p, 'utf8');
+
+  it('stages the three directories that hold every hashed asset', () => {
+    const script = read('scripts/static-origin.mjs');
+    expect(script).toMatch(/const dirs = \['bundles', 'font-cache', 'assets'\]/);
+  });
+
+  it('serves /assets/* as immutable, so repeat views never revalidate', () => {
+    const script = read('scripts/static-origin.mjs');
+    expect(script).toMatch(/\/assets\/\*[^`]*Cache-Control: public, max-age=31536000, immutable/);
+    expect(script).not.toMatch(/\/assets\/\*[^`]*max-age=86400, must-revalidate/);
+  });
+
+  it('prunes the local copies after linking, so Vercel serves no duplicate', () => {
+    const script = read('scripts/static-origin.mjs');
+    /* Without this, assets/, bundles/ and font-cache/ ship to both Vercel and Cloudflare: every
+       asset is billed twice and the two copies can drift. */
+    expect(script).toMatch(/for \(const dir of dirs\) rmSync\(join\(dist, dir\)/);
+  });
+
+  it('keeps the baked images inside the offloaded assets directory', () => {
+    /* A baked file outside assets/ would be served by Vercel, which is what the offload exists
+       to prevent. */
+    for (const file of manifest.files) expect(file.startsWith('/assets/')).toBe(true);
+  });
+});
