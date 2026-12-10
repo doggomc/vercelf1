@@ -2647,6 +2647,31 @@ body[data-page="team"] .dp-fact-label .dp-label-icon { width: 14px; height: 14px
 @media (hover:none) {
   .explore-cards .ex-ico,.explore-cards .ex-go { -webkit-backdrop-filter:none; backdrop-filter:none; }
 }
+/* The Other page's chip cards, on the home page: same bar, tile and type, with the arrow
+   that every other home card carries. Fits under the bento without a second heading. */
+.explore-cards .ex-chips { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px; }
+.explore-cards .ex-chipcard { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:var(--radius); background:var(--card); box-shadow:var(--shadow-raised); min-width:0; transition:background-color .3s var(--ease),transform .3s var(--ease); }
+.explore-cards .ex-chipcard::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(120% 90% at 20% 110%,color-mix(in srgb,var(--tc) 26%,transparent),transparent 68%); }
+.explore-cards .ec-top { display:flex; align-items:center; gap:10px; flex:none; }
+.explore-cards .ec-bar { width:3px; height:24px; border-radius:2px; background:var(--tc); flex:none; }
+.explore-cards .ec-ico { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.07); color:var(--fg-2); transition:color .3s var(--ease),background-color .3s var(--ease); }
+.explore-cards .ec-ico svg { width:18px; height:18px; display:block; }
+.explore-cards .ec-body { display:flex; flex-direction:column; min-width:0; flex:1; }
+.explore-cards .ec-name { font-family:var(--font-display); font-weight:700; font-size:16.5px; letter-spacing:-.01em; color:var(--white); }
+.explore-cards .ec-sub { font-size:12px; color:var(--fg-3); margin-top:3px; }
+.explore-cards .ec-go { width:30px; height:30px; border-radius:50%; flex:none; display:grid; place-items:center; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); color:#fff; transition:transform .3s var(--ease),background-color .3s var(--ease); }
+.explore-cards .ec-go svg { width:15px; height:15px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .explore-cards .ex-chipcard:hover { background:var(--card-2); transform:translateY(-3px); }
+  .explore-cards .ex-chipcard:hover .ec-ico { color:var(--white); background:rgba(255,255,255,.11); }
+  .explore-cards .ex-chipcard:hover .ec-go { transform:translate(2px,-2px); background:rgba(255,255,255,.2); }
+}
+@media (prefers-reduced-motion:reduce) { .explore-cards .ex-chipcard,.explore-cards .ec-go { transition:none; } }
+@media (max-width:699px) {
+  /* Two columns would squeeze the sub-line; phones get one full-width chip card each. */
+  .explore-cards .ex-chips { grid-template-columns:1fr; }
+  .explore-cards .ec-sub { font-size:11.5px; }
+}
 @media (max-width:699px) {
   .explore-cards .ex-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:minmax(160px,auto); }
   .explore-cards .ex-feat { grid-column:span 2; grid-row:span 2; min-height:270px; }
