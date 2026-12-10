@@ -6,8 +6,7 @@
    neither picture keeps the portrait the card was drawn with. */
 import { seasonNumber } from '../data/driver-numbers';
 import { pastDriverHref } from '../data/past-driver-seasons';
-import { pastDriverPhoto } from '../data/past-photos';
-import { pastCar } from '../data/past-car';
+import { pastCar, pastDriverPhoto } from '../data/past-photos';
 import { pastPortraitOf } from '../data/past-portraits';
 import type { StandingRow } from './driver-core';
 

@@ -56,9 +56,7 @@ describe('the team index', () => {
 
   it('has a page for every champion, in the season it won', () => {
     const winners = Object.entries(index.champions);
-    /* Every finished season from 2015 to the one before the season on show has a champion. */
-    expect(winners.length).toBe(SITE_SEASON - FIRST_SEASON);
-    expect(Number(winners.at(-1)?.[0])).toBe(SITE_SEASON - 1);
+    expect(winners.length).toBe(SITE_SEASON - FIRST_SEASON + 1);
     for (const [season, constructorId] of winners) {
       expect(findTeamPageByConstructor(constructorId, Number(season))).not.toBeNull();
     }
@@ -96,9 +94,7 @@ describe('a team page of any season', () => {
   it('gives the season on show the one address it has always had', () => {
     expect(teamPageHref(findTeamPage('ferrari', SITE_SEASON)!)).toBe('/teams/ferrari/');
     expect(teamPageHref(findTeamPage('sauber', 2015)!)).toBe('/teams/sauber/2015/');
-    /* Audi's 2027 page is the season on show's, which has the one address the team pages have always had. */
-    expect(teamPageHref(findTeamPage('audi', 2027)!)).toBe('/teams/audi/');
-    expect(teamPageHref(findTeamPage('audi', 2026)!)).toBe('/teams/audi/2026/');
+    expect(teamPageHref(findTeamPage('audi', 2027)!)).toBe('/teams/audi/2027/');
   });
 
   it('follows a team across its names, newest season first', () => {
@@ -227,13 +223,10 @@ describe('a season of any year', () => {
     expect(mclaren.races).toHaveLength(22);
     expect(mclaren.sprints.map((race) => race.round)).toEqual(['10', '14', '19']);
     expect(mclaren.sprints[0].results.map((car) => [car.code, car.position, car.points])).toEqual([['NOR', '5', '0'], ['RIC', '6', '0']]);
-    /* The season before it is read the same way. */
-    const before = await loadTeamSeason('ferrari', 2026);
-    expect(before.races.length).toBeGreaterThanOrEqual(22);
-    expect(before.round).toBe(String(before.races.at(-1)?.round));
-    /* The season on show has not raced, so its team page has no rounds yet and says so. */
+    /* The season on show is read the same way. */
     const current = await loadTeamSeason('ferrari');
-    expect(current).toEqual({ races: [], sprints: [], round: '0' });
+    expect(current.races.length).toBeGreaterThanOrEqual(22);
+    expect(current.round).toBe(String(current.races.at(-1)?.round));
   });
 
   it('has no rounds for a constructor that did not race that season', async () => {
@@ -295,7 +288,7 @@ describe('the teams list of another season', () => {
     ]);
     expect(cards.slice(3).every((card) => card.position === '' && card.meta === '2015 constructor')).toBe(true);
     /* The logo the team carries today, and the photograph of that season's car. */
-    expect(cards[0].logo).toBe(teamLogoOf(SITE_SEASON, 'mercedes', 96));
+    expect(cards[0].logo).toBe('https://media.formula1.com/image/upload/c_lfill,w_96/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogowhite.webp');
     expect(cards.every((card) => card.logo && card.car?.photo && card.car.src.startsWith('/assets/past-cars/2015/'))).toBe(true);
     /* Manor has no entry on the grid today: its initials, white on nothing. */
     expect(cards.find((card) => card.name === 'Manor Marussia')?.logo.startsWith('data:image/svg+xml,')).toBe(true);
@@ -319,9 +312,9 @@ describe('the teams list of another season', () => {
     expect(names('toro-rosso')).toEqual(['Pierre Gasly', 'Alexander Albon']);
     /* The logo of the team today, and the colour the team raced in that season. */
     const alfa = cards.find((card) => card.href === '/teams/alfa-romeo/2019/');
-    expect(alfa?.logo).toBe(teamLogoOf(SITE_SEASON, 'audi', 96));
+    expect(alfa?.logo).toBe('https://media.formula1.com/image/upload/c_lfill,w_96/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp');
     expect(alfa?.color).toBe('#B1202A');
-    expect(cards.every((card) => card.logo.includes(`/common/f1/${SITE_SEASON}/`) && card.logo.endsWith('logowhite.webp'))).toBe(true);
+    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.logo.endsWith('logowhite.webp'))).toBe(true);
     /* The face the 2018-redesign folder holds for that season. */
     expect(cards.find((card) => card.href === '/teams/red-bull-racing/2019/')?.drivers[0].face)
       .toBe('https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,b_rgb:303136,w_128,h_128/q_auto/content/dam/fom-website/2018-redesign-assets/drivers/2019/MaxVer01.png');
@@ -338,15 +331,13 @@ describe('the teams list of another season', () => {
     expect(cards.find((card) => card.href === '/teams/williams/2025/')?.drivers[1]).toEqual({ name: 'Logan Sargeant', face: '' });
   });
 
-  it('shows the season on show from the index alone while it has no standings, and asks for nothing', () => {
-    /* The season on show has not started: the entry list paints the grid, each team at the one
-       address the season on show has. */
+  it('shows the season after the one on show from the index alone, and asks for no standings', () => {
     const cards = seasonCards(2027, null, null);
     expect(cards).toHaveLength(11);
-    expect(cards.every((card) => /^\/teams\/[a-z0-9-]+\/$/.test(card.href) && findTeamPage(card.href.split('/')[2], 2027))).toBe(true);
+    expect(cards.every((card) => /^\/teams\/[a-z0-9-]+\/2027\/$/.test(card.href) && findTeamPage(card.href.split('/')[2], 2027))).toBe(true);
     expect(cards.every((card) => card.position === '' && card.meta === '2027 constructor' && card.drivers.length === 2)).toBe(true);
     /* The library's 2027 folder holds the 2026 car, so the grid shows a solid grey car instead. */
-    expect(cards.every((card) => card.logo.includes('/common/f1/2027/') && card.car?.src === CAR_PLACEHOLDER_SMALL && !card.car.photo)).toBe(true);
+    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.car?.src === CAR_PLACEHOLDER_SMALL && !card.car.photo)).toBe(true);
     expect(cards.every((card) => card.car?.alt === 'The 2027 car has not been revealed yet')).toBe(true);
     expect(cards.map((card) => card.name)).toContain('Audi');
     /* A driver the grid's portrait map holds is shown from the season's own folder. */
@@ -382,13 +373,11 @@ describe('the teams list of another season', () => {
     const alfa = findTeamPage('alfa-romeo', 2019)!;
     const kick = findTeamPage('kick-sauber', 2024)!;
     const audi = findTeamPage('audi', 2027)!;
-    /* The past pages carry the logo the team races under today; the season on show carries its
-       own season's folder. */
-    const audiToday = 'https://media.formula1.com/image/upload/c_lfill,w_160/q_auto/v1740000001/common/f1/2027/audi/2027audilogowhite.webp';
+    const audiToday = 'https://media.formula1.com/image/upload/c_lfill,w_160/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp';
     expect(teamSeasonLogo(sauber, 160)).toBe(audiToday);
     expect(teamSeasonLogo(alfa, 160)).toBe(audiToday);
     expect(teamSeasonLogo(kick, 160)).toBe(audiToday);
-    expect(teamSeasonLogo(audi, 160)).toBe('https://media.formula1.com/image/upload/c_lfill,w_160/q_auto/v1740000001/common/f1/2027/audi/2027audilogowhite.webp');
+    expect(teamSeasonLogo(audi, 160)).toBe(audiToday);
     expect(teamSeasonLogo(findTeamPage('mercedes', 2015)!, 160)).toBe(teamLogoOf(SITE_SEASON, 'mercedes', 160));
     expect(teamSeasonCar(sauber, 480)).toEqual({ src: '/assets/past-cars/2015/sauber.webp', srcset: '', width: 480, height: 270, photo: true });
     expect(teamSeasonCar(kick, 960)).toEqual({

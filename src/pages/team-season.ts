@@ -60,9 +60,6 @@ export function loadTeamSeason(constructorId: string, season: number = SITE_SEAS
   const promise = import('../data/baked-seasons')
     .then((module) => Promise.all([module.bakedSeason(season), module.bakedResults(season)]))
     .then(([standings, baked]) => {
-      /* The season on show has no results until its first race: it has a season with no rounds,
-         not a failed read. */
-      if (season === SITE_SEASON && !baked) return { races: [], sprints: [], round: '0' };
       if (!standings || !baked) throw new Error(`The ${season} season is not baked into the site`);
       const rounds = new Map(baked.races.map((round) => [round[0], round]));
       const driverOf = new Map(standings.drivers.map((row) => [row.Driver.driverId, row.Driver]));

@@ -33,24 +33,19 @@ const FLAGS: Record<number, string[]> = {
 const asset = (href: string) => resolve(ROOT, href.replace(/^\//, ''));
 
 describe('2027 season', () => {
-  /* The first test is a tripwire for the switch: it names the season the site shows. The last
-     test then reports any blank left in the active season. */
-  it('shows 2027: the config, the schedule and the pages agree', () => {
+  /* The first test is a tripwire for the switch: when the site moves to 2027, change the season
+     and the round count here; the last test then reports any blank left in the active season. */
+  it('is prepared but not active: the site still shows 2026', () => {
     expect(SEASONS).toEqual([2026, 2027]);
     expect(SEASONS).toContain(SITE_SEASON);
-    expect(SITE_SEASON).toBe(2027);
+    expect(SITE_SEASON).toBe(2026);
     expect(SCHEDULE_SEASON).toBe(SITE_SEASON);
-    expect(schedule).toEqual(scheduleFor(2027));
+    expect(schedule).toEqual(scheduleFor(2026));
     // The pages must ship the active calendar alone, so schedule.ts names its file.
     expect(readFileSync(resolve(ROOT, 'src/data/schedule.ts'), 'utf8')).toContain(`./schedule-${SITE_SEASON}`);
-    expect(readFileSync(resolve(ROOT, 'src/data/schedule.ts'), 'utf8')).not.toContain('./schedule-2026');
-    expect(schedule).toHaveLength(24);
+    expect(readFileSync(resolve(ROOT, 'src/data/schedule.ts'), 'utf8')).not.toContain('./schedule-2027');
+    expect(schedule).toHaveLength(23);
     expect(scheduleFor(2025)).toEqual([]);
-  });
-
-  it('keeps the 2026 calendar for the replay archive and past seasons', () => {
-    expect(scheduleFor(2026)).toHaveLength(23);
-    expect(SEASONS).toContain(2026);
   });
 
   it('has the official 24-round calendar with 10 sprint weekends', () => {
@@ -134,11 +129,7 @@ describe('2027 season', () => {
 
   it('the active season has no blanks', () => {
     const blanks: string[] = [];
-    /* The one accepted blank: weelo publishes its stream ids per season and has not published
-       2027's. Until they arrive the cockpit draws its feeds from elsewhere; it must never fall
-       back to 2026's ids, which name the wrong season. Delete this exemption when
-       FEEDS_BY_SEASON[2027] is filled. */
-    if (!SPECIALS.length && SITE_SEASON !== 2027) blanks.push(`FEEDS_BY_SEASON[${SITE_SEASON}] is empty`);
+    if (!SPECIALS.length) blanks.push(`FEEDS_BY_SEASON[${SITE_SEASON}] is empty`);
     if (SEASON_ROUNDS !== schedule.length) blanks.push(`SEASON_ROUNDS is ${SEASON_ROUNDS} but the ${SITE_SEASON} calendar has ${schedule.length} rounds`);
     const artDir = SITE_SEASON === 2026 ? '/assets/replay-circuits' : `/assets/replay-circuits/${SITE_SEASON}`;
     for (const event of schedule) {

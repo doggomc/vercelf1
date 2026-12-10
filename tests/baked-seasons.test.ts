@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SITE_SEASON } from '../src/config';
 import { BAKED_SEASONS, bakedCalendar, bakedResults, bakedRound, bakedSeason, isBaked } from '../src/data/baked-seasons';
@@ -13,18 +11,14 @@ import { loadSeason as loadCalendar } from '../src/pages/schedule-seasons';
 import { loadTeamSeason } from '../src/pages/team-season';
 import { loadConstructorStandings } from '../src/pages/team-view';
 
-const ROOT = resolve(import.meta.dirname, '..');
-
-/* Every past season the switchers offer, oldest first: each is baked in by scripts/bake-season.mjs.
-   The season on show has not started, so it has no results to bake and the loop stops before it. */
-const seasons = Array.from({ length: SITE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index);
-const past = seasons;
+/* Every season the switchers offer, oldest first: each is baked in by scripts/bake-season.mjs. */
+const seasons = Array.from({ length: SITE_SEASON - FIRST_SEASON + 1 }, (_, index) => FIRST_SEASON + index);
+const past = seasons.filter((season) => season < SITE_SEASON);
 
 describe('the seasons baked into the site', () => {
-  it('are every season the switchers offer before the one on show', () => {
+  it('are every season the switchers offer, up to the one on show', () => {
     expect([...BAKED_SEASONS]).toEqual(seasons);
     expect(seasons.every(isBaked)).toBe(true);
-    expect(isBaked(SITE_SEASON)).toBe(false);
     expect(isBaked(SITE_SEASON + 1)).toBe(false);
     expect(isBaked(FIRST_SEASON - 1)).toBe(false);
   });
@@ -78,9 +72,7 @@ describe('the seasons baked into the site', () => {
   }
 
   it('gives every past weekend the address of its Grand Prix page', async () => {
-    /* A season the site keeps a calendar file for builds its pages from that file, so it is not
-       listed in PAST_SEASONS; every older season is. */
-    for (const season of past.filter((year) => !existsSync(resolve(ROOT, `src/data/schedule-${year}.ts`)))) {
+    for (const season of past) {
       const races = (await bakedCalendar(season))!.MRData.RaceTable.Races;
       expect(races.map((race) => Number(race.round)), `${season} rounds`).toEqual(PAST_SEASONS[season].map((round) => round.round));
       for (const [index, race] of races.entries()) {
@@ -93,7 +85,7 @@ describe('the seasons baked into the site', () => {
   });
 
   it('holds a sprint exactly where a past season\'s calendar has one', async () => {
-    const sprints: Record<number, number> = { 2021: 3, 2022: 3, 2023: 6, 2024: 6, 2025: 6, 2026: 6 };
+    const sprints: Record<number, number> = { 2021: 3, 2022: 3, 2023: 6, 2024: 6, 2025: 6 };
     for (const season of past) {
       const [calendar, rows] = await Promise.all([bakedCalendar(season), bakedResults(season)]);
       const withSprint = calendar!.MRData.RaceTable.Races.filter((race) => race.Sprint).map((race) => Number(race.round));
@@ -110,22 +102,22 @@ describe('the seasons baked into the site', () => {
         if (number) expect(row.Driver.permanentNumber, `${season} ${row.Driver.driverId}`).toBe(number);
       }
     }
-    /* The season on show has no feed results, so its numbers come from the hand-kept entry list. */
-    expect(seasonNumber(SITE_SEASON, 'norris')).toBe('4');
-    expect(seasonNumber(SITE_SEASON, 'max_verstappen')).toBe('3');
+    /* The season on show keeps the number the feed's own record of the driver holds. */
+    const current = await bakedSeason(SITE_SEASON);
+    expect(current!.drivers.find((row) => row.Driver.driverId === 'norris')?.Driver.permanentNumber).toBe('1');
   });
 
   it('answers a page of any baked season without asking the feed', async () => {
     const fetch = vi.fn(() => { throw new Error('the feed was asked'); });
     vi.stubGlobal('fetch', fetch);
     try {
-      for (const season of [2015, 2021, SITE_SEASON - 1]) {
+      for (const season of [2015, 2021, SITE_SEASON]) {
         const [{ rows }, constructors, driver, team, calendar] = await Promise.all([
           loadStandings(season),
           loadConstructorStandings(season),
-          loadDriverSeason('max_verstappen', season),
+          loadDriverSeason(season === SITE_SEASON ? 'norris' : 'max_verstappen', season),
           loadTeamSeason(season === 2015 ? 'ferrari' : 'mclaren', season),
-          loadCalendar(season),
+          loadCalendar(season < SITE_SEASON ? season : 2019),
         ]);
         expect(rows.length, `${season} drivers`).toBeGreaterThanOrEqual(20);
         expect(constructors.length, `${season} constructors`).toBeGreaterThanOrEqual(10);

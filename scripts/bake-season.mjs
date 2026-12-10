@@ -65,7 +65,7 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 async function getJson(path) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(`${BASE}${path}`, { headers: { accept: 'application/json', 'user-agent': 'freef1-build' } });
+      const response = await fetch(`${BASE}${path}`, { headers: { accept: 'application/json' } });
       if (response.status === 403 || response.status === 429 || response.status >= 500) {
         throw Object.assign(new Error(`HTTP ${response.status} for ${path}`), { retry: Number(response.headers.get('retry-after')) || 0 });
       }
@@ -273,12 +273,10 @@ if (problems.length) {
   process.exit(1);
 }
 
-/* The weekends of a season, as the Schedule page and every Grand Prix page of that season read
-   them instead of asking the feed. The season on show reads its own calendar file instead, so a
-   bake of it skips this; a season that has finished keeps one here even if it once had a file. */
+/* The weekends of a season the site holds no calendar file for: the Schedule page and every
+   Grand Prix page of that season read them instead of asking the feed. */
 let calendarRounds = 0;
-const siteSeason = Number((readFileSync(resolve(ROOT, 'src/config.ts'), 'utf8').match(/SITE_SEASON(?:\s*:\s*number)?\s*=\s*(\d{4})/) ?? [])[1]);
-if (Number(year) !== siteSeason) {
+if (!existsSync(resolve(ROOT, `src/data/schedule-${year}.ts`))) {
   const data = dumpDir
     ? JSON.parse(readFileSync(resolve(dumpDir, 'calendar.json'), 'utf8'))
     : await getJson(`/${year}.json?limit=100`);

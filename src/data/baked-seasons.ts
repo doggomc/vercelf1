@@ -68,7 +68,6 @@ const calendars: Record<number, () => Promise<BakedCalendar>> = {
   2023: () => import('./season-2023-calendar.json').then((module) => module.default),
   2024: () => import('./season-2024-calendar.json').then((module) => module.default),
   2025: () => import('./season-2025-calendar.json').then((module) => module.default),
-  2026: () => import('./season-2026-calendar.json').then((module) => module.default),
 };
 
 /** Every season the site holds, oldest first. */

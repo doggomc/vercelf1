@@ -100,7 +100,7 @@ export function teammateOf(rows: StandingRow[], driver: DriverRef, season: numbe
   const mine = rows.find((row) => row.Driver.driverId === driver.driverId);
   const team = mine?.Constructors?.[0]?.name;
   if (!team) return null;
-  if (season === 2026 && mine?.Constructors?.[0]?.constructorId === 'haas') {
+  if (season === SITE_SEASON && SITE_SEASON === 2026 && mine?.Constructors?.[0]?.constructorId === 'haas') {
     const role = haasSeasonRole(driver.driverId);
     const target = role === 'brazil-entry' && driver.driverId === 'bearman' ? 'rafael_camara'
       : role === 'brazil-entry' || role === 'former' || role === 'mexico-stand-in' ? 'bearman' : null;

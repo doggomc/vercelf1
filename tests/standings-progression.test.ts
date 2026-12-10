@@ -33,7 +33,7 @@ describe('the season a chart is drawn for',()=>{
     const {loadProgression}=await import('../src/features/standings-progression');
     /* 2020 is left out: Racing Point was docked 15 points after the season, so its results and
        the final standings do not add up and the chart refuses the season, as it always has. */
-    for(const [season,rounds] of [[2015,19],[2018,21],[2021,22],[2024,24],[2025,24],[2026,23]] as const){
+    for(const [season,rounds] of [[2015,19],[2018,21],[2021,22],[2024,24],[2025,24],[SITE_SEASON,23]] as const){
       const data=await loadProgression(season);
       expect(data.rounds,`${season} rounds`).toEqual(Array.from({length:rounds},(_,index)=>index+1));
       expect(data.drivers,`${season} drivers`).toHaveLength(6);

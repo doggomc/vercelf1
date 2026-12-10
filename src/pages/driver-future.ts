@@ -2,7 +2,7 @@
    standings and no results to show. Loaded only for such a page, so a finished season's profile
    carries none of it. Every link on the page stays in the season it is about: the team, the
    teammate and the other drivers of the entry list open the pages of that same season. */
-import { JOLPI, SITE_SEASON } from '../config';
+import { JOLPI } from '../config';
 import { CAR_PLACEHOLDER_SMALL } from '../data/car-placeholder';
 import { bornFacts, displayName, splitName } from '../data/driver-facts';
 import { NATIONALITY_FLAG } from '../data/driver-flags';
@@ -31,13 +31,6 @@ export const entryOf = (slug: string, season: number): Entered | null =>
 const seasonPortrait = (driverId: string, season: number, width: 320 | 600): string => {
   const file = DRIVER_PORTRAIT[PORTRAIT_ALIAS[driverId] ?? driverId];
   return file ? portraitOfSeason(file, season, width) : portrait(driverId, width);
-};
-
-/** The season on show has the one address a driver page has always had; another season's page
- *  carries the year, and is linked only when the build wrote one. */
-const driverHref = (driver: LineupDriver, year: number): string => {
-  const slug = driverSlug(driver);
-  return year === SITE_SEASON ? `/drivers/${slug}/` : pastDriverHref(displayName(driver.givenName, driver.familyName), year) ?? '';
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -130,7 +123,7 @@ export function paintFuture(slug: string, year: number): void {
     ? `<div class="dp-battle">
         <span class="dp-battle-side"><span class="dp-battle-name">${esc(last)}</span></span>
         <span class="dp-vs">vs</span>
-        <a class="dp-battle-side" href="${esc(driverHref(mate.driver, year))}"><span class="dp-battle-name">${esc(mate.driver.familyName)}</span></a>
+        <a class="dp-battle-side" href="${esc(pastDriverHref(displayName(mate.driver.givenName, mate.driver.familyName), year) ?? '')}"><span class="dp-battle-name">${esc(mate.driver.familyName)}</span></a>
       </div>
       <p class="dp-battle-note">The head-to-head begins with the first race.</p>`
     : '<p class="dp-muted">No teammate is listed yet.</p>');
@@ -154,7 +147,7 @@ export function paintFuture(slug: string, year: number): void {
   if (heading) heading.textContent = `${year} entry list`;
   show('dpStandings', entered.map(({ page: otherTeam, driver: other }) => {
     const active = other === driver;
-    const otherHref = driverHref(other, year);
+    const otherHref = pastDriverHref(displayName(other.givenName, other.familyName), year);
     const inner = `<span class="dp-standing-bar" style="background:${esc(teamSeasonColor(otherTeam))}"></span><img class="dp-standing-photo" src="${esc(seasonPortrait(other.driverId, year, 320))}" alt="" width="32" height="32" loading="lazy" decoding="async">`
       + `<span class="dp-standing-name"><b>${esc(other.familyName)}</b><small>${esc(otherTeam.name)}</small></span>`;
     const cell = otherHref

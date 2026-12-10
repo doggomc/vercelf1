@@ -1,4 +1,4 @@
-/* The winner of every race of 2015-2026, by round: [family name, full name, team].
+/* The winner of every race of 2015-2025, by round: [family name, full name, team].
 
    A past season's card on /schedule shows the winner on its chip the way the season on show
    does, without a second request for results. The team is Jolpica's constructor name, the one
@@ -263,31 +263,6 @@ export const PAST_WINNERS: Record<number, PastWinner[]> = {
     ['Norris', 'Lando Norris', 'McLaren'],
     ['Verstappen', 'Max Verstappen', 'Red Bull'],
     ['Verstappen', 'Max Verstappen', 'Red Bull'],
-    ['Verstappen', 'Max Verstappen', 'Red Bull'],
-  ],
-  2026: [
-    ['Russell', 'George Russell', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Hamilton', 'Lewis Hamilton', 'Ferrari'],
-    ['Russell', 'George Russell', 'Mercedes'],
-    ['Leclerc', 'Charles Leclerc', 'Ferrari'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Norris', 'Lando Norris', 'McLaren'],
-    ['Norris', 'Lando Norris', 'McLaren'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Russell', 'George Russell', 'Mercedes'],
-    ['Verstappen', 'Max Verstappen', 'Red Bull'],
-    ['Verstappen', 'Max Verstappen', 'Red Bull'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
-    ['Verstappen', 'Max Verstappen', 'Red Bull'],
-    ['Norris', 'Lando Norris', 'McLaren'],
-    ['Verstappen', 'Max Verstappen', 'Red Bull'],
-    ['Antonelli', 'Kimi Antonelli', 'Mercedes'],
     ['Verstappen', 'Max Verstappen', 'Red Bull'],
   ],
 };

@@ -165,10 +165,8 @@ async function paint(): Promise<void> {
   const standings = await (year > SITE_SEASON ? loadStandings(year) : withRetry(() => loadStandings(year))).catch(() => null);
   if (!standings) {
     /* The page of a season that has not started is the entry the team index records, and every
-       link on it stays in that season. That is the season after the one on show, and it is the
-       season on show itself until its first standings are published. A past season that has no
-       standings is a failed read, and says so. */
-    if (year >= SITE_SEASON) await import('./driver-future').then((module) => module.paintFuture(slug, year), unavailable);
+       link on it stays in that season. */
+    if (year > SITE_SEASON) await import('./driver-future').then((module) => module.paintFuture(slug, year), unavailable);
     else unavailable();
     return;
   }

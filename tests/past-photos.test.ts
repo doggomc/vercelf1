@@ -1,11 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SITE_SEASON } from '../src/config';
 import { PAST_CAR_CREDITS, PAST_DRIVER_CREDITS } from '../src/data/past-photo-credits';
-import { PAST_CAR, PAST_DRIVER_PHOTO, pastDriverPhoto } from '../src/data/past-photos';
-import { PAST_CAR_CDN } from '../src/data/past-cars-2026';
-import { pastCar } from '../src/data/past-car';
+import { PAST_CAR, PAST_DRIVER_PHOTO, pastCar, pastDriverPhoto } from '../src/data/past-photos';
 import { FIRST_SEASON } from '../src/data/seasons';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -43,18 +41,10 @@ describe('past-season photographs', () => {
     }
   });
 
-  it('gives every season the switcher offers a picture of its cars', () => {
-    /* Photographs for every season up to 2025, and the library's renders for 2026, the newest
-       finished season, where the site has no photograph to credit. Whichever way, every season
-       the switcher offers has a car to show for every constructor on its grid. */
-    const seasons = Array.from({ length: SITE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index);
-    expect(Object.keys(PAST_CAR).map(Number).sort((a, b) => a - b)).toEqual(seasons.filter((season) => !(season in PAST_CAR_CDN)));
+  it('covers every season the switcher offers', () => {
+    expect(Object.keys(PAST_CAR).map(Number).sort((a, b) => a - b))
+      .toEqual(Array.from({ length: SITE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index));
     for (const cars of Object.values(PAST_CAR)) expect(Object.keys(cars).length).toBeGreaterThanOrEqual(10);
-    const index = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-team-seasons.json'), 'utf8')) as
-      { pages: Array<{ season: number; constructorId: string; cdn?: string }> };
-    for (const page of index.pages.filter((page) => page.season >= FIRST_SEASON && page.season < SITE_SEASON)) {
-      expect(pastCar(page.season, page.constructorId), `${page.season} ${page.constructorId}`).not.toBeNull();
-    }
   });
 
   it('credits every photograph', () => {

@@ -15,13 +15,9 @@ describe('season labels in the static pages', () => {
     }
   });
 
-  it('rewrites each page once: a second pass changes nothing', () => {
-    /* The pages are authored for one season and rewritten for the one on show at build time, so
-       the source no longer matches the active season. What must hold is that the rewrite settles:
-       a page it has already rewritten is left alone. */
+  it('leaves the pages exactly as written while their season is the one on show', () => {
     for (const file of Object.keys(SEASON_HTML_RULES)) {
-      const once = seasonizeHtml(file, page(file));
-      expect(seasonizeHtml(file, once), file).toBe(once);
+      expect(seasonizeHtml(file, page(file)), file).toBe(page(file));
     }
   });
 

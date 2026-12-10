@@ -9,8 +9,8 @@ describe('the number a driver raced under in a season', () => {
     /* Max Verstappen: 33 until he was champion, the champion's 1 while he was, then 3. */
     for (const season of [2015, 2018, 2021]) expect(seasonNumber(season, 'max_verstappen')).toBe('33');
     for (const season of [2022, 2023, 2024, 2025]) expect(seasonNumber(season, 'max_verstappen')).toBe('1');
-    /* The season on show has not run yet, so its numbers are the entry list kept by hand. */
-    expect(seasonNumber(SITE_SEASON, 'max_verstappen')).toBe('3');
+    /* The season on show is read from the feed, which knows him by 3. */
+    expect(seasonNumber(SITE_SEASON, 'max_verstappen')).toBe('');
     /* A few more who changed theirs. */
     expect(seasonNumber(2025, 'norris')).toBe('4');
     expect(seasonNumber(2019, 'norris')).toBe('4');
@@ -40,9 +40,7 @@ describe('the number a driver raced under in a season', () => {
   it('is known for a season that has not started only where the site has been told', () => {
     /* Lando Norris carried the champion's 1 in 2026; 2027 gives him his own number back. */
     expect(seasonNumber(2027, 'norris')).toBe('4');
-    expect(seasonNumber(SITE_SEASON, 'norris')).toBe('4');
-    /* A season beyond it is unknowable, and says so. */
-    expect(seasonNumber(SITE_SEASON + 1, 'norris')).toBe('');
+    expect(seasonNumber(SITE_SEASON, 'norris')).toBe('');
     expect(seasonNumber(2027, 'antonelli')).toBe('12');
     expect(seasonNumber(2027, 'nobody')).toBe('');
   });

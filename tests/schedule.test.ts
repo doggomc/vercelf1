@@ -21,9 +21,9 @@ describe('embedded calendar', () => {
       for (const session of event.sessions) { expect(session.ts).toBeGreaterThan(previous); previous = session.ts; }
     }
   });
-  it('ships self-hosted circuit thumbnails, host flags, and an ICS feed for all 24 rounds', () => {
-    expect(schedule).toHaveLength(24);
-    expect(ROUND_FLAGS.length).toBe(24);
+  it('ships self-hosted circuit thumbnails, host flags, and an ICS feed for all 23 rounds', () => {
+    expect(schedule).toHaveLength(23);
+    expect(ROUND_FLAGS.length).toBe(23);
     for (const event of schedule) {
       const flag = roundFlagCode(event.round, event.season);
       expect(flag).toMatch(/^[a-z]{2}$/);
@@ -34,11 +34,8 @@ describe('embedded calendar', () => {
     const ics = readFileSync(resolve(ROOT, 'site-assets/calendar/f1.ics'), 'utf8');
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true);
-    /* Every weekend session, plus the season's pre-season testing days when its calendar has them
-       (2027 opens with four, at Sakhir). */
     const totalSessions = schedule.reduce((sum, ev) => sum + ev.sessions.length, 0);
-    const testing = (ics.match(/UID:f1-\d{4}-testing-/g) ?? []).length;
-    expect((ics.match(/BEGIN:VEVENT/g) ?? []).length).toBe(totalSessions + testing);
+    expect((ics.match(/BEGIN:VEVENT/g) ?? []).length).toBe(totalSessions);
   });
   it('formats weekend date spans, countdown clocks and round names cleanly', () => {
     expect(formatWeekendRange(Date.parse('2026-03-06T01:30:00Z'), Date.parse('2026-03-08T04:00:00Z'), 'UTC')).toBe('6–8 Mar');

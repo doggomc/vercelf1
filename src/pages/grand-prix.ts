@@ -194,9 +194,7 @@ async function paint({ event, events, flagCode, api }: Weekend): Promise<void> {
       const full = `${row.Driver.givenName} ${row.Driver.familyName}`;
       return `<tr><td>${esc(row.position)}</td><td>${driverCell(row.Driver.familyName, row.Driver.driverId, team, 'gp-champ-driver', driverHref(full), photos[index])}</td><td>${esc(row.points)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
-  }).catch((error) => { set('gpChampionship', year >= SITE_SEASON && error instanceof Error && error.message === 'Empty standings'
-    ? `The ${year} season has not started yet. The championship shows after the first round.`
-    : 'Standings are unavailable right now.'); });
+  }).catch(() => { set('gpChampionship', 'Standings are unavailable right now.'); });
   const sessionList = $('gpSessions');
   const timed = new Intl.DateTimeFormat(undefined, {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
   const untimed = new Intl.DateTimeFormat(undefined, {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});

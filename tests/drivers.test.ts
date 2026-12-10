@@ -126,7 +126,7 @@ describe('flags and circuits', () => {
     /* The remaining rounds, by the circuit ids the calendar names. */
     const remaining = ['interlagos', 'las_vegas', 'losail', 'yas_marina'];
     expect(remaining.filter((id) => !CIRCUIT_COUNTRY[id])).toEqual([]);
-    expect(schedule.length).toBe(24);
+    expect(schedule.length).toBe(23);
   });
 });
 
