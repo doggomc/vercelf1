@@ -139,3 +139,23 @@ describe('every asset goes through the static offload', () => {
     for (const file of manifest.files) expect(file.startsWith('/assets/')).toBe(true);
   });
 });
+
+describe('the drivers grid is prerendered', () => {
+  const page = readFileSync('dist/drivers.html', 'utf8');
+
+  /* The page used to ship an empty grid and fetch the standings, then the portrait map, then the
+     images: four round trips before the first card existed. These pin the markup being there. */
+  it('carries the whole grid in the markup, not an empty shell', () => {
+    expect(page).not.toContain('id="driverGrid" aria-busy="true"></div>');
+    expect(page.match(/class="driver-card/g)?.length ?? 0).toBeGreaterThan(20);
+  });
+
+  it('tells the client the grid already holds the season on show', () => {
+    expect(page).toMatch(/id="driverGrid"[^>]*data-season="\d{4}"/);
+  });
+
+  it('names only baked portraits, never the upstream CDN', () => {
+    expect(page).not.toContain('media.formula1.com');
+    expect(page).toMatch(/<img src="\/assets\/cdn\/driver\/\d{4}\//);
+  });
+});

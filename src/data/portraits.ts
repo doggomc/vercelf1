@@ -2,7 +2,7 @@
    Deliberately separate from the portrait map itself: the standings page needs
    a head-and-shoulders crop and a leader card's cut-out, but not the 24-entry
    map it would otherwise carry to build two URLs. */
-import { SITE_SEASON } from '../config';
+import { SITE_SEASON } from '../season';
 import { cdnImage } from './cdn-local';
 
 const PORTRAIT_BASE = 'https://media.formula1.com/image/upload';

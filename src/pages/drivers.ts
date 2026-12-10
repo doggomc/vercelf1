@@ -25,13 +25,19 @@ async function showCurrent(): Promise<void> {
   try {
     const { SEASON_2026: { drivers: rows, round } } = await import('../data/season-2026');
     if (wanted !== SITE_SEASON) return;
-    if (grid) {
+    /* The build writes this season's grid into the page, so on a first visit it is already full
+       and repainting it would throw away markup the browser may already be painting. A visitor
+       coming back from another season finds the grid holding that season and it is redrawn. */
+    if (grid && grid.dataset.season !== String(SITE_SEASON)) {
       /* The portrait map is a chunk of its own, so the shell stays small and the grid paints from
          it the moment it lands. */
       const { portraitOf } = await import('../data/driver-portraits');
       grid.innerHTML = rows.map((row, index) => card(row, index,
         teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`,
         undefined, undefined, portraitOf(row.Driver.driverId, 320))).join('');
+    }
+    if (grid) {
+      grid.dataset.season = String(SITE_SEASON);
       grid.removeAttribute('aria-busy');
     }
     if (status) {
