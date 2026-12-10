@@ -7,6 +7,16 @@ describe('home exploration cards', () => {
   it('includes all navigation cards including Replays and Other Streams', () => {
     for (const path of ['cockpit','schedule','standings','live-timing','drivers','teams','replays','other-streams']) expect(home).toMatch(new RegExp(`<a class="ex-card(?: [^"]+)?" href="/${path}"`));
   });
+  it('gives the Other page the same photo cards, three across and stacked on phones', () => {
+    for (const path of ['replays', 'motorsports', 'other-streams']) expect(other).toMatch(new RegExp(`<a class="ex-card" href="/${path}"`));
+    for (const img of other.match(/<img class="ex-ph"[^>]*>/g) || []) {
+      expect(img).toMatch(/ width="\d+" height="\d+"/);
+      expect(img).toContain('loading="lazy"');
+    }
+    expect(other).not.toContain('team-card');
+    expect(css).toMatch(/\.explore-cards \.ex-grid-3 \{ grid-template-columns:repeat\(3/s);
+    expect(css).toMatch(/@media \(max-width:699px\)[\s\S]*\.explore-cards \.ex-grid-3 \{ grid-template-columns:1fr/s);
+  });
   it('uses distinct home-only colors for the added cards', () => {
     expect(home).toContain('href="/replays" style="--tc:#A855F7"');
     expect(home).toContain('href="/other-streams" style="--tc:#F472B6"');
@@ -14,7 +24,7 @@ describe('home exploration cards', () => {
     expect(other).toContain('href="/other-streams" style="--tc:#00D2BE"');
   });
   it('applies slower motion to home and Other cards and accommodates reduced motion', () => {
-    expect(home).toContain('explore-cards'); expect(other).toContain('explore-cards'); expect(css).toContain('.explore-cards .team-card'); expect(css).toContain('.explore-cards .ex-card:hover .ex-ph');
+    expect(home).toContain('explore-cards'); expect(other).toContain('explore-cards'); expect(css).toContain('.explore-cards .ex-card:hover .ex-ph');
     expect(css).toMatch(/prefers-reduced-motion:reduce[^}]+\.explore-cards \.ex-card/s);
     /* Phone scrolling: the blurred circles must not force a live backdrop on every tile. */
     expect(css).toMatch(/@media \(hover:none\)[^}]+backdrop-filter:none/s);

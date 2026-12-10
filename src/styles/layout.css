@@ -2265,23 +2265,6 @@ a.tp-mini-who:hover .tp-mini-name { text-decoration: underline; text-underline-o
 #ltSessionTabs .tab:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { #ltSessionTabs .jr-skin { transition: none; } #ltSessionTabs .tab:active .jr-skin { transform: none; } }
 
-/* Preserve navigation cards; gently lift and glow on hover. */
-.explore-cards .team-card {
-  transition: transform .55s cubic-bezier(.22,1,.36,1), box-shadow .55s ease, background-color .55s var(--ease);
-}
-.explore-cards .team-card::before { transition: filter .55s ease; }
-.explore-cards .team-card .t-ico { transition: color .55s ease, background-color .55s ease, border-color .55s ease; }
-@media (hover: hover) {
-  .explore-cards .team-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px color-mix(in srgb, var(--tc) 24%, transparent), var(--shadow-raised);
-  }
-  .explore-cards .team-card:hover::before { filter: brightness(1.35); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .explore-cards .team-card, .explore-cards .team-card::before, .explore-cards .team-card .t-ico { transition: none; }
-  .explore-cards .team-card:hover { transform: none; }
-}
 
 /* The selected championship leader or row responds before the profile opens. */
 @media (prefers-reduced-motion: no-preference) {
@@ -2620,6 +2603,8 @@ body[data-page="team"] .dp-fact-label .dp-label-icon { width: 14px; height: 14px
 .explore-cards .ex-grid { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:126px 150px 146px; }
 .explore-cards .ex-card { position:relative; overflow:hidden; isolation:isolate; border-radius:var(--radius); background:#121317; box-shadow:var(--shadow-raised); padding:16px; display:flex; flex-direction:column; justify-content:space-between; min-width:0; transition:transform .4s var(--ease),box-shadow .4s var(--ease); }
 .explore-cards .ex-feat { grid-column:span 2; grid-row:span 2; padding:22px; }
+/* The Other page's three sections: one even row, the same height as a home card row. */
+.explore-cards .ex-grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:210px; }
 .explore-cards .ex-wide { grid-column:span 2; }
 .explore-cards .ex-ph { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-3; transition:transform .55s var(--ease),filter .4s ease; }
 .explore-cards .ex-scrim,.explore-cards .ex-tint { position:absolute; inset:0; pointer-events:none; transform:translateZ(0); }
@@ -2649,6 +2634,8 @@ body[data-page="team"] .dp-fact-label .dp-label-icon { width: 14px; height: 14px
 }
 @media (max-width:699px) {
   .explore-cards .ex-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:minmax(160px,auto); }
+  /* Three sections split 2+1 across a phone's width; stacked, each keeps its photo readable. */
+  .explore-cards .ex-grid-3 { grid-template-columns:1fr; grid-template-rows:none; grid-auto-rows:minmax(190px,auto); }
   .explore-cards .ex-feat { grid-column:span 2; grid-row:span 2; min-height:270px; }
   .explore-cards .ex-wide { grid-column:span 2; }
 }
