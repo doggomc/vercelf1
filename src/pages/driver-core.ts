@@ -4,7 +4,7 @@
    src/pages/driver-standings.ts. */
 
 import { slugify } from '../data/slugs';
-import { TEAM_HEX } from '../data/teams';
+import { TEAM_HEX } from '../data/team-hex';
 
 export { slugify };
 

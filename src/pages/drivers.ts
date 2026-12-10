@@ -21,21 +21,27 @@ let shown = SITE_SEASON;
 /** The season on show: its own colours, its own words, and a profile for every driver. Its
  *  standings are baked in (src/data/season-2026.ts), so the grid needs no request; the season
  *  switcher calls this again when the visitor comes back to it. */
-function showCurrent(): Promise<void> {
-  return import('../data/season-2026').then(({ SEASON_2026: { drivers: rows, round } }) => {
+async function showCurrent(): Promise<void> {
+  try {
+    const { SEASON_2026: { drivers: rows, round } } = await import('../data/season-2026');
     if (wanted !== SITE_SEASON) return;
     if (grid) {
-      grid.innerHTML = rows.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');
+      /* The portrait map is a chunk of its own, so the shell stays small and the grid paints from
+         it the moment it lands. */
+      const { portraitOf } = await import('../data/driver-portraits');
+      grid.innerHTML = rows.map((row, index) => card(row, index,
+        teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`,
+        undefined, undefined, portraitOf(row.Driver.driverId, 320))).join('');
       grid.removeAttribute('aria-busy');
     }
     if (status) {
       status.textContent = `${rows.length} drivers · after round ${round} of ${SEASON_ROUNDS} · ordered by championship position`;
     }
-  }).catch(() => {
+  } catch {
     if (wanted !== SITE_SEASON) return;
     if (grid) grid.removeAttribute('aria-busy');
     if (status) status.textContent = `The ${SITE_SEASON} grid could not be loaded. Refresh to try again.`;
-  });
+  }
 }
 
 showCurrent();

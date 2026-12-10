@@ -1,3 +1,4 @@
+import { portraitPattern } from './helpers/image-urls';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -124,7 +125,7 @@ describe('2027 season', () => {
       expect(DRIVER_PORTRAIT[PORTRAIT_ALIAS[driverId] ?? driverId], driverId).toMatch(/^[a-z0-9]+\/[a-z0-9]+$/);
     }
     expect(portraitWith(() => 'mercedes/georus01', 'russell', 320))
-      .toContain(`common/f1/${SITE_SEASON}/mercedes/georus01/${SITE_SEASON}mercedesgeorus01right.webp`);
+      .toMatch(portraitPattern(SITE_SEASON, 'mercedes', 'georus01', 320));
   });
 
   it('the active season has no blanks', () => {

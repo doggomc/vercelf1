@@ -6,7 +6,7 @@ import { CAR_PLACEHOLDER, CAR_PLACEHOLDER_SMALL, CAR_PLACEHOLDER_SRCSET } from '
 import { constructorColor } from './past-teams';
 import { pastCar } from './past-photos';
 import { teamLineagePages, type TeamPage } from './past-team-seasons';
-import { teamCarOf, teamLogoOf } from './team-art';
+import { cdnImage } from './cdn-local';
 import { findTeamBySlug } from './team-facts';
 
 /** The initials of a name, white on no background, for a team that has no entry on the grid today
@@ -22,7 +22,7 @@ const monogram = (name: string): string => {
  *  no entry on the grid today (Manor) has none to wear, and its initials stand in. */
 export const teamSeasonLogo = (page: TeamPage, w: number): string => {
   const current = teamLineagePages(page.lineage).find((other) => other.season === SITE_SEASON);
-  return current?.cdn ? teamLogoOf(SITE_SEASON, current.cdn, w) : monogram(page.name);
+  return current?.cdn ? cdnImage(`https://media.formula1.com/image/upload/c_lfill,w_${w}/q_auto/v1740000001/common/f1/${SITE_SEASON}/${current.cdn}/${SITE_SEASON}${current.cdn}logowhite.webp`) : monogram(page.name);
 };
 
 /**
@@ -57,8 +57,8 @@ export function teamSeasonCar(page: TeamPage, width: 480 | 960 = 960): SeasonCar
   }
   if (page.cdn) {
     return {
-      src: teamCarOf(page.season, page.cdn, width),
-      srcset: `${teamCarOf(page.season, page.cdn, 480)} 480w, ${teamCarOf(page.season, page.cdn, 960)} 960w`,
+      src: cdnImage(`https://media.formula1.com/image/upload/c_lfill,w_${width}/q_auto/v1740000001/common/f1/${page.season}/${page.cdn}/${page.season}${page.cdn}carright.webp`),
+      srcset: `${cdnImage(`https://media.formula1.com/image/upload/c_lfill,w_480/q_auto/v1740000001/common/f1/${page.season}/${page.cdn}/${page.season}${page.cdn}carright.webp`)} 480w, ${cdnImage(`https://media.formula1.com/image/upload/c_lfill,w_960/q_auto/v1740000001/common/f1/${page.season}/${page.cdn}/${page.season}${page.cdn}carright.webp`)} 960w`,
       width,
       height: width === 480 ? 106 : 211,
       photo: false,

@@ -1,3 +1,4 @@
+import { carPattern, logoPattern } from './helpers/image-urls';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -113,8 +114,8 @@ describe('a team page of any season', () => {
   });
 
   it('takes the car from the season the page is about', () => {
-    expect(teamLogoOf(2026, 'racingbulls', 160)).toBe('https://media.formula1.com/image/upload/c_lfill,w_160/q_auto/v1740000001/common/f1/2026/racingbulls/2026racingbullslogowhite.webp');
-    expect(teamCarOf(2024, 'kicksauber', 960)).toBe('https://media.formula1.com/image/upload/c_lfill,w_960/q_auto/v1740000001/common/f1/2024/kicksauber/2024kicksaubercarright.webp');
+    expect(teamLogoOf(2026, 'racingbulls', 160)).toMatch(logoPattern(2026, 'racingbulls', 160));
+    expect(teamCarOf(2024, 'kicksauber', 960)).toMatch(carPattern(2024, 'kicksauber', 960));
     /* The library keeps a folder for every team from 2024 on, and for none before. */
     for (const page of index.pages) {
       if (page.season >= 2024) expect(page.cdn, `${page.slug} ${page.season}`).toMatch(/^[a-z0-9]+$/);
@@ -134,7 +135,7 @@ describe('a team page of any season', () => {
         if (current) {
           /* The same white logo the season on show shows, whatever year the page is about. */
           expect(logo, `${page.slug} ${page.season}`).toBe(teamLogoOf(SITE_SEASON, current.cdn ?? '', 96));
-          expect(logo).toMatch(/logowhite\.webp$/);
+          expect(logo).toMatch(/(logowhite\.webp|\/assets\/cdn\/team\/\d{4}\/[a-z0-9]+-logo-\d+\.webp)$/);
         } else {
           /* Manor races no more: its initials stand in, white on nothing. */
           expect(page.lineage).toBe('manor');
@@ -288,7 +289,7 @@ describe('the teams list of another season', () => {
     ]);
     expect(cards.slice(3).every((card) => card.position === '' && card.meta === '2015 constructor')).toBe(true);
     /* The logo the team carries today, and the photograph of that season's car. */
-    expect(cards[0].logo).toBe('https://media.formula1.com/image/upload/c_lfill,w_96/q_auto/v1740000001/common/f1/2026/mercedes/2026mercedeslogowhite.webp');
+    expect(cards[0].logo).toMatch(logoPattern(2026, 'mercedes', 96));
     expect(cards.every((card) => card.logo && card.car?.photo && card.car.src.startsWith('/assets/past-cars/2015/'))).toBe(true);
     /* Manor has no entry on the grid today: its initials, white on nothing. */
     expect(cards.find((card) => card.name === 'Manor Marussia')?.logo.startsWith('data:image/svg+xml,')).toBe(true);
@@ -312,9 +313,9 @@ describe('the teams list of another season', () => {
     expect(names('toro-rosso')).toEqual(['Pierre Gasly', 'Alexander Albon']);
     /* The logo of the team today, and the colour the team raced in that season. */
     const alfa = cards.find((card) => card.href === '/teams/alfa-romeo/2019/');
-    expect(alfa?.logo).toBe('https://media.formula1.com/image/upload/c_lfill,w_96/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp');
+    expect(alfa?.logo).toMatch(logoPattern(2026, 'audi', 96));
     expect(alfa?.color).toBe('#B1202A');
-    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.logo.endsWith('logowhite.webp'))).toBe(true);
+    expect(cards.every((card) => /(\/common\/f1\/2026\/.*logowhite\.webp|\/assets\/cdn\/team\/2026\/[a-z0-9]+-logo-\d+\.webp)$/.test(card.logo))).toBe(true);
     /* The face the 2018-redesign folder holds for that season. */
     expect(cards.find((card) => card.href === '/teams/red-bull-racing/2019/')?.drivers[0].face)
       .toBe('https://media.formula1.com/image/upload/c_thumb,g_face,z_0.9,b_rgb:303136,w_128,h_128/q_auto/content/dam/fom-website/2018-redesign-assets/drivers/2019/MaxVer01.png');
@@ -337,7 +338,7 @@ describe('the teams list of another season', () => {
     expect(cards.every((card) => /^\/teams\/[a-z0-9-]+\/2027\/$/.test(card.href) && findTeamPage(card.href.split('/')[2], 2027))).toBe(true);
     expect(cards.every((card) => card.position === '' && card.meta === '2027 constructor' && card.drivers.length === 2)).toBe(true);
     /* The library's 2027 folder holds the 2026 car, so the grid shows a solid grey car instead. */
-    expect(cards.every((card) => card.logo.includes('/common/f1/2026/') && card.car?.src === CAR_PLACEHOLDER_SMALL && !card.car.photo)).toBe(true);
+    expect(cards.every((card) => /(\/common\/f1\/2026\/|\/assets\/cdn\/team\/2026\/)/.test(card.logo) && card.car?.src === CAR_PLACEHOLDER_SMALL && !card.car.photo)).toBe(true);
     expect(cards.every((card) => card.car?.alt === 'The 2027 car has not been revealed yet')).toBe(true);
     expect(cards.map((card) => card.name)).toContain('Audi');
     /* A driver the grid's portrait map holds is shown from the season's own folder. */
@@ -373,15 +374,16 @@ describe('the teams list of another season', () => {
     const alfa = findTeamPage('alfa-romeo', 2019)!;
     const kick = findTeamPage('kick-sauber', 2024)!;
     const audi = findTeamPage('audi', 2027)!;
-    const audiToday = 'https://media.formula1.com/image/upload/c_lfill,w_160/q_auto/v1740000001/common/f1/2026/audi/2026audilogowhite.webp';
-    expect(teamSeasonLogo(sauber, 160)).toBe(audiToday);
-    expect(teamSeasonLogo(alfa, 160)).toBe(audiToday);
-    expect(teamSeasonLogo(kick, 160)).toBe(audiToday);
-    expect(teamSeasonLogo(audi, 160)).toBe(audiToday);
+    /* Every name the team raced under resolves to today's Audi artwork. */
+    const audiToday = logoPattern(2026, 'audi', 160);
+    expect(teamSeasonLogo(sauber, 160)).toMatch(audiToday);
+    expect(teamSeasonLogo(alfa, 160)).toMatch(audiToday);
+    expect(teamSeasonLogo(kick, 160)).toMatch(audiToday);
+    expect(teamSeasonLogo(audi, 160)).toMatch(audiToday);
     expect(teamSeasonLogo(findTeamPage('mercedes', 2015)!, 160)).toBe(teamLogoOf(SITE_SEASON, 'mercedes', 160));
     expect(teamSeasonCar(sauber, 480)).toEqual({ src: '/assets/past-cars/2015/sauber.webp', srcset: '', width: 480, height: 270, photo: true });
     expect(teamSeasonCar(kick, 960)).toEqual({
-      src: expect.stringContaining('/common/f1/2024/kicksauber/2024kicksaubercarright.webp'),
+      src: expect.stringMatching(/\/common\/f1\/2024\/kicksauber\/2024kicksaubercarright\.webp|\/assets\/cdn\/team\/2024\/kicksauber-car-\d+\.webp/),
       srcset: expect.stringContaining('480w'), width: 960, height: 211, photo: false,
     });
     /* A season that has not raced has no car of its own: a solid grey car stands in, at both sizes. */

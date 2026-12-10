@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { portraitPattern } from './helpers/image-urls';
 import { describe, expect, it, vi } from 'vitest';
 import { bornFacts, displayName, shortRaceName, splitName, teamLabel } from '../src/data/driver-facts';
 import { NATIONALITY_FLAG } from '../src/data/driver-flags';
@@ -68,18 +69,17 @@ describe('ordinals', () => {
 
 describe('portraits', () => {
   it('resolves the driverIds that differ from the file keys', () => {
-    expect(portrait('max_verstappen', 320)).toContain(`${SITE_SEASON}redbullracingmaxver01right.webp`);
-    expect(portrait('arvid_lindblad', 320)).toContain(`${SITE_SEASON}racingbullsarvlin01right.webp`);
-    expect(portrait('antonelli', 600)).toContain('w_600');
-    expect(portrait('rafael_camara', 320)).toContain(`haas/rafcam01/${SITE_SEASON}haasrafcam01right.webp`);
+    expect(portrait('max_verstappen', 320)).toMatch(portraitPattern(SITE_SEASON, 'redbullracing', 'maxver01', 320));
+    expect(portrait('arvid_lindblad', 320)).toMatch(portraitPattern(SITE_SEASON, 'racingbulls', 'arvlin01', 320));
+    expect(portrait('antonelli', 600)).toMatch(portraitPattern(SITE_SEASON, 'mercedes', 'andant01', 600));
+    expect(portrait('rafael_camara', 320)).toMatch(portraitPattern(SITE_SEASON, 'haas', 'rafcam01', 320));
   });
   it('reads the folder of the season on show', () => {
-    expect(portrait('antonelli', 320)).toContain(`common/f1/${SITE_SEASON}/mercedes/andant01/${SITE_SEASON}mercedesandant01right.webp`);
+    expect(portrait('antonelli', 320)).toMatch(portraitPattern(SITE_SEASON, 'mercedes', 'andant01', 320));
   });
   it('falls back to the CDN silhouette rather than a broken image', () => {
-    const url = portrait('nobody', 320);
-    expect(url).toContain(`${SITE_SEASON}fallbackdriverright.webp`);
-    expect(url.startsWith('https://media.formula1.com/')).toBe(true);
+    /* A driver the map does not name keeps the CDN's own silhouette, baked or not. */
+    expect(portrait('nobody', 320)).toMatch(/(2026fallbackdriverright\.webp|\/assets\/cdn\/driver\/2026\/fallback-320\.webp)/);
   });
 });
 
@@ -206,7 +206,8 @@ describe('teammate battle', () => {
 
 describe('a driver card', () => {
   it('links a driver the build wrote a profile for, in the colour it is given', () => {
-    const html = card(standing(), 0, '#FFD500', '/drivers/fernando-alonso/');
+    const photo = portrait('alonso', 320);
+    const html = card(standing(), 0, '#FFD500', '/drivers/fernando-alonso/', undefined, undefined, photo);
     expect(html.startsWith('<a class="driver-card card card-hover rise"')).toBe(true);
     expect(html.trimEnd().endsWith('</a>')).toBe(true);
     expect(html).toContain('href="/drivers/fernando-alonso/"');
@@ -216,7 +217,7 @@ describe('a driver card', () => {
     expect(html).toContain('/assets/flags/es-40.png');
     expect(html).toContain('>14</span>');
     expect(html).toContain('>Renault</p>');
-    expect(html).toContain(`common/f1/${SITE_SEASON}/`);
+    expect(html).toContain(`src="${photo}"`);
   });
   it('takes the flag of a past season from its caller', () => {
     const row = standing({ Driver: { driverId: 'kovalainen', givenName: 'Heikki', familyName: 'Kovalainen', code: 'KOV', nationality: 'Finnish' } });

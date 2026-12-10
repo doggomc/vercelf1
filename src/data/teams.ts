@@ -8,9 +8,7 @@ export const TEAM_LOGO = (slug: string, w: number) => teamLogoOf(SITE_SEASON, sl
    card. Same CDN and slug as the logo; each team has one. */
 export const TEAM_CAR = (slug: string, w: number) => teamCarOf(SITE_SEASON, slug, w);
 
-export const TEAM_HEX={'McLaren':'#FF8000','Ferrari':'#DC0000','Red Bull':'#1E41FF','Mercedes':'#00D2BE',
- 'Williams':'#005AFF','Aston Martin':'#006F62','Alpine F1 Team':'#FF0080','Alpine':'#FF0080',
- 'Haas F1 Team':'#B6BABD','Haas':'#B6BABD','Audi':'#E62213','Sauber':'#00E701','RB F1 Team':'#6692FF','Racing Bulls':'#6692FF','Cadillac F1 Team':'#B4A07A','Cadillac':'#B4A07A'};
+export { TEAM_HEX } from './team-hex';
 
 export const TEAM_ALIAS={'rb f1 team':'racingbulls','racing bulls':'racingbulls','red bull':'redbull',
  'red bull racing':'redbull','alpine f1 team':'alpine','haas f1 team':'haas',

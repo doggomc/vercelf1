@@ -3,6 +3,7 @@
    a head-and-shoulders crop and a leader card's cut-out, but not the 24-entry
    map it would otherwise carry to build two URLs. */
 import { SITE_SEASON } from '../config';
+import { cdnImage } from './cdn-local';
 
 const PORTRAIT_BASE = 'https://media.formula1.com/image/upload';
 /* The CDN keeps one folder per season, named after the year, so the season on show chooses the
@@ -32,7 +33,7 @@ const filePath = (file: string) => {
 export function headshotWith(lookup: PortraitLookup, driverId: string, size: 64 | 96 = 64): string {
   const file = lookup(driverId);
   const base = `${PORTRAIT_BASE}/c_thumb,g_face,z_0.9,w_${size},h_${size}/q_auto`;
-  return file ? `${base}/${FALLBACK}/v1740000001/${filePath(file)}` : `${base}/v1740000001/${FALLBACK_FILE}`;
+  return cdnImage(file ? `${base}/${FALLBACK}/v1740000001/${filePath(file)}` : `${base}/v1740000001/${FALLBACK_FILE}`);
 }
 
 /** A cut-out from a named season's folder, for a `<team>/<code>` that season's map records.
@@ -40,13 +41,13 @@ export function headshotWith(lookup: PortraitLookup, driverId: string, size: 64 
 export function portraitOfSeason(file: string, season: number, width: 320 | 440 | 600): string {
   const [team, code] = file.split('/');
   const fallback = `d_common:f1:${season}:fallback:driver:${season}fallbackdriverright.webp`;
-  return `${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/${fallback}/v1740000001/common/f1/${season}/${file}/${season}${team}${code}right.webp`;
+  return cdnImage(`${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/${fallback}/v1740000001/common/f1/${season}/${file}/${season}${team}${code}right.webp`);
 }
 
 /** A cut-out portrait at a render width. */
 export function portraitWith(lookup: PortraitLookup, driverId: string, width: 320 | 440 | 600): string {
   const file = lookup(driverId);
-  return file
+  return cdnImage(file
     ? `${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/${FALLBACK}/v1740000001/${filePath(file)}`
-    : `${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/v1740000001/${FALLBACK_FILE}`;
+    : `${PORTRAIT_BASE}/c_lfill,w_${width}/q_auto/v1740000001/${FALLBACK_FILE}`);
 }

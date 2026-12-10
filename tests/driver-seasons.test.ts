@@ -1,3 +1,4 @@
+import { portraitPattern } from './helpers/image-urls';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -84,8 +85,8 @@ describe('the past driver index', () => {
   });
 
   it('has an official cut-out for every season the site offers, and none for the two it has not', () => {
-    expect(pastPortrait('max_verstappen', 2024, 600)).toBe(`${'https://media.formula1.com/image/upload'}/c_lfill,w_600/q_auto/d_common:f1:2024:fallback:driver:2024fallbackdriverright.webp/v1740000001/common/f1/2024/redbullracing/maxver01/2024redbullracingmaxver01right.webp`);
-    expect(pastPortrait('hamilton', 2025, 320)).toContain('/common/f1/2025/ferrari/lewham01/2025ferrarilewham01right.webp');
+    expect(pastPortrait('max_verstappen', 2024, 600)).toMatch(portraitPattern(2024, 'redbullracing', 'maxver01', 600));
+    expect(pastPortrait('hamilton', 2025, 320)).toMatch(portraitPattern(2025, 'ferrari', 'lewham01', 320));
     expect(pastPortraitOf('max_verstappen', 2024)).toMatchObject({ kind: 'season', square: false, head: '' });
     /* 2017-2023 come from the library's 2018-redesign folder: square close-ups, and the CDN
        finds the face in them for a small cell. */

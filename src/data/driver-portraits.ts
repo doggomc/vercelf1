@@ -48,6 +48,9 @@ const lookup: PortraitLookup = (driverId) => {
 export const portrait = (driverId: string | null, width: 320 | 440 | 600) =>
   portraitWith(driverId ? lookup : () => null, driverId ?? '', width);
 
+/** The cut-out a grid card asks for once its map has landed. */
+export const portraitOf = portrait;
+
 export const headshot = (driverId: string | null, size: 64 | 96 = 64) =>
   headshotWith(driverId ? lookup : () => null, driverId ?? '', size);
 

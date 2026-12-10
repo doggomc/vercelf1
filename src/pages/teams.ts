@@ -2,7 +2,6 @@ import { initShell } from '../ui/shell';
 /* Every page except the cockpit carries the open-page counter in its header. */
 import '../viewer-counter';
 import { TEAM_ALIAS, TEAM_CAR, TEAM_HEX, TEAM_LOGO, teams } from '../data/teams';
-import { headshot } from '../data/driver-portraits';
 import { slugify } from '../data/slugs';
 import { SITE_SEASON } from '../config';
 import { teamCards, type TeamCard } from './teams-card';
@@ -45,7 +44,7 @@ function rosterId(apiName: string, constructorId: string): string {
   return TEAM_ALIAS[spaced as keyof typeof TEAM_ALIAS] || constructorId.replace(/_/g, '');
 }
 
-function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | null): void {
+async function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | null): Promise<void> {
   if (!list || wanted !== SITE_SEASON) return;
   const byId = new Map<string, TeamFacts>();
   for (const row of constructors ?? []) {
@@ -70,6 +69,8 @@ function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | nul
     return pa - pb;
   });
 
+  /* The portrait map is a chunk of its own, so the shell stays small; the faces land with it. */
+  const { headshot } = await import('../data/driver-portraits');
   list.innerHTML = teamCards(roster.map((team): TeamCard => {
     const info = byId.get(team.id);
     return {
@@ -95,10 +96,10 @@ function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | nul
 async function showCurrent(): Promise<void> {
   try {
     const { SEASON_2026 } = await import('../data/season-2026');
-    paint(SEASON_2026.constructors, SEASON_2026.drivers);
+    await paint(SEASON_2026.constructors, SEASON_2026.drivers);
   } catch {
     /* Without the standings the list is the local 11-constructor roster with logos and cars. */
-    paint(null, null);
+    await paint(null, null);
   }
 }
 

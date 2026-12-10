@@ -4,7 +4,6 @@ import '../viewer-counter';
 import { SEASON_ROUNDS, SITE_SEASON } from '../config';
 import { fetchStandings } from '../services/standings-data';
 import { TEAM_CAR, TEAM_HEX, TEAM_LOGO } from '../data/teams';
-import { headshot, portrait } from '../data/driver-portraits';
 import { driverSlug, esc, gapToLeader, teamName, teamSlug } from './driver-core';
 
 void import('../features/standings-navigation-motion').then(m => m.initStandingsNavigationMotion()).catch(() => {});
@@ -72,14 +71,17 @@ function rowOf(cells: {
 
 const tint = (apiName: string) => TEAM_HEX[apiName] ?? '#7e8188';
 
-function driverRow(row: DriverRow, leaderPoints: number): string {
+type Face = (id: string | null, size: 64) => string;
+const noFace: Face = () => '';
+
+function driverRow(row: DriverRow, leaderPoints: number, face: Face): string {
   const teamApi = row.Constructors?.[0]?.name ?? '';
   return rowOf({
     position: row.positionText ?? row.position,
     name: `${row.Driver.givenName} ${row.Driver.familyName}`.replace(/\s+/g, ' ').trim(),
     team: teamName(teamApi),
     color: tint(teamApi),
-    avatar: `<img class="st-face" src="${esc(headshot(row.Driver.driverId, 64))}" alt="" width="64" height="64" loading="lazy" decoding="async">`,
+    avatar: `<img class="st-face" src="${esc(face(row.Driver.driverId, 64))}" alt="" width="64" height="64" loading="lazy" decoding="async">`,
     href: `/drivers/${driverSlug(row.Driver)}/`,
     wins: row.wins,
     points: row.points,
@@ -151,6 +153,7 @@ async function paintLeaders(forSeason: number): Promise<void> {
     card.setAttribute('aria-label', `${name}, ${team}, ${leader.points} points, championship leader`);
   }
   const photo = $('leaderDriverPhoto') as HTMLImageElement | null;
+  const { portrait } = await import('../data/driver-portraits');
   if (photo) { photo.src = portrait(leader.Driver.driverId, 320); photo.alt = name; }
   set('leaderDriverName', name);
   set('leaderDriverTeam', team);
@@ -185,11 +188,13 @@ let activeType: Table = 'drivers';
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tableWrap = panel?.querySelector<HTMLElement>('.table-wrap') ?? null;
 
-function renderRows(type: Table, rows: Array<DriverRow | ConstructorRow>): string {
+async function renderRows(type: Table, rows: Array<DriverRow | ConstructorRow>): Promise<string> {
   const leaderPoints = Number(rows[0]?.points ?? 0);
-  return type === 'drivers'
-    ? (rows as DriverRow[]).map((row) => driverRow(row, leaderPoints)).join('')
-    : (rows as ConstructorRow[]).map((row) => constructorRow(row, leaderPoints)).join('');
+  if (type !== 'drivers') return (rows as ConstructorRow[]).map((row) => constructorRow(row, leaderPoints)).join('');
+  /* The portrait map is a chunk of its own, fetched as the table is drawn; its absence costs the
+     faces, never the table. */
+  const face: Face = await import('../data/driver-portraits').then((m) => m.headshot, () => noFace);
+  return (rows as DriverRow[]).map((row) => driverRow(row, leaderPoints, face)).join('');
 }
 
 function updateColumnHeaders(type: Table): void {
@@ -205,7 +210,7 @@ async function resolveTableHtml(type: Table, forSeason: number, force = false): 
   if (cached) return cached.html;
 
   const { rows, round } = await fetchTable(type, forSeason);
-  const html = renderRows(type, rows);
+  const html = await renderRows(type, rows);
   cache.set(key, { html, rows, round });
   paintHead(forSeason, round);
   if (state.season !== forSeason) return html;
@@ -214,7 +219,7 @@ async function resolveTableHtml(type: Table, forSeason: number, force = false): 
   const other: Table = type === 'drivers' ? 'constructors' : 'drivers';
   if (!cache.has(keyOf(forSeason, other))) {
     const rows = await fetchTable(other, forSeason).then((data) => data.rows).catch(() => null);
-    if (rows?.length) cache.set(keyOf(forSeason, other), { html: renderRows(other, rows), rows, round });
+    if (rows?.length) cache.set(keyOf(forSeason, other), { html: await renderRows(other, rows), rows, round });
   }
   if (state.season === forSeason) await paintLeaders(forSeason);
   return html;

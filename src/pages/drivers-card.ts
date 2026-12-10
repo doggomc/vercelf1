@@ -4,7 +4,6 @@
    profile for is plain text, not a link to a page that was never written. A season that has not
    raced yet has no position to print, so its caller names the standing the card shows instead. */
 import { NATIONALITY_FLAG } from '../data/driver-flags';
-import { portrait } from '../data/driver-portraits';
 import { flagHtml } from '../data/flags';
 import { esc, type StandingRow } from './driver-core';
 
@@ -21,7 +20,8 @@ export const TEAM_HEX: Record<string, string> = {
 export const teamColor = (name: string) => TEAM_HEX[name] ?? TEAM_HEX[name.replace(/ F1 Team$/, '')] ?? '#7e8188';
 
 export function card(row: StandingRow, index: number, color: string, href: string | null,
-  flag: string = NATIONALITY_FLAG[row.Driver.nationality ?? ''] ?? '', standing: string = ''): string {
+  flag: string = NATIONALITY_FLAG[row.Driver.nationality ?? ''] ?? '', standing: string = '',
+  photo = ''): string {
   const driver = row.Driver;
   const team = row.Constructors?.[0]?.name ?? '';
   const number = driver.permanentNumber ?? driver.code ?? '';
@@ -39,7 +39,7 @@ export function card(row: StandingRow, index: number, color: string, href: strin
   return `${open}
       <div class="driver-portrait">
         <span class="driver-plate" aria-hidden="true">${esc(number)}</span>
-        <img src="${esc(portrait(driver.driverId, 320))}" alt="${esc(`${first} ${last}`)}" width="320" height="920" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async">
+        <img src="${esc(photo)}" alt="${esc(`${first} ${last}`)}" width="320" height="920" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async">
         <span class="driver-fade" aria-hidden="true"></span>
       </div>
       <div class="driver-body">
