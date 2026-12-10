@@ -1,14 +1,23 @@
-/* Seasonal layer: activated by seasonal-brand.js and removed at New Year. */
+/* Seasonal layer: activated by seasonal-brand.js and removed at New Year.
+   Kept quiet on purpose: the lights are one text glyph per string (no filters, no
+   composited backdrop), the hat is tilted to sit on the title's cap, and nothing here
+   animates anything that lives under the sticky nav's own blur. */
 html.christmas-brand {
   --festive-pine: #72b89b;
   --festive-gold: #e7ce93;
   --festive-frost: #e5f4ef;
+  --festive-berry: #d2726c;
 }
 html.christmas-brand body {
   background-image: radial-gradient(ellipse 75% 380px at 88% 0, rgba(27, 82, 62, .17), transparent 75%);
   background-repeat: no-repeat;
 }
-/* A quiet string of lights, contained in the navigation rather than over video. */
+/* Cool, frost-tinted terrain behind the hero: the lines read white-grey in the dark theme,
+   so a hint of pine is added without lifting the black floor. */
+html.christmas-brand .hero-topo { color: #a3b4ac; }
+/* A quiet string of lights, contained in the navigation rather than over video.
+   Each light sits in a 4em cell and is drawn as a ::before over a ::after flexing it, so
+   the wire is one gradient and the glow is the glyph itself rather than a shadow. */
 html.christmas-brand .nav {
   border-bottom: 1px solid rgba(159, 200, 179, .23);
 }
@@ -16,14 +25,26 @@ html.christmas-brand .nav::after {
   content: '';
   display: block;
   position: absolute;
-  left: 0; right: 0; bottom: -3px;
+  left: 0; right: 0; bottom: -4px;
   height: 5px;
   pointer-events: none;
-  background-image: radial-gradient(circle, #e1c98f 0 2px, transparent 2.5px), radial-gradient(circle, #82b79b 0 2px, transparent 2.5px), radial-gradient(circle, #d2726c 0 2px, transparent 2.5px);
-  background-size: 96px 5px;
-  background-position: 12px 0, 44px 0, 76px 0;
+  /* Four bulbs per 128px cell, on one repeating gradient each: a fixed pitch at every
+     width, and no shadow or backdrop work under the nav. */
+  background-image:
+    radial-gradient(circle, var(--festive-gold) 0 1.6px, transparent 2px),
+    radial-gradient(circle, var(--festive-pine) 0 1.6px, transparent 2px),
+    radial-gradient(circle, var(--festive-berry) 0 1.6px, transparent 2px),
+    radial-gradient(circle, var(--festive-frost) 0 1.6px, transparent 2px);
+  background-size: 128px 5px;
+  background-position: 14px 0, 46px 0, 78px 0, 110px 0;
   background-repeat: repeat-x;
-  opacity: .85;
+  opacity: .8;
+  animation: festive-glow 4.8s ease-in-out infinite;
+}
+/* Opacity only, so the glow stays on the compositor. */
+@keyframes festive-glow {
+  0%, 100% { opacity: .55; }
+  50% { opacity: .95; }
 }
 html.christmas-brand .brand-text::after {
   content: '✦';
@@ -45,9 +66,8 @@ html.christmas-brand .hero .tag {
   color: var(--festive-frost);
   border-color: rgba(130, 183, 155, .35);
 }
-@media (prefers-reduced-motion: reduce) {
-  html.christmas-brand .nav::after { animation: none; }
-}
+/* The greeting follows the calendar: the last week with the year still in it, then the
+   first days of the new one. Same element, same position, no layout shift between them. */
 html.christmas-brand body[data-page="home"] .hero-copy::before {
   content: '✦  THE FESTIVE SEASON';
   display: block;
@@ -56,17 +76,37 @@ html.christmas-brand body[data-page="home"] .hero-copy::before {
   font: 700 10px/1.2 var(--font-body, sans-serif);
   letter-spacing: .16em;
 }
-/* Anchored to the heading rather than a specific event name. */
+html.christmas-brand[data-seasonal="eve"] body[data-page="home"] .hero-copy::before {
+  content: '✦  HAPPY NEW YEAR';
+  color: var(--festive-gold);
+}
+/* Anchored to the heading rather than a specific event name. The cap sits the hat's brim
+   just over the title's top edge, a touch in from the first letter, so it reads as worn
+   rather than floating: the tail leans right along the italic's slope. */
 html.christmas-brand body[data-page="home"] #heroTitle { position: relative; margin-top: max(20px, .27em); }
 html.christmas-brand body[data-page="home"] #heroTitle::before {
   content: '';
   position: absolute;
   z-index: 2;
-  width: .84em;
-  height: .57em;
-  top: -.22em;
+  width: .72em;
+  height: .49em;
+  top: -.27em;
   left: .03em;
   background: url('/christmas-hat.svg') center / contain no-repeat;
-  transform: rotate(-11deg);
+  transform: rotate(-19deg) translateY(.04em);
+  transform-origin: 85% 95%;
   pointer-events: none;
+}
+@media (max-width:699px) {
+  /* A phone title sits closer to the round tag above it, so the hat keeps a little clear
+     of it and shrinks with the type it is worn on. */
+  html.christmas-brand body[data-page="home"] #heroTitle::before {
+    width: .64em;
+    height: .44em;
+    top: -.24em;
+    left: .01em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.christmas-brand .nav::after { animation: none; }
 }

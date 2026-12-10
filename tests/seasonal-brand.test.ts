@@ -10,12 +10,19 @@ describe('Christmas branding', () => {
     function check(now: string) {
       const links: Record<string, any> = { icon: {}, 'apple-touch-icon': {}, manifest: {} };
       let festive = false;
-      const document = { readyState: 'complete', head: {appendChild() {}}, documentElement: {classList:{toggle(_name: string, value: boolean) {festive=value;}}}, createElement: () => ({}), querySelectorAll: (selector: string) => [links[selector.match(/"([^"]+)"/)![1]]] };
+      let seasonal = '';
+      const root = { classList:{toggle(_name: string, value: boolean) {festive=value;}}, setAttribute(_n: string, v: string) {seasonal=v;}, removeAttribute() {seasonal='';} };
+      const document = { readyState: 'complete', head: {appendChild() {}}, documentElement: root, createElement: () => ({}), querySelectorAll: (selector: string) => [links[selector.match(/"([^"]+)"/)![1]]] };
       runInNewContext(script, { document, Date: {parse: Date.parse, now: () => Date.parse(now)}, setTimeout() {} });
-      return {links,festive};
+      return {links,festive,seasonal};
     }
     expect(check('2026-12-31T21:59:59Z')).toMatchObject({festive:true,links:{manifest:{href:'/manifest-christmas.webmanifest'},icon:{href:'/assets/christmas-icon-192.png'}}});
     expect(check('2026-12-31T22:00:00Z')).toMatchObject({festive:false,links:{manifest:{href:'/manifest.webmanifest'},icon:{href:'/assets/favicon.svg'}}});
+    /* The run-up greets the season; the last day greets the new year in the same slot. */
+    expect(check('2026-12-10T12:00:00Z').seasonal).toBe('day');
+    expect(check('2026-12-31T12:00:00Z').seasonal).toBe('eve');
+    expect(check('2026-12-31T20:30:00Z').seasonal).toBe('eve');
+    expect(check('2026-12-31T22:00:00Z').seasonal).toBe('day');
   });
   it('loads seasonal branding on every page and preserves the app identity', async () => {
     /* The source pages carry the two tags; the build inlines what they load, so a built page
@@ -88,5 +95,32 @@ describe('Christmas branding', () => {
     const normal = JSON.parse(readFileSync('site-assets/manifest.webmanifest','utf8'));
     const christmas = JSON.parse(readFileSync('site-assets/manifest-christmas.webmanifest','utf8'));
     expect(christmas).toMatchObject({id:normal.id,scope:normal.scope,start_url:normal.start_url,display:'standalone'});
+  });
+});
+
+describe('Christmas theme', () => {
+  const theme = readFileSync('site-assets/christmas-theme.css', 'utf8');
+  it('greets the new year in the same slot, without a layout shift', () => {
+    expect(theme).toContain('[data-seasonal="eve"] body[data-page="home"] .hero-copy::before');
+    expect(theme).toContain('HAPPY NEW YEAR');
+  });
+  it('keeps the lights and glow cheap: gradients and opacity, never a shadow or filter', () => {
+    const lights = theme.slice(theme.indexOf('.nav::after'), theme.indexOf('.brand-text::after'));
+    expect(lights).toContain('radial-gradient');
+    expect(lights).toContain('background-repeat: repeat-x');
+    expect(lights).not.toContain('box-shadow');
+    expect(lights).not.toContain('filter');
+    const glow = theme.slice(theme.indexOf('@keyframes festive-glow'), theme.indexOf('html.christmas-brand .brand-text::after'));
+    expect(glow).not.toContain('transform');
+    expect(glow).not.toContain('box-shadow');
+    expect(theme).toMatch(/prefers-reduced-motion[^}]*\.nav::after[^}]*animation:\s*none/s);
+  });
+  it('wears the hat on the title, with a phone placement of its own', () => {
+    expect(theme).toContain('#heroTitle::before');
+    expect(theme).toMatch(/@media \(max-width:699px\)[\s\S]*#heroTitle::before/);
+    expect(theme).not.toContain('hero-media::after');
+  });
+  it('frosts the terrain rather than recolouring it completely', () => {
+    expect(theme).toContain('.hero-topo { color:');
   });
 });
