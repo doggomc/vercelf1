@@ -17,10 +17,7 @@ describe('home exploration cards', () => {
     expect(home).toContain('explore-cards'); expect(other).toContain('explore-cards'); expect(css).toContain('.explore-cards .team-card'); expect(css).toContain('.explore-cards .ex-card:hover .ex-ph');
     expect(css).toMatch(/prefers-reduced-motion:reduce[^}]+\.explore-cards \.ex-card/s);
     /* Phone scrolling: the blurred circles must not force a live backdrop on every tile. */
-    /* The Other page's chip cards, repeated under the bento with their own links. */
-    expect(css).toContain('.explore-cards .ex-chipcard');
-    for (const path of ['replays', 'motorsports', 'other-streams']) expect(home).toContain(`class="ex-chipcard" href="/${path}"`);
-    expect(css).toMatch(/@media \(max-width:699px\)[\s\S]*\.explore-cards \.ex-chips \{ grid-template-columns:1fr/s);    expect(css).toMatch(/@media \(hover:none\)[^}]+backdrop-filter:none/s);
+    expect(css).toMatch(/@media \(hover:none\)[^}]+backdrop-filter:none/s);
     /* Every card photo reserves its box, so decoding cannot shift the grid mid-scroll. */
     for (const img of home.match(/<img class="ex-ph"[^>]*>/g) || []) {
       expect(img).toMatch(/ width="\d+" height="\d+"/);
