@@ -1,3 +1,7 @@
+# ClaudeBot (Anthropic's crawler) is not permitted, per the site operator.
+User-agent: ClaudeBot
+Disallow: /
+
 User-agent: *
 Allow: /
 

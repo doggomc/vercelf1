@@ -31,6 +31,17 @@ describe('the site names itself by its own domain', () => {
     }
   });
 
+  it('disallows ClaudeBot while leaving every other crawler allowed', () => {
+    const robots = read('site-assets/robots.txt');
+    const blocks = robots.split(/\n\s*\n/).map(block => block.trim());
+    const claude = blocks.find(block => /^User-agent: ClaudeBot$/m.test(block));
+    expect(claude, 'ClaudeBot block').toContain('Disallow: /');
+    const others = blocks.filter(block => /^User-agent: \*$/m.test(block));
+    expect(others.length).toBe(1);
+    expect(others[0]).toContain('Allow: /');
+    expect(others[0]).not.toContain('Disallow');
+  });
+
   it('keeps the calendar UIDs, so a subscriber does not get every event twice', () => {
     expect(read('site-assets/calendar/f1.ics')).toContain('@freef1.netlify.app');
     expect(read('scripts/make-ics.mjs')).toContain('@freef1.netlify.app');
