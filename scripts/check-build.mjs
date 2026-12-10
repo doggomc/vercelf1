@@ -339,7 +339,11 @@ for (const [, year, block] of photoMaps.matchAll(/^ {2}(\d{4}): \{\n([\s\S]*?)^ 
    season before the one on show, so a generator that wrote nothing, or wrote the seasons the
    site no longer offers, fails here. */
 const carSeasons = [...photoMaps.matchAll(/^ {2}(\d{4}): \{\n/gm)].map(match => Number(match[1]));
-assert.deepEqual(carSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index),
+/* The newest past season may show the library's renders instead of photographs
+   (src/data/past-cars-2026.ts), so a season is covered by either map. */
+const renderMaps = readFileSync('src/data/past-cars-2026.ts', 'utf8');
+const renderSeasons = [...renderMaps.matchAll(/^ {2}(\d{4}): \{\n/gm)].map(match => Number(match[1]));
+assert.deepEqual([...new Set([...carSeasons, ...renderSeasons])].sort(), Array.from({ length: ACTIVE_SEASON - FIRST_SEASON }, (_, index) => FIRST_SEASON + index),
   `the past-season car photos hold ${carSeasons.join(', ')}; they must hold exactly the seasons from ${FIRST_SEASON} to ${ACTIVE_SEASON - 1}`);
 /* The two drivers who only have a page of the season after the one on show have no past season
    to have a photograph of, so the photographs name the drivers with a page of an earlier one. */

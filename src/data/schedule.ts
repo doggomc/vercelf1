@@ -7,7 +7,7 @@
    tests/season-2027.test.ts fails if they do not agree.
    The same file carries the season's pre-season testing as `rawTesting<season>` (null when it has
    none), so a season without testing ships no testing data. */
-import { rawSchedule2026 as rawActiveSeason, rawTesting2026 as rawActiveTesting } from './schedule-2026';
+import { rawSchedule2027 as rawActiveSeason, rawTesting2027 as rawActiveTesting } from './schedule-2027';
 
 /** `windowMs` is set only for a session that is not part of a race weekend, such as a testing day. */
 export type RawSession = { slug: string; name: string; start: string; windowMs?: number };
@@ -25,7 +25,7 @@ export const withTimes = (season: number, events: RawEvent[]): RaceEvent[] =>
   events.map(event => ({ ...event, season, sessions: event.sessions.map(session => ({ ...session, ts: Date.parse(session.start) })) }));
 
 /** The season `schedule` belongs to. */
-export const SCHEDULE_SEASON: number = 2026;
+export const SCHEDULE_SEASON: number = 2027;
 
 /** The calendar every page shows: the active season's. */
 export const schedule: RaceEvent[] = withTimes(SCHEDULE_SEASON, rawActiveSeason);

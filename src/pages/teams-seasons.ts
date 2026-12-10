@@ -61,7 +61,9 @@ type DriverRow = {
  *  him for it. A season that has not started has none yet, so his file in that season's folder is
  *  asked for, and a driver the grid's portrait map does not hold keeps the headshot he has now. */
 function faceOf(driverId: string, season: number): string {
-  if (season <= SITE_SEASON) return pastFaceOf(driverId, season);
+  /* A finished season has portraits of its own; a season that has not raced yet — the season on
+     show before its first round, or the one after it — reads the faces from that season's folder. */
+  if (season < SITE_SEASON) return pastFaceOf(driverId, season);
   const file = DRIVER_PORTRAIT[PORTRAIT_ALIAS[driverId] ?? driverId];
   return file ? seasonFace(season, file) : headshot(driverId, 64);
 }

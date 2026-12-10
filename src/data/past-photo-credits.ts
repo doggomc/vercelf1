@@ -15,6 +15,7 @@ export type PastPhotoCredit = {
 };
 
 export const PAST_DRIVER_CREDITS: PastPhotoCredit[] = [
+  { label: "2026 Chinese GP - Racing Bulls - Arvid Lindblad - Qualifying", author: "Liauzh", licence: "CC BY 4.0", licenceUrl: "https://creativecommons.org/licenses/by/4.0", source: "https://commons.wikimedia.org/wiki/File:2026_Chinese_GP_-_Racing_Bulls_-_Arvid_Lindblad_-_Qualifying.jpg" },
   { label: "Alexander Albon", author: "Yu Chu Chin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Alex_Albon_at_the_Melbourne_Walk_during_the_2026_Australian_Grand_Prix_(028A8626)_(cropped).jpg" },
   { label: "Alexander Rossi", author: "NASA/Joel Kowsky", licence: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Alexander_Rossi_2026_(cropped).jpg" },
   { label: "Antonio Giovinazzi", author: "Martin Lee from London, UK", licence: "CC BY-SA 2.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0", source: "https://commons.wikimedia.org/wiki/File:Antonio_Giovinazzi_-_Ferrari_499P_-_Hybrid_during_the_pitwalk_at_the_2023_Le_Mans_(53468237574).jpg" },
@@ -28,6 +29,7 @@ export const PAST_DRIVER_CREDITS: PastPhotoCredit[] = [
   { label: "Felipe Massa", author: "TV Brasil Central AO VIVO", licence: "CC BY 3.0", licenceUrl: "https://creativecommons.org/licenses/by/3.0", source: "https://commons.wikimedia.org/wiki/File:Felipe_Massa.jpg" },
   { label: "Felipe Nasr", author: "Agência Brasil Fotografias", licence: "CC BY 2.0", licenceUrl: "https://creativecommons.org/licenses/by/2.0", source: "https://commons.wikimedia.org/wiki/File:Piloto_Felipe_Nasr_fala_%C3%A0_imprensa_ap%C3%B3s_encontro_com_Temer_(28412246304)_(cropped).jpg" },
   { label: "Fernando Alonso", author: "United Autosports", licence: "CC BY-SA 2.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0", source: "https://commons.wikimedia.org/wiki/File:Alonso-68_(24710447098).jpg" },
+  { label: "FIA F1 Austria 2026 Nr. 50 Hirakawa (1)", author: "Lukas Raich", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2026_Nr._50_Hirakawa_(1).jpg" },
   { label: "Franco Colapinto", author: "Yu Chu Chin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Franco_Colapinto_at_the_Melbourne_Walk_during_the_2026_Australian_Grand_Prix_(028A8698)_cropped.jpg" },
   { label: "Gabriel Bortoleto", author: "Yu Chu Chin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Gabriel_Bortoleto_at_the_Melbourne_Walk_during_the_2026_Australian_Grand_Prix_(028A8581)_cropped.jpg" },
   { label: "George Russell", author: "Raph_PH", licence: "CC BY 2.0", licenceUrl: "https://creativecommons.org/licenses/by/2.0", source: "https://commons.wikimedia.org/wiki/File:KingsLeonSilverstne040724_(28_of_112)_(53838006028)_(cropped).jpg" },
@@ -60,6 +62,7 @@ export const PAST_DRIVER_CREDITS: PastPhotoCredit[] = [
   { label: "Paul di Resta", author: "United Autosports", licence: "CC BY-SA 2.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0", source: "https://commons.wikimedia.org/wiki/File:Paul_di_Resta_2022_(cropped).jpg" },
   { label: "Pierre Gasly", author: "Morio", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Pierre_Gasly_2017_Malaysia.jpg" },
   { label: "Pietro Fittipaldi", author: "Stock Car", licence: "CC BY 3.0", licenceUrl: "https://creativecommons.org/licenses/by/3.0", source: "https://commons.wikimedia.org/wiki/File:Pietro_Fittipaldi_Stock_Car_2021.png" },
+  { label: "Rafael Câmara in 2022", author: "KVYTICAL", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Rafael_C%C3%A2mara_in_2022.jpg" },
   { label: "Rio Haryanto", author: "Edward Thomas", licence: "CC BY-SA 3.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0", source: "https://commons.wikimedia.org/wiki/File:Rio_Haryanto_2016_paddock.jpg" },
   { label: "Robert Kubica", author: "bonebeast", licence: "CC BY 2.0", licenceUrl: "https://creativecommons.org/licenses/by/2.0", source: "https://commons.wikimedia.org/wiki/File:Robert_Kubica_at_Monza_2023.jpg" },
   { label: "Roberto Merhi", author: "Thfeeder", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Merhi_Sepang_25.jpg" },

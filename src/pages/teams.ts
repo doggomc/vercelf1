@@ -90,14 +90,20 @@ function paint(constructors: ApiConstructor[] | null, drivers: ApiDriver[] | nul
 }
 
 /** The season on show: the grid's own roster for names, colours, cars and logos, and the season's
- *  standings for what moves. Those are baked in (src/data/season-2026.ts), so the list needs no
- *  request. The season switcher calls this again when the visitor comes back to it. */
+ *  standings for what moves. A finished season's tables are baked into the site; a season that has
+ *  not started has none, and the grid is the entry list the team index records. Either way the
+ *  list needs no request. The season switcher calls this again when the visitor comes back. */
 async function showCurrent(): Promise<void> {
   try {
-    const { SEASON_2026 } = await import('../data/season-2026');
-    paint(SEASON_2026.constructors, SEASON_2026.drivers);
+    const { bakedSeason } = await import('../data/baked-seasons');
+    const baked = await bakedSeason(SITE_SEASON);
+    if (baked) { paint(baked.constructors, baked.drivers); return; }
+    /* The season on show has not started: the index's entry list, in a chunk of its own so a
+       finished season never loads it. */
+    const { entryListDrivers } = await import('./teams-entry');
+    paint(null, await entryListDrivers());
   } catch {
-    /* Without the standings the list is the local 11-constructor roster with logos and cars. */
+    /* Without either the list is the local 11-constructor roster with logos and cars. */
     paint(null, null);
   }
 }

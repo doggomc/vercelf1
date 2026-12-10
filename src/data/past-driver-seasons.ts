@@ -5,7 +5,7 @@
    one page per driver and season from the same list, so a link here never points at a page the
    build did not write. Loaded only by the pages that link or switch to another season. */
 import index from './past-driver-seasons.json';
-import { slugify } from './slugs';
+import { driverSlugFromName, slugify } from './slugs';
 
 type Entry = { slug: string; name: string; seasons: number[] };
 
@@ -18,11 +18,15 @@ export const pastDriverSeasons = (slug: string): number[] => bySlug.get(slug) ??
  *  build wrote none.
  *  A name that ends in "Jr." is tried without it as well: the winners of past seasons are
  *  recorded from a second source (src/data/past-winners.ts) that keeps the suffix where
- *  Jolpica's standings, and so the index, do not. */
+ *  Jolpica's standings, and so the index, do not. A shortened name ("Kimi Antonelli") goes
+ *  through the site's alias map to the name the page is published under. */
 export const pastDriverHref = (fullName: string, season: number): string | null => {
+  const first = fullName.trim().split(/\s+/)[0] ?? '';
   for (const name of [fullName, fullName.replace(/\s+jr\.?$/i, '')]) {
     const slug = slugify(name);
-    if (bySlug.get(slug)?.includes(season)) return `/drivers/${slug}/${season}/`;
+    for (const candidate of [slug, driverSlugFromName(first, name.split(/\s+/).slice(1).join(' '))]) {
+      if (bySlug.get(candidate)?.includes(season)) return `/drivers/${candidate}/${season}/`;
+    }
   }
   return null;
 };

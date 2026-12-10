@@ -4,6 +4,7 @@
    championship-table or theme-catalogue code it does not use. */
 
 import { SEASON_FLAGS } from '../data/season-flags';
+import { SCHEDULE_SEASON } from '../data/schedule';
 import { slugify } from '../data/slugs';
 
 export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) =>
@@ -44,8 +45,8 @@ export const winnerTeamHref = (apiName: string) => `/teams/${slugify(winnerTeamN
 /** The amber trophy beside a winner's name on a finished round's chip. */
 export const TROPHY_SVG = '<svg class="sc-trophy" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,60H212V48a12,12,0,0,0-12-12H56A12,12,0,0,0,44,48V60H24A20,20,0,0,0,4,80V96a44.05,44.05,0,0,0,44,44h.77A84.18,84.18,0,0,0,116,195.15V212H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V195.11c30.94-4.51,56.53-26.2,67-55.11h1a44.05,44.05,0,0,0,44-44V80A20,20,0,0,0,232,60ZM28,96V84H44v28c0,1.21,0,2.41.09,3.61A20,20,0,0,1,28,96Zm160,15.1c0,33.33-26.71,60.65-59.54,60.9A60,60,0,0,1,68,112V60H188ZM228,96a20,20,0,0,1-16.12,19.62c.08-1.5.12-3,.12-4.52V84h16Z"/></svg>';
 
-/** Host flag of every 2026 round, in order. Kept for the flag atlas and the CDN map. */
-export const ROUND_FLAGS: readonly string[] = SEASON_FLAGS[2026];
+/** Host flag of every round of the season on show. */
+export const ROUND_FLAGS: readonly string[] = SEASON_FLAGS[SCHEDULE_SEASON];
 
 export function roundFlagCode(round: number, season: number): string {
   return SEASON_FLAGS[season]?.[round - 1] ?? '';

@@ -46,7 +46,7 @@ F1DB_TO_JOLPICA = {
     'spielberg': 'red_bull_ring', 'sirius': 'sochi', 'mexico-city': 'rodriguez', 'baku': 'baku',
     'paul-ricard': 'ricard', 'mugello': 'mugello', 'portimao': 'portimao', 'zandvoort': 'zandvoort',
     'lusail': 'losail', 'jeddah': 'jeddah', 'miami': 'miami', 'las-vegas': 'vegas',
-    'yas-marina': 'yas_marina',
+    'yas-marina': 'yas_marina', 'madring': 'madring',
 }
 
 # F1DB spells one constructor differently from the API the site reads.

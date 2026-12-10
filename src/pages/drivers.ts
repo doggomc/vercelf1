@@ -18,24 +18,33 @@ const note = document.getElementById('drSeasonNote');
 let wanted = SITE_SEASON;
 let shown = SITE_SEASON;
 
-/** The season on show: its own colours, its own words, and a profile for every driver. Its
- *  standings are baked in (src/data/season-2026.ts), so the grid needs no request; the season
+/** The season on show: its own colours, its own words, and a profile for every driver. A finished
+ *  season's standings are baked into the site; a season that has not started has none, and the
+ *  grid is the entry list the team index records. Either way the grid needs no request. The season
  *  switcher calls this again when the visitor comes back to it. */
-function showCurrent(): Promise<void> {
-  return import('../data/season-2026').then(({ SEASON_2026: { drivers: rows, round } }) => {
+async function showCurrent(): Promise<void> {
+  try {
+    const { bakedSeason } = await import('../data/baked-seasons');
+    const baked = await bakedSeason(SITE_SEASON);
     if (wanted !== SITE_SEASON) return;
-    if (grid) {
-      grid.innerHTML = rows.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');
-      grid.removeAttribute('aria-busy');
+    if (baked) {
+      if (grid) {
+        grid.innerHTML = baked.drivers.map((row, index) => card(row, index, teamColor(row.Constructors?.[0]?.name ?? ''), `/drivers/${driverSlug(row.Driver)}/`)).join('');
+        grid.removeAttribute('aria-busy');
+      }
+      if (status) status.textContent = `${baked.drivers.length} drivers · after round ${baked.round} of ${SEASON_ROUNDS} · ordered by championship position`;
+      return;
     }
-    if (status) {
-      status.textContent = `${rows.length} drivers · after round ${round} of ${SEASON_ROUNDS} · ordered by championship position`;
-    }
-  }).catch(() => {
+    /* Not started: the entry list, in a chunk of its own so a finished season never loads it. */
+    if (wanted !== SITE_SEASON || !grid) return;
+    const { paintEntryList } = await import('./drivers-entry');
+    if (wanted !== SITE_SEASON) return;
+    await paintEntryList(grid, status, card, driverSlug);
+  } catch {
     if (wanted !== SITE_SEASON) return;
     if (grid) grid.removeAttribute('aria-busy');
     if (status) status.textContent = `The ${SITE_SEASON} grid could not be loaded. Refresh to try again.`;
-  });
+  }
 }
 
 showCurrent();

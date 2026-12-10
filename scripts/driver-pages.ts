@@ -44,6 +44,19 @@ async function gridFromLive(): Promise<Driver[]> {
   return list.map((row) => row.Driver);
 }
 
+/** The grid the team index records for the season on show: every driver the site has entered for
+ *  it, in the order the teams are listed. Before the first race the feed has no standings, so this
+ *  is the site's own record of the grid — and must be preferred to the grid of a past season. */
+function gridFromEntryList(): Driver[] | null {
+  try {
+    const index = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-team-seasons.json'), 'utf8')) as {
+      pages: Array<{ season: number; drivers?: Driver[] }>;
+    };
+    const entered = index.pages.filter((page) => page.season === SCHEDULE_SEASON).flatMap((page) => page.drivers ?? []);
+    return entered.length ? entered : null;
+  } catch { return null; }
+}
+
 /** The grid as the last successful build saw it, so an offline build still ships pages. */
 function gridFromCache(): Driver[] | null {
   const file = resolve(ROOT, 'benchmarks/driver-grid.json');
@@ -111,8 +124,9 @@ export function driverPages(): Plugin {
       let source = 'live';
       try { grid = await gridFromLive(); }
       catch (error) {
-        grid = gridFromCache();
-        source = grid ? 'cached' : 'none';
+        grid = gridFromEntryList();
+        source = grid ? 'entry list' : 'none';
+        if (!grid) { grid = gridFromCache(); source = grid ? 'cached' : 'none'; }
         console.warn(`[drivers] live grid unavailable (${(error as Error).message}); using ${source} grid`);
       }
       if (!grid) throw new Error(`could not resolve the ${SCHEDULE_SEASON} grid: live lookup failed and no benchmarks/driver-grid.json exists`);

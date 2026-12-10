@@ -21,8 +21,10 @@ describe('CDN request efficiency', () => {
     const source = readFileSync('src/pages/schedule.ts', 'utf8');
     const path = source.match(/SCHEDULE_FLAG_ATLAS = '(\/assets\/flags\/schedule-flags-[a-f0-9]+\.png)'/)?.[1];
     expect(path && existsSync(`.${path}`)).toBe(true);
-    const map = source.match(/FLAG_HEIGHTS: Record<string, number> = \{([^}]+)\}/)?.[1] || '';
-    for (const code of ROUND_FLAGS) expect(map).toMatch(new RegExp(`\\b${code}:`));
+    /* Every flag of every season the switcher offers has a cell in the atlas. */
+    const codes = source.match(/FLAG_CODES = '([^']+)'/)?.[1].split(' ') ?? [];
+    for (const code of ROUND_FLAGS) expect(codes).toContain(code);
+    for (const code of ['bh', 'sa', 'pt', 'tr']) expect(codes).toContain(code);
     expect(source).toContain('data-circuit-src');
     expect(source).toContain("rootMargin: '1000px 0px'");
   });

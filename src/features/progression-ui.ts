@@ -21,8 +21,9 @@ async function updateProgression(): Promise<void> {
     renderProgression(await loadProgression(season));
     progressionLastLoaded = Date.now();
   } catch (error) {
-    /* A season that has not started has nothing to chart yet, and nothing to retry for. */
-    const waiting = season > SITE_SEASON && error instanceof Error && error.message === 'Standings are not yet available';
+    /* A season that has not started — the one on show until its first race, or the one after it —
+       has nothing to chart yet, and nothing to retry for. */
+    const waiting = season >= SITE_SEASON && error instanceof Error && error.message === 'Standings are not yet available';
     for (const type of ['drivers', 'constructors']) {
       const el = $(`${type}Progression`);
       if (el) el.textContent = waiting

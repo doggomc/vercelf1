@@ -128,7 +128,9 @@ function paintHead(forSeason: number, round: string): void {
   if (updated) updated.textContent = round === String(state.rounds) ? 'Final standings' : `Updated ${new Date().toISOString().slice(11, 16)} UTC`;
 }
 
-const notStarted = (error: unknown, forSeason: number) => forSeason > SITE_SEASON && error instanceof Error && error.message === 'Empty standings';
+/* A season the feed has no standings for yet: the one after the one on show, and the one on show
+   itself until its first race is classified. */
+const notStarted = (error: unknown, forSeason: number) => forSeason >= SITE_SEASON && error instanceof Error && error.message === 'Empty standings';
 const emptyRow = (forSeason: number, error: unknown) => notStarted(error, forSeason)
   ? `<tr><td colspan="6" class="t-empty">The ${forSeason} season has not started yet. The tables appear as soon as the first race is classified.</td></tr>`
   : EMPTY_ROW;
@@ -171,14 +173,14 @@ async function paintLeaders(forSeason: number): Promise<void> {
     const car = $('leaderTeamCar') as HTMLImageElement | null;
     if (car && slug) {
       /* A season that has not raced has no car of its own: the solid grey car stands in. */
-      const placeholder = forSeason > SITE_SEASON ? (await import('../data/car-placeholder')).CAR_PLACEHOLDER_SMALL : '';
+      const placeholder = forSeason >= SITE_SEASON ? (await import('../data/car-placeholder')).CAR_PLACEHOLDER_SMALL : '';
       car.src = placeholder || TEAM_CAR(slug, 480);
       car.alt = placeholder ? `The ${forSeason} car has not been revealed yet` : `${team} ${SITE_SEASON} car`;
     }
     set('leaderTeamName', team);
     set('leaderTeamPoints', top.points);
   }
-  if (leaders) leaders.hidden = false;
+  if (leaders) leaders.hidden = forSeason >= SITE_SEASON;
 }
 
 let activeType: Table = 'drivers';
@@ -244,6 +246,8 @@ async function load(type: Table, force = false): Promise<void> {
     if (activeType === type && state.season === forSeason && body) {
       body.innerHTML = emptyRow(forSeason, error);
       if (updated) updated.textContent = 'No standings yet';
+      /* A season that has not started has no leader to crown, so the cards wait with the table. */
+      if (notStarted(error, forSeason) && leaders) leaders.hidden = true;
     }
   } finally {
     if (state.season === forSeason) panel.removeAttribute('aria-busy');

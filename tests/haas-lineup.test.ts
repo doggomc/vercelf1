@@ -10,14 +10,15 @@ describe('Haas replacement drivers', () => {
     expect(haasBrazilLineup(rows.filter(r=>r.Driver.driverId !== 'rafael_camara')).map(r=>r.Driver.driverId)).toEqual(['bearman']);
   });
   it('uses São Paulo teammates and labels earlier entries separately', () => {
-    expect(teammateOf(rows, rows[0].Driver)?.Driver.driverId).toBe('rafael_camara');
-    expect(teammateOf(rows, rows[3].Driver)?.Driver.driverId).toBe('bearman');
-    expect(teammateOf(rows, rows[1].Driver)?.Driver.driverId).toBe('bearman');
+    /* The rule belongs to the 2026 season, so it is asked for that season by name. */
+    expect(teammateOf(rows, rows[0].Driver, 2026)?.Driver.driverId).toBe('rafael_camara');
+    expect(teammateOf(rows, rows[3].Driver, 2026)?.Driver.driverId).toBe('bearman');
+    expect(teammateOf(rows, rows[1].Driver, 2026)?.Driver.driverId).toBe('bearman');
     expect(haasSeasonRole('ocon')).toBe('former');
     expect(haasSeasonRole('ryo_hirakawa')).toBe('mexico-stand-in');
     expect(haasSeasonRole('unknown')).toBeNull();
   });
   it('does not falsely substitute an old teammate when Câmara is missing', () => {
-    expect(teammateOf(rows.slice(0,3), rows[0].Driver)).toBeNull();
+    expect(teammateOf(rows.slice(0,3), rows[0].Driver, 2026)).toBeNull();
   });
 });

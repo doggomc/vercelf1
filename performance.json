@@ -1,34 +1,33 @@
 {
   "baselineCommit": "1256feb269db136d0f458589eed2d906321b1f94",
   "baselineStartupJsGzipBytes": 56093,
-  "startupJsReductionPercent": 87.6,
+  "startupJsReductionPercent": 83.8,
   "baselineAppCssGzipBytes": 18115,
-  "startupJsGzipBytes": 6941,
+  "startupJsGzipBytes": 9066,
   "startupJsFiles": [
-    "bundles/index-B3wlYHPm.js",
-    "bundles/viewer-counter-DT85k-VD.js",
-    "bundles/preload-helper-CVfkMyKi.js",
-    "bundles/weekend-DWtwril0.js",
-    "bundles/schedule-v6Kvk26p.js"
+    "bundles/index-C815UIi3.js",
+    "bundles/shared-shell-Dt1ZV0ND.js",
+    "bundles/weekend-data-C6Ny8avJ.js",
+    "bundles/schedules-DIXAcuqz.js"
   ],
-  "initialCssGzipBytes": 12835,
-  "cockpitJsGzipBytes": 23821,
-  "cockpitCssGzipBytes": 21256,
+  "initialCssGzipBytes": 27332,
+  "cockpitJsGzipBytes": 35238,
+  "cockpitCssGzipBytes": 32228,
   "lazyFeatures": {
     "results": {
-      "gzipBytes": 4797
+      "gzipBytes": 4922
     },
     "race-times": {
-      "gzipBytes": 1472
+      "gzipBytes": 1481
     },
     "radio": {
-      "gzipBytes": 4953
+      "gzipBytes": 4948
     },
     "diagnostics": {
       "gzipBytes": 3603
     },
     "multiviewer": {
-      "gzipBytes": 9783
+      "gzipBytes": 13544
     }
   }
 }

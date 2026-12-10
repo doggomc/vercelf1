@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import archive from '../src/data/replays-browser.json';
+import { loadSchedules, SEASONS } from '../src/data/schedules';
 import { groupWeekends, safeSource, replayHref, fullRacesEvents, mergeRacingLap, parseRacingLapReplays, fetchWeekends, onCalendar, isRaceSession, type Event, type RacingLapItem, type Series } from '../src/lib/replays-feed';
 import { REPLAY_ROUNDS } from '../src/data/replay-rounds';
 const rl = (over: Partial<RacingLapItem>): RacingLapItem => ({series:'f1', season:2026, round:19, key:'race', name:'Race', id:'abc', date:'', sources:[], ...over});
@@ -8,6 +9,9 @@ const event = (series: Event['series'], round=13): Event => ({ id:`${series}-${r
 /* One page of the index, as the script writes it. */
 const post = (over: Partial<{slug:string; series:Series; season:number; sessionKey:string; session:string; event:string; date:string|null; players:{provider:string;url:string}[]}>) => ({ slug:'race-f1-2026-italian-grand-prix-full-race-replay-september-6-2026-formula-1', series:'f1' as Series, season:2026, sessionKey:'race', session:'Race', event:'Italian Grand Prix', date:null, players:[{provider:'OK.ru',url:'https://ok.ru/videoembed/1'}], ...over });
 const f1Event = (events: Event[], season: number, round: number) => events.find(e => e.series === 'f1' && e.season === season && e.round === round)!;
+/* The page loads every season's calendar before it places the archive on it (fetchWeekends); the
+   tests place the archive directly, so they do the same thing first. */
+beforeAll(async () => { await loadSchedules(SEASONS); });
 describe('replays feed', () => {
   it('groups series by race weekend and orders newest first', () => { const w=groupWeekends([event('f2'),event('f1',14),event('f1')]); expect(w.map(x=>x.round)).toEqual([14,13]);expect(w[1].events).toHaveLength(2); });
   it('counts the race of a weekend, and nothing around it', () => {

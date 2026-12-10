@@ -43,9 +43,11 @@ export type SeasonCar = { src: string; srcset: string; width: number; height: nu
 /** The car of that season: the library's render where that season has a folder for the team, a
  *  photograph of the car where it has none, and null when the site has neither. A season that
  *  has not raced has no car of its own and the library's folder for it holds the car of the
- *  season before, so a solid grey car in the shape of the renders stands in (`placeholder`). */
+ *  season before, so a solid grey car in the shape of the renders stands in (`placeholder`).
+ *  A season that has not raced is one the standings have not placed: its pages carry no feed id
+ *  (the team index says so), whether it is the season on show or the one after it. */
 export function teamSeasonCar(page: TeamPage, width: 480 | 960 = 960): SeasonCar | null {
-  if (page.season > SITE_SEASON) {
+  if (page.season > SITE_SEASON || !page.constructorId) {
     return {
       src: width === 480 ? CAR_PLACEHOLDER_SMALL : CAR_PLACEHOLDER,
       srcset: CAR_PLACEHOLDER_SRCSET,

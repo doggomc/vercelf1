@@ -22,12 +22,12 @@ const standing = (driverId: string, givenName: string, familyName: string, const
 });
 
 describe('the past driver index', () => {
-  it('covers every season before the one on show and the entry list of the one after', () => {
+  it('covers every season before the one on show', () => {
     const seasons = [...new Set(index.drivers.flatMap((driver) => driver.seasons))].sort((a, b) => a - b);
     expect(seasons[0]).toBe(FIRST_SEASON);
-    expect(seasons.filter((season) => season < SITE_SEASON))
-      .toEqual(Array.from({ length: SITE_SEASON - FIRST_SEASON }, (_, offset) => FIRST_SEASON + offset));
-    expect(seasons.at(-1)).toBe(SITE_SEASON + 1);
+    /* The season on show has one address per driver, written by the build from the grid, so it is
+       not listed here; every finished season before it is. */
+    expect(seasons).toEqual(Array.from({ length: SITE_SEASON - FIRST_SEASON }, (_, offset) => FIRST_SEASON + offset));
     for (const driver of index.drivers) {
       expect(driver.slug).toBe(slugify(driver.name));
       expect(driver.seasons).toEqual([...driver.seasons].sort((a, b) => a - b));
@@ -41,18 +41,19 @@ describe('the past driver index', () => {
     expect(new Set(index.drivers.map((driver) => driver.slug)).size).toBe(index.drivers.length);
   });
 
-  it('gives every driver entered for the season after the one on show a page of that season', () => {
+  it('gives every driver entered for the season on show the one page it has always had', () => {
     const teams = JSON.parse(readFileSync(resolve(ROOT, 'src/data/past-team-seasons.json'), 'utf8')) as
       { pages: Array<{ season: number; drivers?: Array<{ givenName: string; familyName: string }> }> };
-    const entered = teams.pages.filter((page) => page.season === SITE_SEASON + 1).flatMap((page) => page.drivers ?? []);
+    const entered = teams.pages.filter((page) => page.season === SITE_SEASON).flatMap((page) => page.drivers ?? []);
     expect(entered.length).toBe(22);
     for (const driver of entered) {
       const full = `${driver.givenName} ${driver.familyName}`;
-      expect(pastDriverHref(full, SITE_SEASON + 1)).toBe(`/drivers/${slugify(full)}/${SITE_SEASON + 1}/`);
-      expect(pastDriverSeasons(slugify(full))).toContain(SITE_SEASON + 1);
+      /* The season on show has no year in its address, and is not listed in the index. */
+      expect(pastDriverHref(full, SITE_SEASON)).toBeNull();
+      expect(slugify(full)).toBeTruthy();
     }
-    /* Nobody who is not on the entry list has one. */
-    expect(pastDriverHref('Michael Schumacher', SITE_SEASON + 1)).toBeNull();
+    /* Nobody who is not on the entry list has an entry page either. */
+    expect(entryOf('michael-schumacher', SITE_SEASON)).toBeNull();
   });
 
   it('answers with the seasons a driver has a page for', () => {
@@ -79,7 +80,9 @@ describe('the past driver index', () => {
   it('has a page for every winner the schedule records, in the season he won', () => {
     const winners = Object.entries(PAST_WINNERS).flatMap(([season, rows]) => rows.map(([, fullName]) => [Number(season), fullName] as const));
     expect(winners.length).toBeGreaterThan(220);
-    const orphans = winners.filter(([season, fullName]) => !pastDriverHref(fullName, season));
+    /* The season on show writes one page per driver from the grid, without a year in the address,
+       so only the seasons before it are asked of the index. */
+    const orphans = winners.filter(([season, fullName]) => season !== SITE_SEASON && !pastDriverHref(fullName, season));
     expect(orphans).toEqual([]);
   });
 
@@ -119,9 +122,9 @@ describe('the past driver index', () => {
 describe('the season switcher on a driver page', () => {
   it('lists the seasons of that driver only, newest first', () => {
     const seasons = [...pastDriverSeasons('fernando-alonso'), SITE_SEASON].sort((a, b) => b - a);
-    /* He is entered for the season after the one on show, so its page is the newest he has. */
-    expect(seasons[0]).toBe(SITE_SEASON + 1);
-    expect(seasons[1]).toBe(SITE_SEASON);
+    /* He is entered for the season on show, so its page is the newest he has. */
+    expect(seasons[0]).toBe(SITE_SEASON);
+    expect(seasons[1]).toBe(SITE_SEASON - 1);
     expect(seasons).not.toContain(2019);
     expect(new Set(seasons).size).toBe(seasons.length);
     /* Every season a page can switch to is a season the site offers somewhere. */
@@ -165,13 +168,15 @@ describe('the season switcher on a driver page', () => {
 
 describe('a driver page of a season that has not started', () => {
   it('reads the entry from the team index, with the teammate of the same team', () => {
-    const entered = enteredDrivers(SITE_SEASON + 1);
+    /* The season on show has not started: it is painted from the entry list until its first
+       standings are published. */
+    const entered = enteredDrivers(SITE_SEASON);
     expect(entered).toHaveLength(22);
-    const gasly = entryOf('pierre-gasly', SITE_SEASON + 1)!;
+    const gasly = entryOf('pierre-gasly', SITE_SEASON)!;
     expect(gasly.page.slug).toBe('alpine');
     expect(gasly.driver).toMatchObject({ driverId: 'gasly', givenName: 'Pierre', familyName: 'Gasly' });
     expect(entered.filter(({ page }) => page === gasly.page).map(({ driver }) => driver.familyName)).toEqual(['Gasly', 'Colapinto']);
-    expect(entryOf('michael-schumacher', SITE_SEASON + 1)).toBeNull();
+    expect(entryOf('michael-schumacher', SITE_SEASON)).toBeNull();
   });
 
   it('keeps every link on the page in that season', () => {
