@@ -23,11 +23,20 @@ settings unchanged.
 4. Configure `F1_ASSET_PROJECT=PROJECT_LABEL` on a trusted Vercel preview of
    the same source. A configured build waits briefly for Pages and fails closed
    if fingerprints or pinned metadata do not match. It rewrites generated HTML
-   to the verified deployment. JS/CSS in Pages rewrite root static paths there;
-   main HTML, navigation, APIs, viewer counter, and media stay on their original
-   hosts. Browser-test main pages, profiles, player, replay assets, CSP and CORS.
+   to the verified deployment, including absolute `https://www.freef1.online/assets/...`
+   social-preview URLs. Both web manifests are also rewritten and staged, so their
+   icons load from Pages while the manifest files stay at the site root (browsers
+   fetch manifests same-origin, so only their icon paths move). JS/CSS in Pages
+   rewrite root static paths there; main HTML, navigation, APIs, viewer counter,
+   and media stay on their original hosts. Browser-test main pages, profiles,
+   player, replay assets, CSP, CORS and that shared links still show a preview.
    A preview URL may not be allowed by production APIs; verify on trusted hosts.
-5. Only after approval, enable the variable for the main production environment
+5. The manifests are cached by browsers for one day and by the CDN for a week
+   (`s-maxage` in `vercel.json`), matching the `/assets/` rule. They are rewritten
+   whenever the Pages deployment origin changes, so a fresh origin always ships
+   with the HTML that names it.
+
+6. Only after approval, enable the variable for the main production environment
    and redeploy. Compare Vercel Edge Requests per 1,000 page documents over
    similar periods. Browser-cached assets may not reach either provider. External
    requests, including Render and video providers, never counted against Vercel.

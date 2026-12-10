@@ -49,7 +49,22 @@ function fingerprint() {
 }
 // These are build-owned public static paths, not page routes or API endpoints.
 function rewrite(text, origin) {
-  return text.replace(/(?<![a-zA-Z0-9:/])\/(assets|bundles|font-cache)\//g, `${origin}/$1/`);
+  return text
+    .replace(/(?<![a-zA-Z0-9:/])\/(assets|bundles|font-cache)\//g, `${origin}/$1/`)
+    /* Social previews have to be absolute, so crawlers request them from whichever host
+       the page names. Offload them too, or every share and every manifest icon still
+       counts as a Vercel CDN request. */
+    .replace(/https?:\/\/(?:www\.)?freef1\.online\/(assets|bundles|font-cache)\//g, `${origin}/$1/`);
+}
+// JSON files cannot be rewritten inline like HTML, so each target page must also keep its
+// origin-relative twin on Cloudflare. The manifests stay at the site root because browsers
+// fetch a manifest same-origin; only their icon paths move.
+const mirrored = ['manifest.webmanifest', 'manifest-christmas.webmanifest'];
+const manifests = () => mirrored.map(file => join(dist, file)).filter(file => existsSync(file));
+function staged(path) {
+  const target = join(output, path);
+  mkdirSync(join(target, '..'), { recursive: true });
+  return target;
 }
 function pages(label, value) {
   const origin = deploymentOrigin(value, label);
@@ -60,6 +75,11 @@ function pages(label, value) {
     if (!/\.(?:js|css)$/.test(file)) continue;
     const source = readFileSync(file, 'utf8'); const transformed = rewrite(source, origin);
     if (transformed !== source) writeFileSync(file, transformed);
+  }
+  for (const file of manifests()) {
+    const source = readFileSync(file, 'utf8'); const transformed = rewrite(source, origin);
+    if (transformed === source && /\/assets\//.test(source)) throw new Error(`${file} still points at its own origin`);
+    writeFileSync(staged(relative(dist, file)), transformed);
   }
   const metadata = { version: 1, origin, fingerprint: digest };
   writeFileSync(join(output, 'release.json'), JSON.stringify(metadata) + '\n');
@@ -90,7 +110,14 @@ async function link(label) {
         if (source !== transformed) { writeFileSync(path, transformed); count++; }
       }
       if (!count) throw new Error('No HTML was linked');
-      console.log(`Linked ${count} HTML files to verified release ${origin}`); return;
+      let linkedManifests = 0;
+      for (const file of manifests()) {
+        const source = readFileSync(file, 'utf8'); const transformed = rewrite(source, origin);
+        if (transformed === source) throw new Error('Manifest was not linked');
+        if (JSON.parse(transformed).icons.some(icon => /^(?:https?:)?\/\/(?:www\.)?freef1\.online\//.test(String(icon.src)))) throw new Error('Manifest icon still on the site origin');
+        writeFileSync(file, transformed); linkedManifests++;
+      }
+      console.log(`Linked ${count} HTML files and ${linkedManifests} manifests to verified release ${origin}`); return;
     } catch (error) { lastError = error; if (attempt < 17) await new Promise(r => setTimeout(r, 5000)); }
   }
   throw new Error(`Unable to link matching Pages assets: ${lastError?.message}`);

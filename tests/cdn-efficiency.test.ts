@@ -76,5 +76,8 @@ describe('CDN request efficiency', () => {
     expect(cache('/schedule')).toContain('max-age=60');
     expect(cache('/grand-prix/:year/:slug/')).toContain('max-age=60');
     expect(cache('/assets/:path*')).toContain('max-age=86400');
+    expect(cache('/assets/:path*')).toContain('s-maxage=604800');
+    expect(cache('/manifest.webmanifest')).toContain('s-maxage=604800');
+    expect(cache('/manifest-christmas.webmanifest')).toContain('s-maxage=604800');
   });
 });
