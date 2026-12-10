@@ -48,13 +48,25 @@ function fingerprint() {
   return hash.digest('hex');
 }
 // These are build-owned public static paths, not page routes or API endpoints.
-function rewrite(text, origin) {
-  return text
+function rewrite(text, origin, { head = false } = {}) {
+  const body = text
     .replace(/(?<![a-zA-Z0-9:/])\/(assets|bundles|font-cache)\//g, `${origin}/$1/`)
     /* Social previews have to be absolute, so crawlers request them from whichever host
        the page names. Offload them too, or every share and every manifest icon still
        counts as a Vercel CDN request. */
     .replace(/https?:\/\/(?:www\.)?freef1\.online\/(assets|bundles|font-cache)\//g, `${origin}/$1/`);
+  if (!head) return body;
+  /* The stylesheet is render-blocking and now lives on another host, so the browser cannot
+     parse a single rule until it has resolved DNS and finished a TLS handshake. Opening the
+     connection in the first bytes of the document moves that wait off the critical path. */
+  return body.replace(/<head>/i, `<head>\n<link rel="preconnect" href="${origin}" crossorigin>`);
+}
+
+function heads(text, origin) {
+  const split = text.search(/<head>/i);
+  if (split < 0) return rewrite(text, origin);
+  const close = text.search(/<\/head>/i);
+  return close < 0 ? rewrite(text, origin, { head: true }) : rewrite(text.slice(0, split), origin) + rewrite(text.slice(split, close), origin, { head: true }) + rewrite(text.slice(close), origin);
 }
 // JSON files cannot be rewritten inline like HTML, so each target page must also keep its
 // origin-relative twin on Cloudflare. The manifests stay at the site root because browsers
@@ -106,7 +118,7 @@ async function link(label) {
       let count = 0;
       for (const path of files(dist)) {
         if (!path.endsWith('.html')) continue;
-        const source = readFileSync(path, 'utf8'); const transformed = rewrite(source, origin);
+        const source = readFileSync(path, 'utf8'); const transformed = heads(source, origin);
         if (source !== transformed) { writeFileSync(path, transformed); count++; }
       }
       if (!count) throw new Error('No HTML was linked');

@@ -117,6 +117,15 @@ describe('every asset goes through the static offload', () => {
     expect(script).not.toMatch(/\/assets\/\*[^`]*max-age=86400, must-revalidate/);
   });
 
+  it('opens the asset origin before the render-blocking stylesheet', () => {
+    const script = read('scripts/static-origin.mjs');
+    /* layout CSS is the only render-blocking resource and it is now on another host: without a
+       preconnect the browser stalls a full round trip before it can paint anything. */
+    expect(script).toMatch(/rel="preconnect" href="\$\{origin\}"/);
+    expect(script).toMatch(/function heads\(/);
+    expect(script).toMatch(/heads\(source, origin\)/);
+  });
+
   it('prunes the local copies after linking, so Vercel serves no duplicate', () => {
     const script = read('scripts/static-origin.mjs');
     /* Without this, assets/, bundles/ and font-cache/ ship to both Vercel and Cloudflare: every
