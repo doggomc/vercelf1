@@ -221,6 +221,16 @@ describe('topography governor', () => {
     expect(governor.still).toBe(false);
   });
 
+  it('treats a long pause as a struggling device and drops a tier', () => {
+    /* A hot phone throttles its animation frames. Writing that off as a pause kept the
+       heaviest tier on exactly the devices that could not afford it. */
+    const governor = createGovernor(0);
+    steady(governor, 2);
+    expect(governor.tier).toBe(0);
+    expect(governor.sample(1500, 0)).toBe(true);
+    expect(governor.tier).toBe(1);
+  });
+
   it('ends on a still frame when even the lowest tier is too slow', () => {
     const governor = createGovernor(0);
     for (let i = 0; i < 600 && !governor.still; i++) governor.sample(120, 0);

@@ -285,9 +285,17 @@ export function createGovernor(startTier: number): Governor {
       bad = 0;
     },
     sample(interval, skipped) {
-      /* An interval of a second or more is a pause (a hidden tab, a stalled page), not a
-         slow frame. */
-      if (still || interval <= 0 || interval > 1000) return false;
+      if (still || interval <= 0) return false;
+      /* An interval of a second or more is the browser stopping the animation frames, often
+         because the device is hot and is already busy with the rest of the page. It is the
+         strongest evidence that this device cannot afford the layer, so it costs a tier at
+         once rather than being written off as a pause. */
+      if (interval > 1000) {
+        clock += interval;
+        tier = Math.min(TIERS.length - 1, tier + 1);
+        if (tier === TIERS.length - 1) still = true;
+        return true;
+      }
       clock += interval;
       warm++;
       /* Shader warm-up and the page's own first second say nothing about the device. */

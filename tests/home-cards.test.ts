@@ -16,5 +16,12 @@ describe('home exploration cards', () => {
   it('applies slower motion to home and Other cards and accommodates reduced motion', () => {
     expect(home).toContain('explore-cards'); expect(other).toContain('explore-cards'); expect(css).toContain('.explore-cards .team-card'); expect(css).toContain('.explore-cards .ex-card:hover .ex-ph');
     expect(css).toMatch(/prefers-reduced-motion:reduce[^}]+\.explore-cards \.ex-card/s);
+    /* Phone scrolling: the blurred circles must not force a live backdrop on every tile. */
+    expect(css).toMatch(/@media \(hover:none\)[^}]+backdrop-filter:none/s);
+    /* Every card photo reserves its box, so decoding cannot shift the grid mid-scroll. */
+    for (const img of home.match(/<img class="ex-ph"[^>]*>/g) || []) {
+      expect(img).toMatch(/ width="\d+" height="\d+"/);
+      expect(img).toContain('loading="lazy"');
+    }
   });
 });
