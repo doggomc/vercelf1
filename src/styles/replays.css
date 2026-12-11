@@ -49,8 +49,13 @@
    full width: it then starts at the left edge however many series the season happens to hold,
    and the strip may fill the line it is on. */
 @media (max-width: 959px) {
-  body[data-page="replays"] .os-tabs-scroll { flex: 1 1 auto; }
-  body[data-page="replays"] .rp-season { flex: 1 0 100%; margin-top: 10px; justify-content: space-between; }
+  /* The strip hugs the series it holds. Left to shrink, a one-series season would still leave a
+     long empty trough; left to grow, it would draw a full-width pill around a single tab. Sized
+     to its content, it is the tab plus its padding and nothing else. */
+  body[data-page="replays"] .os-tabs-scroll { flex: 0 0 auto; max-width: 100%; }
+  /* The selector sits under the strip, on the left, at its natural width. Reaching across the
+     row is what made the season look like a text input. */
+  body[data-page="replays"] .rp-season { flex: 1 0 100%; margin-top: 10px; justify-content: flex-start; }
 }
 /* The thumb keeps real rounded ends at every tab width; it does not scale its corners. */
 #filters .os-tabs-glider { transform: translate3d(3px,0,0); transition: transform .32s cubic-bezier(.22,1,.36,1), width .32s cubic-bezier(.22,1,.36,1), opacity .18s; }

@@ -730,15 +730,17 @@ main { flex: 1 0 auto; }
    than the gap they used to occupy, and every one of them pushed the select sideways (and, when
    the row wrapped, down a line). Pinning the slice means the select never moves, whether the
    note is empty, one word short, or missing entirely. */
-.sc-season-note { color: var(--fg-2); flex: 0 0 9.5em; min-width: 0; text-align: right;
+/* The note gets a line of its own above the label and the select, and that line is always
+   there, empty or not. Two things follow, and both are the point: the select sits at exactly the
+   same place whether a season is loading or not, and the note never floats over anything. Trying
+   to keep it in the row meant either moving the select or reserving a trough beside it, and
+   neither was worth looking at. */
+.sc-season { flex-wrap: wrap; row-gap: 0; }
+/* A fixed height and a matching line-height, not a min-height: the note wraps its text, so with
+   a minimum the line grew by two pixels the moment a message arrived and nudged the select. */
+.sc-season-note { color: var(--fg-2); order: -1; flex: 1 0 100%;
+  height: 21px; line-height: 21px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-season-note:empty { flex-basis: 0; }
-@media (max-width: 600px) {
-  /* A narrow row cannot spare 9.5em; the note overlays the space above the select instead of
-     joining the line, so the select keeps the width it had when there was nothing to say. */
-  .sc-season-note { position: absolute; right: 0; bottom: calc(100% + 6px); flex: none; text-align: right; }
-  .sc-season { position: relative; }
-}
 .sc-list.is-loading { opacity: .45; pointer-events: none; }
 .sc-lozenge {
   display: inline-flex; align-items: center; flex: none;
