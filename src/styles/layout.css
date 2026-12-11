@@ -724,7 +724,21 @@ main { flex: 1 0 auto; }
   .sc-season .select-trigger, .sc-season .select-chevron, .sc-season .select-menu, .sc-season .select-option { transition: none; }
   .sc-season .select-trigger:hover:not(:disabled) { transform: none; }
 }
-.sc-season-note { color: var(--fg-2); }
+/* The loading and error note sits in the same row as the select, so a note that appears has to
+   be given room without moving the select. It takes a fixed slice of the row and writes from its
+   right edge, towards the label: "Loading 2026…" and "Season 2015 unavailable" are both wider
+   than the gap they used to occupy, and every one of them pushed the select sideways (and, when
+   the row wrapped, down a line). Pinning the slice means the select never moves, whether the
+   note is empty, one word short, or missing entirely. */
+.sc-season-note { color: var(--fg-2); flex: 0 0 9.5em; min-width: 0; text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-season-note:empty { flex-basis: 0; }
+@media (max-width: 600px) {
+  /* A narrow row cannot spare 9.5em; the note overlays the space above the select instead of
+     joining the line, so the select keeps the width it had when there was nothing to say. */
+  .sc-season-note { position: absolute; right: 0; bottom: calc(100% + 6px); flex: none; text-align: right; }
+  .sc-season { position: relative; }
+}
 .sc-list.is-loading { opacity: .45; pointer-events: none; }
 .sc-lozenge {
   display: inline-flex; align-items: center; flex: none;
