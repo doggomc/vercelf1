@@ -1584,11 +1584,34 @@ a.dp-battle-side:hover .dp-battle-name { color: var(--white); }
    looked like a footnote that had drifted up from the table. */
 .st-updated { font-size: 14px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 
-/* Once the toolbar wraps, the note takes a line of its own and starts on the page's left edge,
-   in line with the tabs and the table below it, rather than floating in from the middle. */
+/* Once the toolbar wraps, the note and the season share a line of their own: the note on the
+   page's left margin, the selector on the right, the two lines meeting the same edges as the
+   tabs above and the table below. */
 @media (max-width: 639px) {
-  .st-toolbar-end { margin-left: 0; }
-  .st-updated { flex: 1 0 100%; }
+  /* nowrap: the base rule wraps, which put the note and the selector on separate lines instead of
+     letting the note give up the few pixels it can spare. */
+  .st-toolbar-end { margin-left: 0; width: 100%; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+  /* A 320px screen leaves about 10px too little for the two side by side. The note is what takes
+     the shortfall — it gives up a few pixels of its own width, and its text ends in an ellipsis
+     rather than the row breaking — because the selector and its year must stay whole. */
+  .st-toolbar-end .st-updated { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The switcher never gives up width: "Season 2026" is one piece and breaks onto two lines the
+     moment it is squeezed. The note is what shortens instead. */
+  .st-toolbar-end .sc-season { flex: 0 0 auto; }
+}
+/* The narrowest phones leave the note and the switcher a few pixels short between them. The
+   switcher's own label gap gives them up, and it may not shrink below its label and its box:
+   at 320 the pair needs 2px more than the note could spare, and without this the label broke
+   onto a line above the box. "Season 2026" stays one piece; the note keeps its whole text. */
+@media (max-width: 380px) {
+  #stSeasonWrap { gap: 4px; flex: 0 0 auto; }
+}
+/* At 320 the note's text is 99.5px and the row has 268px for the note, a gap and the switcher's
+   157 — half a pixel too much, which was enough to print "Final standin…". The gap between the
+   two is what goes: 8px instead of 12, and the note may not shrink below its own text. */
+@media (max-width: 380px) {
+  .st-toolbar-end { gap: 8px; }
+  .st-toolbar-end .st-updated { flex: 0 0 auto; }
 }
 
 .st-card { margin-top: 14px; padding: 4px; overflow: hidden; }

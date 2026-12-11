@@ -48,7 +48,7 @@ export function initSeasons(state: StandingsState, load: (type: Table) => Promis
     if (next === SITE_SEASON) url.searchParams.delete('season'); else url.searchParams.set('season', String(next));
     history.replaceState(null, '', url);
     label(next);
-    set('standingsUpdated', 'Loading the championship…');
+    set('standingsUpdated', 'Loading…');
     if (leaders) leaders.hidden = true;
     window.dispatchEvent(new CustomEvent('freef1-season', { detail: next }));
     await load(tab());
