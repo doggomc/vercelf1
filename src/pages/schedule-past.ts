@@ -72,11 +72,10 @@ function card(event: RaceEvent, flag: string, winner: Winner | null, future: boo
       <span class="sc-sess-name">${esc(session.name)}</span>
       <span class="sc-sess-time">${sessionTime(session)}</span>
     </li>`).join('');
-  /* A weekend page is written once its season is the one on show, so a season still to come has
-     no page to open. */
-  const open = future
-    ? '<div class="sc-row is-static">'
-    : `<a class="sc-row" href="${grandPrixHref(event)}" aria-label="View ${esc(title)} weekend page">`;
+  /* Every season with a calendar file has a weekend page per round, the season still to come
+     included: 2027's pages carry its session times now and fill in results as the rounds run.
+     Only a round with no page behind it — one the site has no calendar for — stays static. */
+  const open = `<a class="sc-row" href="${grandPrixHref(event)}" aria-label="View ${esc(title)} weekend page">`;
   return `<li class="sc-item" id="round-${event.round}">
       <article class="card card-hover sc-card${future ? '' : ' is-done'}" data-round="${event.round}">
         ${open}
@@ -101,8 +100,8 @@ function card(event: RaceEvent, flag: string, winner: Winner | null, future: boo
             <p class="sc-dates">${dates}</p>
             <div class="sc-status" data-winner="${event.round}">${badge(winner, future)}</div>
           </div>
-          ${future ? '' : '<span class="sc-chev" aria-hidden="true">↗</span>'}
-        ${future ? '</div>' : '</a>'}
+          <span class="sc-chev" aria-hidden="true">↗</span>
+        </a>
         <button type="button" class="sc-quick-toggle" data-past-toggle="${event.round}" aria-expanded="false" aria-controls="sc-drawer-${event.round}">Show session times</button>
         <div class="sc-drawer" id="sc-drawer-${event.round}" inert aria-hidden="true">
           <div class="sc-drawer-clip"><div class="sc-drawer-inner">

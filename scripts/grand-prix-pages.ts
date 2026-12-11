@@ -14,13 +14,20 @@ export function grandPrixPages(): Plugin {
     const dist = join(ROOT,'dist'); const templatePath = join(dist,'grand-prix.html');
     if (!existsSync(templatePath)) throw new Error('Grand Prix template was not built');
     const template = readFileSync(templatePath,'utf8');
-    /* The season on show and every season the switcher offers before it have their pages, and
-       every one of them opens: a card of any season links to its weekend, and the page script
-       reads that season. A season the site has a calendar file for is written from that calendar;
-       an older one from src/data/past-seasons.ts. A season that has not started is never
-       published. */
+    /* Every season with a calendar file has its pages, the season still to come included: 2027 is
+       published the moment its calendar exists, with its session times and nothing else, because
+       its rounds have not been run. Its cards link to those pages from the day the schedule page
+       goes up, and a page that answers with a full weekend and an empty result table is a better
+       answer than a 404.
+
+       The results are not a build concern. scripts/grand-prix.ts asks bakedRound() first and
+       falls back to the API when the site holds nothing for that season, so 2027 needs no
+       baking: the day Jolpica carries a round, the page that already exists starts showing it.
+
+       A season the site has a calendar file for is written from that calendar; an older one from
+       src/data/past-seasons.ts. */
     await loadSchedules(SEASONS);
-    const siteSeasons = SEASONS.filter(year => year <= SCHEDULE_SEASON);
+    const siteSeasons = SEASONS;
     const pastSeasons = Object.keys(PAST_SEASONS).map(Number)
       .filter(year => year < SCHEDULE_SEASON && !siteSeasons.includes(year))
       .sort((a, b) => a - b);

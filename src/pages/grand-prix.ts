@@ -35,7 +35,13 @@ function fromCalendar(events: RaceEvent[]): Weekend | undefined {
  *  or a past season read from Jolpica, exactly as the switcher reads it. */
 async function resolveWeekend(): Promise<Weekend | undefined> {
   if (gpYear === String(SITE_SEASON)) return fromCalendar(schedule);
-  if (!Number.isInteger(season) || season < FIRST_SEASON || season > SITE_SEASON) return undefined;
+  /* The season on show is read from the calendar already in the bundle; a season still to come
+     and any other the site holds a calendar file for is loaded on demand. The upper bound is
+     the newest calendar the site has, not the season on show: 2027's pages are published as soon
+     as its calendar exists, and a visitor opening one should get the weekend, not a 404. Its
+     results stay empty until bakedRound() has something or the API answers. */
+  const newest = Math.max(SITE_SEASON, ...SEASONS);
+  if (!Number.isInteger(season) || season < FIRST_SEASON || season > newest) return undefined;
   if (SEASONS.includes(season)) {
     await loadSchedules([season]);
     return fromCalendar(scheduleFor(season));

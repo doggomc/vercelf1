@@ -113,14 +113,21 @@ const { readdirSync } = await import('node:fs');
    rather than publish a card that links to a weekend that cannot be opened. */
 const FIRST_SEASON = Number(/FIRST_SEASON\s*=\s*(\d{4})/.exec(readFileSync('src/data/seasons.ts', 'utf8'))?.[1]);
 const gpSeasons = readdirSync('dist/grand-prix').map(Number).sort((a, b) => a - b);
-assert.deepEqual(gpSeasons, Array.from({ length: ACTIVE_SEASON - FIRST_SEASON + 1 }, (_, index) => FIRST_SEASON + index),
-  `dist/grand-prix must hold every season from ${FIRST_SEASON} to ${ACTIVE_SEASON}, and no other`);
+/* Every season from the first the site holds, through the one on show, to the one still to come.
+   The season ahead has pages because its calendar exists; a season with no calendar file has
+   none, so the run stays unbroken only where the site has something to say. */
+const LAST_SEASON = ACTIVE_SEASON + 1;
+const upcomingHasCalendar = existsSync(`src/data/schedule-${LAST_SEASON}.ts`);
+const lastSeason = upcomingHasCalendar ? LAST_SEASON : ACTIVE_SEASON;
+assert.deepEqual(gpSeasons, Array.from({ length: lastSeason - FIRST_SEASON + 1 }, (_, index) => FIRST_SEASON + index),
+  `dist/grand-prix must hold every season from ${FIRST_SEASON} to ${lastSeason}, and no other`);
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 const redirects = JSON.parse(readFileSync('vercel.json', 'utf8')).redirects ?? [];
 let gpPages = 0;
 for (const season of gpSeasons) {
   const slugs = readdirSync(`dist/grand-prix/${season}`);
   if (season === ACTIVE_SEASON) assert.equal(slugs.length, ROUNDS, `all ${ROUNDS} Grand Prix pages must be generated`);
+  if (season === LAST_SEASON) assert.equal(slugs.length, (readFileSync(`src/data/schedule-${season}.ts`, 'utf8').match(/\{round:[1-9]\d*,/g) ?? []).length, `all of ${season}'s rounds must have a page`);
   assert.equal(sitemap.split(`/grand-prix/${season}/`).length - 1, slugs.length, `the sitemap lists a different number of ${season} Grand Prix pages than the build wrote`);
   for (const slug of slugs) {
     const html = readFileSync(`dist/grand-prix/${season}/${slug}/index.html`, 'utf8');
@@ -133,7 +140,7 @@ assert(!redirects.some(rule => String(rule.source).startsWith('/grand-prix/')), 
 // Every season has its own written pages, so no host rule may send a grand-prix address to the template either.
 const hostRules = existsSync('dist/_redirects') ? readFileSync('dist/_redirects', 'utf8').split('\n') : [];
 assert(!hostRules.some(line => line.trim().startsWith('/grand-prix/')), '_redirects must not rewrite any grand-prix page to the template');
-console.log(`grand prix pages: ${gpPages} in ${gpSeasons.length} seasons, ${FIRST_SEASON}-${ACTIVE_SEASON}`);
+console.log(`grand prix pages: ${gpPages} in ${gpSeasons.length} seasons, ${FIRST_SEASON}-${lastSeason}`);
 const circuitDir = ACTIVE_SEASON === 2026 ? 'dist/assets/circuits' : `dist/assets/circuits/${ACTIVE_SEASON}`;
 assert(existsSync(`${circuitDir}/1.webp`) && existsSync(`${circuitDir}/${ROUNDS}.webp`), `circuit thumbnails missing in ${circuitDir}/`);
 /* The static pages name the season in their titles, headings and counts; scripts/season-html.ts
