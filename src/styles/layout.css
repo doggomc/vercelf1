@@ -1579,7 +1579,17 @@ a.dp-battle-side:hover .dp-battle-name { color: var(--white); }
   color: var(--page);
 }
 
-.st-updated { font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+/* The standings note reads as part of the line it stands on, not as a timestamp underneath it:
+   it is the same size as the "Season" label beside it. At 12px against that label's 14px it
+   looked like a footnote that had drifted up from the table. */
+.st-updated { font-size: 14px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+
+/* Once the toolbar wraps, the note takes a line of its own and starts on the page's left edge,
+   in line with the tabs and the table below it, rather than floating in from the middle. */
+@media (max-width: 639px) {
+  .st-toolbar-end { margin-left: 0; }
+  .st-updated { flex: 1 0 100%; }
+}
 
 .st-card { margin-top: 14px; padding: 4px; overflow: hidden; }
 #standingsPanel .table-wrap {
