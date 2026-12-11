@@ -404,6 +404,7 @@ export default defineConfig({
         teams: resolve(ROOT, 'teams.html'),
         credits: resolve(ROOT, 'credits.html'),
         learnMore: resolve(ROOT, 'learn-more.html'),
+        'learnMore.adsPopups': resolve(ROOT, 'learn-more/ads-popups.html'),
         'teams.team': resolve(ROOT, 'team.html'),
         other: resolve(ROOT, 'other.html'),
         replays: resolve(ROOT, 'replays.html'),

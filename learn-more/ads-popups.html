@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<script>for(const n of["pageswap","pagereveal"])addEventListener(n,e=>{const t=e.viewTransition;if(t)for(const k of["ready","finished","updateCallbackDone"])t[k].catch(()=>{})});</script>
+<script src="/seasonal-brand.js"></script>
+<link rel="stylesheet" href="/christmas-theme.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<meta name="color-scheme" content="dark">
+<meta name="freef1-viewer-counter-ws" content="wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws">
+<meta name="description" content="Learn why third-party streams can display ads, popups and redirects on FreeF1, what the site does and does not control, and how to browse more safely.">
+<link rel="canonical" href="https://www.freef1.online/learn-more/ads-popups">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FreeF1 Live">
+<meta property="og:title" content="Ads + Popups — Learn More | FreeF1">
+<meta property="og:description" content="Learn why third-party streams can display ads, popups and redirects on FreeF1, what the site does and does not control, and how to browse more safely.">
+<meta property="og:url" content="https://www.freef1.online/learn-more/ads-popups">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ads + Popups — Learn More | FreeF1">
+<meta name="twitter:description" content="Learn why third-party streams can display ads, popups and redirects on FreeF1, what the site does and does not control, and how to browse more safely.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<title>Ads + Popups — Learn More | FreeF1</title>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Inter-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Archivo-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/src/styles/layout.css">
+<link rel="stylesheet" href="/src/styles/learn-more.css">
+</head>
+<body data-page="learn-more">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="FreeF1 home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+      <span class="brand-text">FreeF1</span>
+    </a>
+    <div class="nav-right">
+      <div class="pill live viewer" id="viewerCounter" hidden role="status" aria-live="polite" aria-atomic="true" aria-label="Open FreeF1 pages" title="Live count of open FreeF1 pages">
+        <span class="dot" aria-hidden="true"></span><span id="viewerCount">—</span><span class="viewer-label">Online</span>
+      </div>
+      <div class="session-island-slot"></div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/cockpit">Cockpit</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/live-timing">Live timing</a>
+      <a href="/drivers">Drivers</a>
+      <a href="/teams">Teams</a>
+      <a href="/other">Other</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap page-head rise">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><a href="/learn-more">Learn More</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Ads + Popups</span></nav>
+  </div>
+
+  <article class="wrap section lm-article" aria-labelledby="adsPopupsTitle">
+    <div class="card lm-article-shell rise">
+      <a class="lm-back" href="/learn-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>All articles</a>
+      <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>Site information</span>
+      <h1 class="lm-article-title" id="adsPopupsTitle">Ads + Popups</h1>
+      <p class="lm-article-intro">How third-party advertising can appear while using FreeF1, why it is outside our control, and the precautions available to you.</p>
+
+      <div class="lm-prose">
+        <p><strong>FreeF1 does not natively run advertisements or popups.</strong> The FreeF1 interface itself does not contain advertising placements, advertising scripts, or revenue-generating popup systems. Any advertisement or redirect that appears while using the site originates from a third-party provider, not from FreeF1.</p>
+
+        <aside class="lm-callout" aria-label="FreeF1 advertising position">
+          <strong>Our position</strong>
+          <p>FreeF1 is a non-profit organisation. The website does not generate revenue in any form, and FreeF1 does not receive money from advertisements shown by third-party providers.</p>
+        </aside>
+
+        <h2>A non-profit service</h2>
+        <p>FreeF1 is operated without a commercial revenue model. The frontend is hosted on Vercel, while the backend and supporting services rely on the free tiers or trial arrangements offered by their hosting providers. The project does not charge visitors for access and does not use advertising to fund its operation.</p>
+        <p>This distinction matters: the pages, navigation, article layout and other native elements of FreeF1 are not designed to produce advertising. Where advertising does appear, it is introduced by an external service rather than by the FreeF1 website itself.</p>
+
+        <h2>Why advertising can still appear</h2>
+        <p>FreeF1 does not create, host, or broadcast its own stream content. Every stream made available through the site is supplied by a third-party provider. When a provider's player is opened, its document, scripts, video player and associated services operate under that provider's control.</p>
+        <p>These providers can place advertisements within their players, open additional tabs or windows, or redirect visitors to external websites. Such behaviour can therefore occur even though FreeF1 does not run advertising itself. FreeF1 does not endorse the advertised products, services, destinations or messages.</p>
+
+        <h2>What FreeF1 can and cannot control</h2>
+        <p>A third-party player is separated from the main website by the browser's security model. Its operator controls the code that runs inside that player. FreeF1 cannot reliably prevent every advertisement, popup or redirect from the website side without interfering with playback or crossing the boundaries that keep external content separated.</p>
+        <p>Provider behaviour can also change without notice. A stream that appears clean during one session may display advertising during another, and different devices or browsers may receive different behaviour. For that reason, no third-party source should be assumed to be permanently free of advertising.</p>
+
+        <h2>RacingLap and third-party content</h2>
+        <p>FreeF1 is partnered with RacingLap. RacingLap remains a third-party provider, however, and is among the providers that may present on-screen advertisements, popups or redirects. A partnership does not give FreeF1 control over the provider's advertising systems or the content shown by them.</p>
+        <aside class="lm-callout lm-warning" aria-label="Content warning">
+          <strong>Content warning</strong>
+          <p>Some third-party advertisements or redirects may lead to graphic, adult, deceptive or otherwise non-family-friendly material. This content is not produced or endorsed by FreeF1. Treat unexpected pages and on-screen prompts with caution, particularly when the site is being used by younger viewers.</p>
+        </aside>
+
+        <h2>Why providers use advertising</h2>
+        <p>Operating a stream can involve substantial bandwidth, infrastructure and maintenance costs. Third-party providers may depend on advertisements, popups or redirects to offset those costs and keep their streams available. FreeF1 does not receive a share of that revenue, and the presence of provider advertising does not change the site's non-profit position.</p>
+
+        <h2>Using a content blocker</h2>
+        <p>FreeF1 does not officially endorse or require any particular ad-blocking product. Nevertheless, because third-party players can expose visitors to unwanted advertising and redirects, using a reputable content blocker is strongly recommended as a precaution.</p>
+        <p>Two options available through their official distribution channels are uBlock Origin Lite and the Brave browser, which includes content-blocking features. These are provided as practical examples, not as an official endorsement or a guarantee that every advertisement or redirect will be stopped.</p>
+        <div class="lm-actions">
+          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh?hl=en" target="_blank" rel="noopener noreferrer">uBlock Origin Lite</a>
+          <a class="btn" href="https://brave.com/download/" target="_blank" rel="noopener noreferrer">Download Brave</a>
+        </div>
+
+        <h2>Browsing safely</h2>
+        <ul>
+          <li>Do not enter personal information, account credentials or payment details on an unexpected page opened by a stream.</li>
+          <li>Do not download or install software, browser extensions or updates promoted by a popup. Obtain software only from its official website or an official browser store.</li>
+          <li>Close unexpected tabs or windows instead of interacting with their contents. Do not grant notification permissions to unfamiliar websites.</li>
+          <li>Keep your browser and content blocker up to date, and review any extension's permissions before installing it.</li>
+          <li>Remember that no blocker can guarantee complete protection against every advertisement, redirect or malicious destination.</li>
+        </ul>
+
+        <h2>Our commitment</h2>
+        <p>FreeF1 remains committed to providing a native website experience without advertising or revenue generation. At the same time, it is important to be transparent about the limits of that control: third-party streams are external services, and their advertising behaviour is their own.</p>
+        <p>If you encounter concerning provider behaviour, you can report it through the <a href="/help">FreeF1 Help page</a>. Reports can help us understand the visitor experience, but FreeF1 cannot guarantee that an external provider's advertisements or redirects can be removed.</p>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+          <span class="brand-text">FreeF1</span>
+        </div>
+        <p style="margin-top:10px;max-width:34ch;font-size:12.5px;color:var(--fg-4)">An independent, ad-free race weekend companion. Not affiliated with Formula 1.</p>
+        <p class="footer-credit">Made by <button class="footer-credit-name" type="button" aria-label="doggo, site creator">doggo</button></p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/cockpit">Cockpit</a>
+        <a href="/schedule">Schedule</a>
+        <a href="/standings">Standings</a>
+        <a href="/live-timing">Live timing</a>
+        <a href="/drivers">Drivers</a>
+        <a href="/teams">Teams</a>
+        <a href="/other">Other</a>
+        <a href="/help">Help</a>
+        <a href="/learn-more">Learn More</a>
+        <a class="footer-discord" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer" aria-label="Join FreeF1 on Discord" title="Join FreeF1 on Discord"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3A19.7 19.7 0 0 0 3.7 4.4C.5 9-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.7-.2-1.3-.5-1.9-.9l.4-.3c3.9 1.8 8.2 1.8 12.1 0l.4.3c-.6.4-1.2.7-1.9.9.4.7.8 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.3-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg></a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> FreeF1 · Streams are provided by third parties.</span>
+      <span>Season data from Jolpica · <a href="/help">Support</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/src/pages/learn-more.ts"></script>
+</body>
+</html>

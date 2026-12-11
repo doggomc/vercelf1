@@ -35,6 +35,9 @@
 /learn-more.html /learn-more 301
 /learn-more /learn-more.html 200
 /learn-more/ /learn-more.html 200
+/learn-more/:slug.html /learn-more/:slug 301
+/learn-more/:slug /learn-more/:slug.html 200
+/learn-more/:slug/ /learn-more/:slug.html 200
 /maintenance.html /maintenance 301
 /maintenance /maintenance.html 200
 /maintenance/ /maintenance.html 200
