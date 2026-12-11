@@ -38,6 +38,13 @@
 .lm-warning { border-color: rgba(245,158,11,.28); background: rgba(245,158,11,.06); }
 .lm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .lm-prose .btn { text-decoration: none; }
+.lm-prose .btn-primary { color: #0b0b0d; }
+.lm-prose code { padding: 2px 5px; border-radius: 5px; background: rgba(255,255,255,.06); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .86em; overflow-wrap: anywhere; }
+.lm-prose ol { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.lm-prose .table-wrap { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.lm-prose .lm-table { min-width: 640px; font-size: 13px; }
+.lm-prose .lm-table th, .lm-prose .lm-table td { padding: 12px 14px; vertical-align: top; }
+.lm-prose .lm-table td:first-child { color: var(--white); font-weight: 600; }
 
 @media (max-width: 640px) {
   .lm-section { padding-top: 4px; }

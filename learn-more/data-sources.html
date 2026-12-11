@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<script>for(const n of["pageswap","pagereveal"])addEventListener(n,e=>{const t=e.viewTransition;if(t)for(const k of["ready","finished","updateCallbackDone"])t[k].catch(()=>{})});</script>
+<script src="/seasonal-brand.js"></script>
+<link rel="stylesheet" href="/christmas-theme.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<meta name="color-scheme" content="dark">
+<meta name="freef1-viewer-counter-ws" content="wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws">
+<meta name="description" content="A detailed map of where FreeF1 gets schedules, standings, results, live timing, weather, replays and streams—and how caching and fallbacks keep pages working.">
+<link rel="canonical" href="https://www.freef1.online/learn-more/data-sources">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FreeF1 Live">
+<meta property="og:title" content="Where FreeF1 Gets Its Data — Learn More | FreeF1">
+<meta property="og:description" content="A detailed map of where FreeF1 gets schedules, standings, results, live timing, weather, replays and streams—and how caching and fallbacks keep pages working.">
+<meta property="og:url" content="https://www.freef1.online/learn-more/data-sources">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Where FreeF1 Gets Its Data — Learn More | FreeF1">
+<meta name="twitter:description" content="A detailed map of where FreeF1 gets schedules, standings, results, live timing, weather, replays and streams—and how caching and fallbacks keep pages working.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<title>Where FreeF1 Gets Its Data — Learn More | FreeF1</title>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Inter-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Archivo-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/src/styles/layout.css">
+<link rel="stylesheet" href="/src/styles/learn-more.css">
+</head>
+<body data-page="learn-more">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="FreeF1 home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+      <span class="brand-text">FreeF1</span>
+    </a>
+    <div class="nav-right">
+      <div class="pill live viewer" id="viewerCounter" hidden role="status" aria-live="polite" aria-atomic="true" aria-label="Open FreeF1 pages" title="Live count of open FreeF1 pages">
+        <span class="dot" aria-hidden="true"></span><span id="viewerCount">—</span><span class="viewer-label">Online</span>
+      </div>
+      <div class="session-island-slot"></div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/cockpit">Cockpit</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/live-timing">Live timing</a>
+      <a href="/drivers">Drivers</a>
+      <a href="/teams">Teams</a>
+      <a href="/other">Other</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap page-head rise">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><a href="/learn-more">Learn More</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Where FreeF1 Gets Its Data</span></nav>
+  </div>
+
+  <article class="wrap section lm-article" aria-labelledby="dataSourcesTitle">
+    <div class="card lm-article-shell rise">
+      <a class="lm-back" href="/learn-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>All articles</a>
+      <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>Data and reliability</span>
+      <h1 class="lm-article-title" id="dataSourcesTitle">Where FreeF1 Gets Its Data</h1>
+      <p class="lm-article-intro">A detailed map of the services, bundled files, browser caches and fallback paths behind schedules, standings, results, live timing, profiles, weather, replays and streams.</p>
+
+      <div class="lm-prose">
+        <p>FreeF1 does not rely on a single database or a single upstream API. Different kinds of information have different freshness requirements, so the site combines live sports-data feeds, committed data files, build-time generation and short-lived browser caches. This prevents one unavailable service from taking the entire site offline.</p>
+        <p>It also means that <strong>not every value on the site is live in the same way</strong>. A current timing row may be updated over a WebSocket, a championship table may come from a committed season snapshot, and a schedule may be a local calendar rendered in your time zone. Understanding those differences makes the site easier to interpret.</p>
+
+        <h2>The source map</h2>
+        <div class="table-wrap" tabindex="0" aria-label="FreeF1 data sources, scroll sideways">
+          <table class="tbl lm-table">
+            <thead><tr><th scope="col">Source</th><th scope="col">What it supplies</th><th scope="col">Where it is used</th></tr></thead>
+            <tbody>
+              <tr><td><a href="https://api.jolpi.ca/ergast/f1" target="_blank" rel="noopener noreferrer">Jolpica</a></td><td>Calendars, standings, race, sprint and qualifying results</td><td>Schedule, Standings, driver and team profiles, Grand Prix pages, progression charts</td></tr>
+              <tr><td><a href="https://api.openf1.org/v1" target="_blank" rel="noopener noreferrer">OpenF1</a></td><td>Session metadata, drivers, laps, stints, positions, intervals, weather, race control and team radio</td><td>Live timing, compact timing, radio and race-control views</td></tr>
+              <tr><td>Formula 1 SignalR Core</td><td>Push-based live timing state and incremental updates</td><td>The primary live-timing connection during an active session</td></tr>
+              <tr><td><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></td><td>Current conditions, forecasts and historical daily weather</td><td>Weather panels on individual Grand Prix pages</td></tr>
+              <tr><td><a href="https://racinglap.net/" target="_blank" rel="noopener noreferrer">RacingLap</a> and the bundled replay index</td><td>Replay catalogue entries and player addresses</td><td>Replay listings and replay cockpits</td></tr>
+              <tr><td>Committed site data</td><td>Active and future calendars, baked seasons, session corrections, portraits, logos, flags and circuit coordinates</td><td>Immediate page rendering and offline fallbacks</td></tr>
+              <tr><td>Third-party stream providers</td><td>Live players, broadcasts, channel catalogues and some replay media</td><td>The cockpit, Other Streams and replay playback</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Sports data and playback are separate systems</h2>
+        <p>The first distinction is between <strong>sports data</strong> and <strong>stream playback</strong>. Standings, calendars, lap times and weather are requested from data providers or read from committed files. Video and audio come from external stream providers. A failure in one system does not automatically imply a failure in the other.</p>
+        <p>For example, a timing feed can be unavailable while a video source continues to play, or a stream can be offline while standings and schedules still load from bundled data. FreeF1 does not treat a successful player response as proof that sports data is current, and it does not treat a successful data response as proof that a stream will play.</p>
+
+        <h2>Jolpica: calendars, standings and classifications</h2>
+        <p><a href="https://api.jolpi.ca/ergast/f1" target="_blank" rel="noopener noreferrer">Jolpica's Ergast-compatible API</a> supplies the structured Formula 1 records used across much of the site. Its responses cover entire seasons, individual rounds and championship tables, which makes it suitable for both current information and historical pages.</p>
+        <p>The main request patterns are:</p>
+        <ul>
+          <li><code>/{season}.json?limit=100</code> — a season's weekends and session dates.</li>
+          <li><code>/{season}/driverstandings/</code> — the Drivers' Championship.</li>
+          <li><code>/{season}/constructorstandings/</code> — the Constructors' Championship.</li>
+          <li><code>/{season}/{round}/results.json</code> — a race classification.</li>
+          <li><code>/{season}/{round}/qualifying.json</code> — qualifying results and Q1, Q2 and Q3 times.</li>
+          <li><code>/{season}/{round}/sprint.json</code> — a sprint classification where the weekend used that format.</li>
+        </ul>
+        <p>Long result sets are read in pages of up to 100 rows. The progression code continues through the offsets until the API's reported total is reached rather than silently drawing a chart from an incomplete season.</p>
+        <p>Jolpica is also used when a season is not covered by a baked snapshot. In that case, the page asks Jolpica for the table or result it needs. If the season is covered by a baked file, the local file is used first and no repeat request is necessary.</p>
+
+        <h3>Session dates are not always complete</h3>
+        <p>Some historical Jolpica calendars provide a date without an exact start time, and some seasons need corrections. FreeF1 therefore keeps a committed table of exact session starts for the affected 2018–2021 seasons. Those committed values are loaded only when one of those seasons is selected.</p>
+        <p>A date without a time is not shifted to the viewer's time zone as though it were midnight UTC. It remains a circuit-local date. A full ISO timestamp, by contrast, is parsed as an instant and can be rendered locally.</p>
+
+        <h2>OpenF1: session-level telemetry</h2>
+        <p><a href="https://api.openf1.org/v1" target="_blank" rel="noopener noreferrer">OpenF1</a> supplies session-level records rather than only final classifications. The live-timing page assembles a bundle from several endpoints so that the timing tower, tyre information, race control and radio can describe the same session consistently.</p>
+        <ul>
+          <li><code>sessions</code> — meeting and session identifiers, names and start times.</li>
+          <li><code>drivers</code> — the session's driver roster, teams, numbers and portraits.</li>
+          <li><code>session_result</code> — the final or currently available classification.</li>
+          <li><code>laps</code> — lap and sector durations used for last laps, best laps and sector colouring.</li>
+          <li><code>stints</code> — tyre compounds and the age of each stint.</li>
+          <li><code>position</code> and <code>intervals</code> — live ordering, gaps and intervals when no final classification is available.</li>
+          <li><code>weather</code> — air and track temperature, humidity, wind and rainfall.</li>
+          <li><code>race_control</code> — flags, steward messages and other official race-control records.</li>
+          <li><code>team_radio</code> — radio clips and their recording URLs.</li>
+        </ul>
+        <p>Session selection uses <code>session_key</code> and <code>meeting_key</code>, not a guess based only on the calendar. The loader first tries the latest session, then retrieves the other sessions from that meeting. It filters out sessions that have not started, with a small allowance for clock skew, and can fall back to the current year's listing if the latest lookup fails.</p>
+        <p>If <code>session_result</code> is empty, the page requests live positions and, for races and sprints, intervals. An HTTP 404 or a valid “No results found” response is treated as an empty data set, not as evidence that the entire service is broken. Requests are queued and paced, and a rate-limit response receives a short retry rather than an immediate request storm.</p>
+
+        <h2>Formula 1's SignalR service: live push updates</h2>
+        <p>The primary live connection is Formula 1's SignalR Core WebSocket at <code>wss://livetiming.formula1.com/signalrcore</code>. Unlike a normal REST request, this connection sends an initial state followed by incremental changes. FreeF1 subscribes to topics including session information, track status, lap count, the extrapolated clock, driver lists, timing data, weather, race control and team radio.</p>
+        <p>Incoming deltas are merged into the existing state instead of replacing it blindly. That matters because a small update may concern only one driver, one sector or one session-status field. The page then derives the timing rows, gaps, tyre ages, weather and messages from the merged state.</p>
+        <p>The client sends periodic protocol pings and treats an extended period without a message as a stalled connection. It also reduces unnecessary work in hidden tabs and reconnects with bounded exponential backoff. When SignalR is idle, blocked or unavailable, OpenF1 provides the latest classification and a visible-page fallback poll every 12 seconds during an active session. The two sources therefore have different roles: <strong>SignalR is the push-based live path; OpenF1 is the immediate classification and fallback path.</strong></p>
+
+        <h2>Calendars and scheduled session windows</h2>
+        <p>The active season's calendar is committed to the frontend. It contains rounds, circuits, localities, countries, sprint flags and ISO session starts. Future calendars can be loaded on demand when the site has them, so a page does not download every season merely to display one.</p>
+        <p>Each full timestamp is converted to a numeric instant with <code>Date.parse</code>. Formatting is then performed with the browser's internationalisation APIs, allowing the schedule, countdowns and race-time controls to use the visitor's local time zone. Where the interface offers circuit time, it uses the circuit's recorded time zone instead.</p>
+        <p>Pre-season testing is represented separately from a numbered Grand Prix round. Testing has no round number, no Grand Prix results page and no championship result, but it can still appear in the home hero and the next-session logic.</p>
+        <p>“Next”, “live” and “finished” are calculated from scheduled windows. These windows are deliberately estimates: a scheduled race window is not proof that the actual session has ended, especially after delays or a red flag. Final classifications and live session status come from the data feeds, not from the clock alone.</p>
+
+        <h2>Baked seasons: committed standings and results</h2>
+        <p>Finished seasons are baked into JSON files by <code>scripts/bake-season.mjs</code>. The script reads Jolpica and writes three kinds of data:</p>
+        <ul>
+          <li><code>season-&lt;year&gt;.json</code> — driver and constructor standings, plus the winner of every round.</li>
+          <li><code>season-&lt;year&gt;-results.json</code> — every race and sprint result and every qualifying time.</li>
+          <li><code>season-&lt;year&gt;-calendar.json</code> — the season's weekends and circuit details where a separate calendar file is needed.</li>
+        </ul>
+        <p>These files cover the seasons from 2015 through the active snapshot. They are imported one season at a time, on demand, rather than being included in every page's initial download. A visitor selecting an older season receives only that season's data chunk.</p>
+        <p>The baking process validates the data before it is committed: rounds must be present, winners must exist, drivers and constructors must appear in the standings, and result points must agree with championship totals. This is important because a progression chart or profile should not silently reconstruct a season that disagrees with the official table.</p>
+        <p>For seasons covered by these files, driver and team profiles, standings, schedules and Grand Prix results can render without another Jolpica request. A future or otherwise unbaked season is requested from Jolpica instead.</p>
+
+        <h3>Build-time generation is another fallback</h3>
+        <p>The production build also reads the current grid from Jolpica and prerenders driver cards and profile pages. A cached copy of the last successful grid is retained so an offline build can still produce those pages. Grand Prix pages and their canonical URLs are generated from the calendars the site holds.</p>
+        <p>This means some HTML is already meaningful before JavaScript runs. It does not mean that every value is permanently current: refreshing a baked snapshot or generated page requires a later data refresh and deployment.</p>
+
+        <h2>Profiles and progression are calculated, not estimated</h2>
+        <p>Driver and team pages use the same baked standings and result rows as the rest of the site. Starts, wins, sprint wins, podiums, poles, best finishes and points-scoring appearances are counted from the results rather than estimated. Teammate comparisons are calculated from rounds both drivers completed.</p>
+        <p>The championship progression charts add race and sprint points round by round. Before displaying a series, the code checks that the reconstructed total agrees with the official standings. If results and standings are not yet synchronised, the chart reports the problem instead of presenting a convincing but incorrect line.</p>
+
+        <h2>Open-Meteo: circuit weather</h2>
+        <p>Grand Prix weather comes from <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. For a current or upcoming weekend, the page requests current conditions and a short forecast. For a completed weekend, it uses the archive and asks for daily high and low temperatures and rainfall near the circuit.</p>
+        <p>Coordinates come from Jolpica when the season response supplies them, or from FreeF1's committed circuit-coordinate map otherwise. The request is made once when the page loads, not as a background polling loop. It describes the circuit vicinity and should not be interpreted as a sensor at the track itself.</p>
+
+        <h2>Replays and stream catalogues</h2>
+        <p>The replay archive starts with a committed <code>replays-browser.json</code> index. RacingLap's replay API is then requested for fresher entries and cached for five minutes. Fresh records replace the bundled copy of the same session, while older bundled sessions remain available when the provider no longer lists them or cannot be reached.</p>
+        <p>Replay player addresses are restricted to supported HTTPS providers and URL shapes. The archive is therefore a catalogue of external players, not a library of video files hosted by FreeF1.</p>
+        <p>Live-stream catalogues are a separate concern. The Race Control backend publishes source configuration and resolves or relays some provider documents, playlists and keys. The broadcasts and media segments themselves remain third-party content. Auto-Streams also uses the race-weekend calendar to decide when discovery is relevant; it is not a source of championship standings or timing data.</p>
+
+        <h2>How the caches work</h2>
+        <p>Caching has two different jobs. Short-lived caches prevent duplicate requests and keep active pages responsive. Longer-lived fallbacks preserve the last useful response when an upstream service is unavailable. They are not all intended to make data look live for the same length of time.</p>
+        <div class="table-wrap" tabindex="0" aria-label="FreeF1 cache lifetimes, scroll sideways">
+          <table class="tbl lm-table">
+            <thead><tr><th scope="col">Cache layer</th><th scope="col">Typical lifetime</th><th scope="col">Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>Shared in-memory API requests</td><td>60 seconds</td><td>Deduplicate active requests and reuse recent successful responses</td></tr>
+              <tr><td>Generic persistent API fallback</td><td>Up to 7 days</td><td>Return the last good response when a request fails</td></tr>
+              <tr><td>Standings requests</td><td>60 seconds</td><td>Share table and progression requests; baked seasons are checked first</td></tr>
+              <tr><td>Recent classifications</td><td>1 hour recent; 24 hours older</td><td>Refresh new results promptly while retaining older classifications longer</td></tr>
+              <tr><td>OpenF1 roster cache</td><td>5 minutes</td><td>Reuse a session's driver roster without repeating the request</td></tr>
+              <tr><td>Live radio and race control</td><td>8 seconds live; 6 hours non-live</td><td>Balance active-session freshness with historical reuse</td></tr>
+              <tr><td>Radio metadata fallback</td><td>30 days for drivers and sessions; 7 days for other records</td><td>Retain stable session metadata longer than fast-changing records</td></tr>
+              <tr><td>Progression charts</td><td>15 minutes</td><td>Reuse a chart only when its standings signature still matches</td></tr>
+              <tr><td>RacingLap catalogue</td><td>5 minutes</td><td>Refresh replay entries without requesting the catalogue on every render</td></tr>
+              <tr><td>Completed OpenF1 bundle</td><td>The browser tab's session</td><td>Restore a completed timing bundle from sessionStorage</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The generic persistent API cache is bounded to 40 entries. It rejects records that are too old or whose timestamp is implausibly far in the future. Storage is also optional: if private mode or a quota prevents localStorage from working, an in-memory fallback lets the current tab continue operating.</p>
+        <p>Some feature-specific caches are deliberately smaller. For example, unusually large radio records are not written to localStorage, and only successful non-empty responses are retained in several of the short-lived caches.</p>
+
+        <h2>What happens when a provider is unavailable</h2>
+        <p>The fallback order depends on the feature, but the general sequence is:</p>
+        <ol>
+          <li>Use committed or baked data when it covers the requested season or page.</li>
+          <li>Share an in-flight request or reuse a recent in-memory response.</li>
+          <li>Fall back to a suitable localStorage or sessionStorage record.</li>
+          <li>Retain a bundled archive or static calendar when the provider cannot be reached.</li>
+          <li>Show an honest unavailable or empty state rather than inventing a result.</li>
+        </ol>
+        <p>This is why a backend outage does not necessarily remove schedules, standings or previously loaded results. It is also why an internet outage can still leave parts of the site unavailable: <strong>only data already bundled with the site or cached in that browser can appear offline.</strong> A cached response is not a new live response.</p>
+
+        <h2>What Race Control and the viewer counter do not supply</h2>
+        <p>The Render Race Control service distributes operational settings such as maintenance, page availability, source visibility, stream overrides and failover. It is not the source of FreeF1's standings, calendars or OpenF1 telemetry.</p>
+        <p>The Cloudflare viewer counter is separate again. It counts approximate open page connections and aggregate peaks. It does not measure unique people, confirm that a video is playing, or supply sports data.</p>
+        <p>Discord alerts and Help tickets are operational and support features, not the authority for the website's live timing or championship tables.</p>
+
+        <h2>Privacy and request paths</h2>
+        <p>Most sports-data requests go directly from your browser to Jolpica, OpenF1, Open-Meteo or the relevant provider. They are not proxied through the Race Control backend. External services therefore receive the normal network metadata associated with a browser request, just as stream and replay providers do when their players load.</p>
+        <p>Successful responses and preferences are cached locally where possible to reduce repeated requests and preserve useful fallbacks. The viewer counter and operational configuration channels are separate from those sports-data responses.</p>
+
+        <h2>How to interpret what you see</h2>
+        <ul>
+          <li><strong>A scheduled time</strong> comes from a calendar, not from a live session-status feed.</li>
+          <li><strong>A live timing row</strong> may come from SignalR or from the OpenF1 fallback, depending on connectivity.</li>
+          <li><strong>A historical result</strong> is usually read from a baked season file rather than fetched again.</li>
+          <li><strong>A cached value</strong> may be shown because the upstream request failed, not because it was just revalidated.</li>
+          <li><strong>A stream or replay</strong> is external media and should never be used as proof that the related sports data is current.</li>
+        </ul>
+        <p>The overall design is deliberately redundant: live feeds where immediacy matters, committed data where stability matters, and bounded caches where they reduce failure without disguising it. That combination is what allows FreeF1 to remain useful even when one of its many external dependencies is unavailable.</p>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+          <span class="brand-text">FreeF1</span>
+        </div>
+        <p style="margin-top:10px;max-width:34ch;font-size:12.5px;color:var(--fg-4)">An independent, ad-free race weekend companion. Not affiliated with Formula 1.</p>
+        <p class="footer-credit">Made by <button class="footer-credit-name" type="button" aria-label="doggo, site creator">doggo</button></p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/cockpit">Cockpit</a>
+        <a href="/schedule">Schedule</a>
+        <a href="/standings">Standings</a>
+        <a href="/live-timing">Live timing</a>
+        <a href="/drivers">Drivers</a>
+        <a href="/teams">Teams</a>
+        <a href="/other">Other</a>
+        <a href="/help">Help</a>
+        <a href="/learn-more">Learn More</a>
+        <a class="footer-discord" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer" aria-label="Join FreeF1 on Discord" title="Join FreeF1 on Discord"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3A19.7 19.7 0 0 0 3.7 4.4C.5 9-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.7-.2-1.3-.5-1.9-.9l.4-.3c3.9 1.8 8.2 1.8 12.1 0l.4.3c-.6.4-1.2.7-1.9.9.4.7.8 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.3-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg></a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> FreeF1 · Streams are provided by third parties.</span>
+      <span>Season data from Jolpica · <a href="/help">Support</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/src/pages/learn-more.ts"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<script>for(const n of["pageswap","pagereveal"])addEventListener(n,e=>{const t=e.viewTransition;if(t)for(const k of["ready","finished","updateCallbackDone"])t[k].catch(()=>{})});</script>
+<script src="/seasonal-brand.js"></script>
+<link rel="stylesheet" href="/christmas-theme.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<meta name="color-scheme" content="dark">
+<meta name="freef1-viewer-counter-ws" content="wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws">
+<meta name="description" content="The data providers, media authors, typefaces, infrastructure, external services and design inspiration behind FreeF1.">
+<link rel="canonical" href="https://www.freef1.online/learn-more/credits">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FreeF1 Live">
+<meta property="og:title" content="Credits — Learn More | FreeF1">
+<meta property="og:description" content="The data providers, media authors, typefaces, infrastructure, external services and design inspiration behind FreeF1.">
+<meta property="og:url" content="https://www.freef1.online/learn-more/credits">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Credits — Learn More | FreeF1">
+<meta name="twitter:description" content="The data providers, media authors, typefaces, infrastructure, external services and design inspiration behind FreeF1.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<title>Credits — Learn More | FreeF1</title>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Inter-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Archivo-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/src/styles/layout.css">
+<link rel="stylesheet" href="/src/styles/learn-more.css">
+</head>
+<body data-page="learn-more">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="FreeF1 home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+      <span class="brand-text">FreeF1</span>
+    </a>
+    <div class="nav-right">
+      <div class="pill live viewer" id="viewerCounter" hidden role="status" aria-live="polite" aria-atomic="true" aria-label="Open FreeF1 pages" title="Live count of open FreeF1 pages">
+        <span class="dot" aria-hidden="true"></span><span id="viewerCount">—</span><span class="viewer-label">Online</span>
+      </div>
+      <div class="session-island-slot"></div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/cockpit">Cockpit</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/live-timing">Live timing</a>
+      <a href="/drivers">Drivers</a>
+      <a href="/teams">Teams</a>
+      <a href="/other">Other</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap page-head rise">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><a href="/learn-more">Learn More</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">Credits</span></nav>
+  </div>
+
+  <article class="wrap section lm-article" aria-labelledby="creditsTitle">
+    <div class="card lm-article-shell rise">
+      <a class="lm-back" href="/learn-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>All articles</a>
+      <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>Attribution and acknowledgements</span>
+      <h1 class="lm-article-title" id="creditsTitle">Credits</h1>
+      <p class="lm-article-intro">The data providers, media authors, typefaces, infrastructure, external services and design inspiration that help make FreeF1 possible.</p>
+
+      <div class="lm-prose">
+        <p>FreeF1 combines original development with external data, third-party media, open-source software and a small number of carefully chosen service providers. This page records where those contributions come from. Inclusion here is an acknowledgement, not a claim that an external organisation endorses FreeF1.</p>
+
+        <h2>Data and live information</h2>
+        <ul>
+          <li><strong><a href="https://api.jolpi.ca/ergast/f1" target="_blank" rel="noopener noreferrer">Jolpica</a></strong> — Formula 1 calendars, driver and constructor standings, race results, sprint results, qualifying classifications and historical season data.</li>
+          <li><strong><a href="https://api.openf1.org/v1" target="_blank" rel="noopener noreferrer">OpenF1</a></strong> — Session metadata, driver rosters, laps, sectors, stints, positions, intervals, weather, race-control messages and team-radio records.</li>
+          <li><strong>Formula 1's live-timing SignalR Core service</strong> — Push-based session state and incremental timing updates used by the live-timing interface.</li>
+          <li><strong><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></strong> — Current conditions, short forecasts and archived daily weather near Grand Prix circuits.</li>
+        </ul>
+        <p>For a detailed explanation of how these feeds are selected, cached and refreshed, read <a href="/learn-more/data-sources">Where FreeF1 Gets Its Data</a>.</p>
+
+        <h2>Stream and replay providers</h2>
+        <p>FreeF1 does not create or host the underlying broadcasts. The site can catalogue, link to or embed players supplied by external providers. The providers and catalogues used or supported by the site include:</p>
+        <ul>
+          <li><strong>RacingLap</strong> — Live and replay catalogue information and external player links. RacingLap is a FreeF1 partner.</li>
+          <li><strong>Weelo and Weellz</strong> — Live feeds, onboard channels, data channels and replay players.</li>
+          <li><strong>StreamFree</strong> — Live channel and source catalogues.</li>
+          <li><strong>EMB / RealEmbeds</strong> — Broadcaster and event-feed discovery and external players.</li>
+          <li><strong>PPV and Taifood</strong> — Live event and broadcaster stream catalogues.</li>
+          <li><strong>BinTV and TimStreams</strong> — Event and channel discovery with supported external players.</li>
+          <li><strong>CDN Live TV</strong> — External channel catalogue and player links.</li>
+          <li><strong>WikiSport</strong> — Discovery pages used to locate supported provider embeds.</li>
+          <li><strong>WeStream, EHG and OK.ru</strong> — Additional external stream or replay player sources where supported.</li>
+        </ul>
+        <p>Provider names identify the origin of an external service. Their inclusion does not imply that FreeF1 owns their content, controls their advertising, or endorses every destination they present. Apart from explicitly identified partnerships such as RacingLap, a credit does not imply a commercial relationship.</p>
+
+        <h2>Photography and visual assets</h2>
+        <ul>
+          <li><strong>Wikimedia Commons authors</strong> — Historical driver, car, circuit and replay-venue photographs, used under the licence attached to each work.</li>
+          <li><strong>Formula 1 media</strong> — Current-season driver portraits, team imagery and related visual assets where supplied by the public media source.</li>
+          <li><strong>ESPN's media CDN</strong> — Additional publicly served sports imagery where used by the site.</li>
+          <li><strong>FreeF1's local asset library</strong> — Self-hosted flags, logos, icons, circuit artwork and other images prepared for the interface.</li>
+        </ul>
+        <p>Many photographs are cropped, resized or otherwise adapted for their presentation. The author and licence remain attached to the work. The <a href="/credits">full photo credits page</a> lists the individual authors, source files and licences for the historical driver, car and replay-venue collections.</p>
+
+        <h2>Typography</h2>
+        <p>FreeF1 self-hosts its typefaces rather than sending visitors to a third-party font stylesheet. The families used are:</p>
+        <ul>
+          <li><strong><a href="https://rsms.me/inter/" target="_blank" rel="noopener noreferrer">Inter</a></strong> — Body copy, controls and general interface text.</li>
+          <li><strong><a href="https://github.com/Omnibus-Type/Archivo" target="_blank" rel="noopener noreferrer">Archivo</a></strong> — Headings, display type and numerical presentation.</li>
+          <li><strong><a href="https://www.jetbrains.com/lp/mono/" target="_blank" rel="noopener noreferrer">JetBrains Mono</a></strong> — Technical labels, timing figures and code-like information.</li>
+          <li><strong><a href="https://github.com/googlefonts/zen-dots" target="_blank" rel="noopener noreferrer">Zen Dots</a></strong> — Selected racing numbers and clock displays, distributed under the SIL Open Font License.</li>
+        </ul>
+
+        <h2>Design inspiration: Rerace</h2>
+        <p>Visitors may notice similarities between parts of FreeF1 and Rerace. FreeF1 has taken inspiration from Rerace in selected public-page layouts, card treatments and aspects of race-weekend presentation. That influence is acknowledged openly.</p>
+        <p><strong>The main Cockpit, Replay Cockpit and Other Streams Cockpit are original FreeF1 designs.</strong> Their player layouts, controls and multiviewer experience were created for this project, not reproduced from Rerace.</p>
+        <p>FreeF1 is not a one-to-one recreation or carbon copy. Its pages, components, interactions and supporting systems have been designed and adapted for this project's own requirements. Some elements began as visual references and have since been reworked to suit FreeF1's data, source controls, accessibility needs and performance constraints.</p>
+
+        <aside class="lm-callout" aria-label="A note from the FreeF1 owner">
+          <strong>A note from doggo</strong>
+          <p>FreeF1 was created to offer a particular kind of experience: no native advertising, no revenue model, and a continued focus on current schedules, standings, profiles and live data. I want visitors to have the best experience we can provide while keeping the site free to use.</p>
+          <p>The goal is not simply to reproduce another service. It is to keep improving FreeF1 in its own right—its design, reliability, data, playback experience and the small details that make it feel complete.</p>
+          <p>— doggo, FreeF1 owner</p>
+        </aside>
+
+        <h2>Infrastructure and supporting services</h2>
+        <ul>
+          <li><strong><a href="https://vercel.com/" target="_blank" rel="noopener noreferrer">Vercel</a></strong> — Static frontend hosting and deployment.</li>
+          <li><strong><a href="https://render.com/" target="_blank" rel="noopener noreferrer">Render</a></strong> — Race Control, public configuration, stream-resolution and support backend services.</li>
+          <li><strong><a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a></strong> — The separate viewer-counter Worker and Durable Object infrastructure.</li>
+          <li><strong><a href="https://upstash.com/" target="_blank" rel="noopener noreferrer">Upstash</a></strong> — Durable Redis-backed settings and support metadata where configured.</li>
+          <li><strong><a href="https://discord.com/" target="_blank" rel="noopener noreferrer">Discord</a></strong> — Community alerts, owner-operated bot functions and the private Help-ticket bridge.</li>
+        </ul>
+
+        <h2>Open-source software</h2>
+        <p>FreeF1's development and runtime use open-source projects including <a href="https://vite.dev/" target="_blank" rel="noopener noreferrer">Vite</a>, <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer">TypeScript</a>, <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>, <a href="https://expressjs.com/" target="_blank" rel="noopener noreferrer">Express</a> and <a href="https://discord.js.org/" target="_blank" rel="noopener noreferrer">discord.js</a>. External players may use additional libraries, such as hls.js or JW Player, under their respective licences.</p>
+
+        <h2>Trademarks and affiliation</h2>
+        <p>FreeF1 is an independent project and is not affiliated with Formula 1, the FIA, Formula 1 teams or drivers. Formula 1, F1, broadcaster names, provider names and other trademarks belong to their respective owners. Rerace and other referenced services remain the property of their respective owners.</p>
+        <p>Attribution does not imply endorsement by the person or organisation being credited. If you believe a credit is missing, incorrect or needs clarification, please use the <a href="/help">FreeF1 Help page</a> so it can be reviewed.</p>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+          <span class="brand-text">FreeF1</span>
+        </div>
+        <p style="margin-top:10px;max-width:34ch;font-size:12.5px;color:var(--fg-4)">An independent, ad-free race weekend companion. Not affiliated with Formula 1.</p>
+        <p class="footer-credit">Made by <button class="footer-credit-name" type="button" aria-label="doggo, site creator">doggo</button></p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/cockpit">Cockpit</a>
+        <a href="/schedule">Schedule</a>
+        <a href="/standings">Standings</a>
+        <a href="/live-timing">Live timing</a>
+        <a href="/drivers">Drivers</a>
+        <a href="/teams">Teams</a>
+        <a href="/other">Other</a>
+        <a href="/help">Help</a>
+        <a href="/learn-more">Learn More</a>
+        <a class="footer-discord" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer" aria-label="Join FreeF1 on Discord" title="Join FreeF1 on Discord"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3A19.7 19.7 0 0 0 3.7 4.4C.5 9-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.7-.2-1.3-.5-1.9-.9l.4-.3c3.9 1.8 8.2 1.8 12.1 0l.4.3c-.6.4-1.2.7-1.9.9.4.7.8 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.3-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg></a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> FreeF1 · Streams are provided by third parties.</span>
+      <span>Season data from Jolpica · <a href="/help">Support</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/src/pages/learn-more.ts"></script>
+</body>
+</html>

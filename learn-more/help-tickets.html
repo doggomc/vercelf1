@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<script>for(const n of["pageswap","pagereveal"])addEventListener(n,e=>{const t=e.viewTransition;if(t)for(const k of["ready","finished","updateCallbackDone"])t[k].catch(()=>{})});</script>
+<script src="/seasonal-brand.js"></script>
+<link rel="stylesheet" href="/christmas-theme.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0c">
+<meta name="color-scheme" content="dark">
+<meta name="freef1-viewer-counter-ws" content="wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws">
+<meta name="description" content="How FreeF1 Help tickets use browser keys, private Discord channels, text messages, offline drafts, live replies, deletion and privacy safeguards.">
+<link rel="canonical" href="https://www.freef1.online/learn-more/help-tickets">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="FreeF1 Live">
+<meta property="og:title" content="How FreeF1 Help Tickets Work — Learn More | FreeF1">
+<meta property="og:description" content="How FreeF1 Help tickets use browser keys, private Discord channels, text messages, offline drafts, live replies, deletion and privacy safeguards.">
+<meta property="og:url" content="https://www.freef1.online/learn-more/help-tickets">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How FreeF1 Help Tickets Work — Learn More | FreeF1">
+<meta name="twitter:description" content="How FreeF1 Help tickets use browser keys, private Discord channels, text messages, offline drafts, live replies, deletion and privacy safeguards.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<title>How FreeF1 Help Tickets Work — Learn More | FreeF1</title>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Inter-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/Archivo-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/src/styles/layout.css">
+<link rel="stylesheet" href="/src/styles/learn-more.css">
+</head>
+<body data-page="learn-more">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<nav class="nav" aria-label="Primary">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="FreeF1 home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+      <span class="brand-text">FreeF1</span>
+    </a>
+    <div class="nav-right">
+      <div class="pill live viewer" id="viewerCounter" hidden role="status" aria-live="polite" aria-atomic="true" aria-label="Open FreeF1 pages" title="Live count of open FreeF1 pages">
+        <span class="dot" aria-hidden="true"></span><span id="viewerCount">—</span><span class="viewer-label">Online</span>
+      </div>
+      <div class="session-island-slot"></div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-controls="navLinks" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/cockpit">Cockpit</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/live-timing">Live timing</a>
+      <a href="/drivers">Drivers</a>
+      <a href="/teams">Teams</a>
+      <a href="/other">Other</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap page-head rise">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep" aria-hidden="true">›</span><a href="/learn-more">Learn More</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">How FreeF1 Help Tickets Work</span></nav>
+  </div>
+
+  <article class="wrap section lm-article" aria-labelledby="helpTicketsTitle">
+    <div class="card lm-article-shell rise">
+      <a class="lm-back" href="/learn-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>All articles</a>
+      <span class="eyebrow"><span class="swatch" aria-hidden="true"></span>Support and privacy</span>
+      <h1 class="lm-article-title" id="helpTicketsTitle">How FreeF1 Help Tickets Work</h1>
+      <p class="lm-article-intro">What happens when you open a Help ticket, how your conversation reaches FreeF1 Support, and what your browser and Discord each store.</p>
+
+      <div class="lm-prose">
+        <p>A FreeF1 Help ticket is a text-based support conversation between your browser and FreeF1 Support. It is not a public comment thread, a Discord account requirement, or a separate FreeF1 account. The website creates a private Discord channel for the conversation and gives you a browser-specific key that lets you return to it.</p>
+
+        <h2>Before you open a ticket</h2>
+        <p>The Help desk is available only when its Discord bot and durable metadata storage are ready and Help has not been paused by Race Control. If the service is offline, the rest of FreeF1—including schedules, standings, timing and playback—continues independently.</p>
+        <p>The request form asks for three things:</p>
+        <ul>
+          <li><strong>Your name</strong>, between 2 and 48 characters. This is the name support staff will see; it does not have to be a Discord username.</li>
+          <li><strong>A category</strong>: Website issue, Playback issue, Timing or results, Discord or account help, or Other.</li>
+          <li><strong>An initial description</strong>, between 10 and 4,000 characters. Include the page, source, device and behaviour that will help staff understand the problem.</li>
+        </ul>
+        <p>You can also include basic diagnostics: browser, platform, screen and viewport dimensions, language, time zone, route and online status. These details are intended to make troubleshooting easier. Do not include passwords, access tokens, payment details or other secrets in the description or diagnostics.</p>
+
+        <h2>What happens when you submit the form</h2>
+        <ol>
+          <li>The browser creates a random 32-byte ticket key if you do not already have one.</li>
+          <li>The backend validates the name, category, message and current rate limits.</li>
+          <li>A sequentially named ticket such as <code>ticket-0001</code> is reserved in the metadata store.</li>
+          <li>The Discord bot creates a private text channel for that ticket and posts your initial description, name, category and optional diagnostics.</li>
+          <li>The ticket metadata and channel ID are saved, and the Help page switches to the conversation view.</li>
+        </ol>
+        <p>If Discord cannot create the channel, or the metadata cannot be saved, the request fails instead of leaving you with a ticket that appears to work but cannot be recovered. If you already have an open ticket associated with your browser key, the site opens that existing conversation rather than creating a duplicate.</p>
+
+        <h2>Who can see the Discord channel</h2>
+        <p>The channel is private. Discord's <code>@everyone</code> role is denied View Channel. The bot and the configured owner retain access, and an optional staff role can be granted permission to view the channel, read its history and reply. Discord administrators may also have inherent access under Discord's permission model.</p>
+        <p>This means the conversation is private from ordinary Discord members, but <strong>it is not end-to-end encrypted</strong>. FreeF1 Support, the bot, Discord and anyone with the necessary channel or administrative access can read it. Do not use a Help ticket for credentials, financial information, identity documents or other highly sensitive material.</p>
+
+        <h2>Your browser key</h2>
+        <p>Your ticket key is generated locally with the browser's cryptographic random-number generator and encoded in a URL-safe form. It functions as a bearer secret: anyone who has it can ask the backend for that ticket's status and messages.</p>
+        <p>The backend does not store the raw key. It stores only its SHA-256 hash when looking up your ticket. The key itself is saved in your browser's localStorage so you can return to the conversation from the same browser.</p>
+        <p>The key is <strong>not a verified identity</strong>. It does not prove your name, Discord account, age or location. It is simply the capability that connects this browser to this ticket.</p>
+        <aside class="lm-callout" aria-label="Browser storage warning">
+          <strong>Clearing browser storage can lose access</strong>
+          <p>If you clear localStorage, use a different browser or device, or your browser removes site data, you may lose the only copy of your ticket key. Clearing storage does not delete the Discord ticket—it only removes your way of accessing it from that browser.</p>
+        </aside>
+
+        <h2>Sending and receiving messages</h2>
+        <p>Messages are text only. Your messages are posted to the private Discord channel by the bot. Staff replies written in that channel are returned to the Help page. The latest 100 text messages can be loaded into the conversation, and the browser retains a local copy of up to 100 messages for offline reading.</p>
+        <p>Staff replies arrive over Server-Sent Events (SSE). The browser opens a ticket-specific event stream with your bearer key, processes new staff messages as they arrive, and reconnects if that stream fails. It does not use application-level heartbeat messages or a polling loop. When you return to a visible tab, the site can refresh the ticket status and reconnect.</p>
+        <p>If a new staff reply arrives while you are away from the Help page, the site marks the ticket as unread and displays the Help notification dot. Opening the conversation clears that unread state.</p>
+
+        <h2>Limits at a glance</h2>
+        <div class="table-wrap" tabindex="0" aria-label="Help ticket limits, scroll sideways">
+          <table class="tbl lm-table">
+            <thead><tr><th scope="col">Limit</th><th scope="col">Value</th><th scope="col">Reason</th></tr></thead>
+            <tbody>
+              <tr><td>Name</td><td>2–48 characters</td><td>Identify the requester to support staff</td></tr>
+              <tr><td>Initial description</td><td>10–4,000 characters</td><td>Keep the first report useful and bounded</td></tr>
+              <tr><td>Chat message</td><td>Up to 2,000 characters</td><td>Text-only conversation</td></tr>
+              <tr><td>Ticket creation</td><td>3 attempts per 10 minutes; 5 per day</td><td>Prevent repeated creation and abuse</td></tr>
+              <tr><td>Chat rate</td><td>10 messages per minute per ticket</td><td>Keep the conversation manageable</td></tr>
+              <tr><td>History</td><td>Latest 100 messages</td><td>Bound Discord reads and browser storage</td></tr>
+              <tr><td>Files and images</td><td>Not supported</td><td>No uploads are proxied or stored by FreeF1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Creation limits are applied per keyed request-IP bucket, while chat limits apply per ticket. A valid browser key is still required in addition to those limits.</p>
+
+        <h2>Offline drafts and reconnects</h2>
+        <p>Your name, category and unfinished description are saved locally as you type. If the support service is offline, the draft remains in your browser. An existing conversation also remains readable from the local copy, but sending new messages and receiving staff replies must wait until support is available again.</p>
+        <p>Race Control can pause Help independently during maintenance or while the Help page is disabled. In that state, your draft is preserved and the rest of the site remains usable. Once the service returns, you can submit the draft or continue the existing conversation.</p>
+
+        <h2>What is stored where</h2>
+        <h3>In your browser</h3>
+        <ul>
+          <li>Your ticket key and ticket ID</li>
+          <li>Your name and category</li>
+          <li>Up to 100 recent messages</li>
+          <li>Unread state and the latest staff message you have seen</li>
+          <li>Your unfinished form draft</li>
+        </ul>
+        <h3>In the backend's durable metadata store</h3>
+        <ul>
+          <li>The ticket ID and Discord channel ID</li>
+          <li>The SHA-256 hash of your browser key</li>
+          <li>Your name and category</li>
+          <li>Creation and update timestamps</li>
+          <li>The latest staff message ID and open status</li>
+        </ul>
+        <p>Upstash Redis or an explicitly configured persistent disk is required in production. The metadata store does not contain a copy of the conversation body. Message text lives in the private Discord channel, while the browser keeps its own bounded copy for convenience and offline reading.</p>
+
+        <h2>Deleting a ticket</h2>
+        <p>Deleting a ticket is an explicit action with a confirmation step. The backend deletes the private Discord channel, removes the ticket metadata and closes any active event streams. The browser then clears its local ticket state, including the saved conversation and unread status.</p>
+        <p>This is different from clearing browser storage. Deletion removes the Discord channel and its conversation; clearing storage merely removes your local access. After a confirmed deletion, you can open a new request if you still need help.</p>
+
+        <h2>Common questions</h2>
+        <h3>Why is the form disabled?</h3>
+        <p>The bot or durable storage may be unavailable, or Race Control may have paused Help. Your draft remains saved. Try again after the service reports that it is online.</p>
+        <h3>Why can support not find my ticket?</h3>
+        <p>You may be using a different browser or device, or localStorage may have been cleared. A ticket key cannot be reconstructed from your name alone.</p>
+        <h3>Can I send a screenshot or log file?</h3>
+        <p>No. Help tickets currently accept text only. Describe the relevant details without including secrets or unnecessary personal information.</p>
+        <h3>Is a reply guaranteed?</h3>
+        <p>No response-time guarantee is implied. Ticket availability depends on the bot, storage and support staff being available. The rest of FreeF1 does not depend on the Help desk.</p>
+
+        <p>You can open a new request or return to your existing conversation on the <a href="/help">FreeF1 Help page</a>.</p>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 17.5L7.5 6.5h5.2l-2 4h4.6l-1.6 3.2H8.9l-1.7 3.8H2z" fill="currentColor"/><path d="M14.5 6.5H22l-1.7 3.4h-7.5l1.7-3.4z" fill="currentColor" opacity=".72"/></svg></span>
+          <span class="brand-text">FreeF1</span>
+        </div>
+        <p style="margin-top:10px;max-width:34ch;font-size:12.5px;color:var(--fg-4)">An independent, ad-free race weekend companion. Not affiliated with Formula 1.</p>
+        <p class="footer-credit">Made by <button class="footer-credit-name" type="button" aria-label="doggo, site creator">doggo</button></p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/cockpit">Cockpit</a>
+        <a href="/schedule">Schedule</a>
+        <a href="/standings">Standings</a>
+        <a href="/live-timing">Live timing</a>
+        <a href="/drivers">Drivers</a>
+        <a href="/teams">Teams</a>
+        <a href="/other">Other</a>
+        <a href="/help">Help</a>
+        <a href="/learn-more">Learn More</a>
+        <a class="footer-discord" href="https://discord.gg/KYXHCAzhN4" target="_blank" rel="noopener noreferrer" aria-label="Join FreeF1 on Discord" title="Join FreeF1 on Discord"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 2.9c-.2.4-.4.9-.6 1.3a18.3 18.3 0 0 0-5.5 0c-.2-.4-.4-.9-.6-1.3A19.7 19.7 0 0 0 3.7 4.4C.5 9-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3c.5-.6.9-1.3 1.2-2-.7-.2-1.3-.5-1.9-.9l.4-.3c3.9 1.8 8.2 1.8 12.1 0l.4.3c-.6.4-1.2.7-1.9.9.4.7.8 1.4 1.2 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.3-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg></a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> FreeF1 · Streams are provided by third parties.</span>
+      <span>Season data from Jolpica · <a href="/help">Support</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/src/pages/learn-more.ts"></script>
+</body>
+</html>
