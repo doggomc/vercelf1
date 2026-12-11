@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 describe('counter page classification', () => {
-  it.each([['home', false, 'home'], ['private-cockpit', true, 'replay-cockpit']])('sends one page category only when the server supports it', async (page, replay, expected) => {
+  it.each([['home', false, 'home'], ['learn-more', false, 'learn-more'], ['private-cockpit', true, 'replay-cockpit']])('sends one page category only when the server supports it', async (page, replay, expected) => {
     const source: any = { hidden:true, dataset:{}, getAttribute:()=> 'true', setAttribute:vi.fn() };
     const count: any = { textContent:'' }; let socket: any;
     vi.stubGlobal('document', { body:{dataset:{page},classList:{contains:()=>replay}}, querySelector:()=>({content:'wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws'}), getElementById:(id:string)=>id==='viewerCounter'?source:count });

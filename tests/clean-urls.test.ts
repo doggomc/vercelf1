@@ -12,7 +12,7 @@ describe('clean public URLs', () => {
     expect(config.rewrites).toContainEqual({ source: '/info', destination: '/' });
     expect(config.rewrites).toContainEqual({ source: '/discord', destination: '/' });
   });
-  it.each(['cockpit', 'schedule', 'standings', 'drivers', 'teams', 'other', 'replays', 'other-streams', 'private-cockpit', 'replay-cockpit', 'live-timing', 'help', 'maintenance'])('keeps %s clean and supports its old URL in development', (name) => {
+  it.each(['cockpit', 'schedule', 'standings', 'drivers', 'teams', 'other', 'replays', 'other-streams', 'private-cockpit', 'replay-cockpit', 'live-timing', 'learn-more', 'help', 'maintenance'])('keeps %s clean and supports its old URL in development', (name) => {
     expect(redirects).toContain(`/${name}.html /${name} 301`);
     expect(redirects).toContain(`/${name} /${name}.html 200`);
   });

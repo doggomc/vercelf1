@@ -90,7 +90,7 @@ console.log(`schedule gzip: ${scheduleSize} B of ${SCHEDULE_BUDGET}`);
 assert(scheduleSize < SCHEDULE_BUDGET, `schedule.html ships ${scheduleSize} B gzip — over the ${SCHEDULE_BUDGET} B budget`);
 assert(existsSync('dist/calendar/f1.ics'), 'dist/calendar/f1.ics missing');
 assert(manifest['src/features/session-island.ts']?.file?.startsWith('bundles/'), 'versioned session island script missing');
-for (const page of ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'driver.html', 'teams.html', 'team.html', 'other.html', 'other-streams.html', 'replays.html', 'live-timing.html', 'help.html', '404.html']) {
+for (const page of ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'driver.html', 'teams.html', 'team.html', 'other.html', 'other-streams.html', 'replays.html', 'live-timing.html', 'learn-more.html', 'help.html', '404.html']) {
   const html = readFileSync(`dist/${page}`, 'utf8');
   assert(html.includes('<div class=\"session-island-slot\"></div>'), `${page} must reserve island space in initial HTML`);
 }
@@ -208,7 +208,7 @@ for (const feature of optional) {
   assert(entry?.isDynamicEntry, `${feature} must stay lazy`);
   assert(!startup.has(entry.file), `${feature} leaked into the startup bundle`);
 }
-const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'help.html', 'credits.html', 'maintenance.html', '404.html', 'beertjie.html'];
+const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'learn-more.html', 'help.html', 'credits.html', 'maintenance.html', '404.html', 'beertjie.html'];
 
 /* The origin the profiles are written with: the same rule scripts/driver-pages.ts follows. */
 const SITE_ORIGIN = (
