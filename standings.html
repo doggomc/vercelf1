@@ -97,7 +97,9 @@
         <!-- The season switcher is filled in by src/pages/standings.ts; another season's tables are drawn by
              src/pages/standings-seasons.ts, which is fetched when the switcher is first touched. -->
         <div class="sc-season is-pending" id="stSeasonWrap" hidden>
-          <span class="sc-season-note" id="stSeasonNote" role="status"></span>
+          <!-- No season note here: standings reports its state in .st-updated, to the left. An
+               empty .sc-season-note still reserves a 21px line and made the whole switcher 59px
+               tall, so the note sat centred beside that blank line instead of beside "Season". -->
           <label for="stSeason">Season</label>
           <select id="stSeason"></select>
         </div>
