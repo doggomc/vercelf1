@@ -120,6 +120,11 @@ describe('Christmas theme', () => {
     expect(lights).toContain('@keyframes twinkle');
     expect(lights).toContain('prefers-reduced-motion');
   });
+  it('keeps the mobile drawer fixed and its first link clear of the lights', () => {
+    const mobile = theme.slice(theme.indexOf('@media (max-width:900px)'), theme.indexOf('html.christmas-brand .brand-text::after'));
+    expect(mobile).toContain('html.christmas-brand .nav-links { position: fixed; }');
+    expect(mobile).toContain('html.christmas-brand .nav-links.open { padding-top: 38px; }');
+  });
   it('wears the hat on the title, with a phone placement of its own', () => {
     expect(theme).toContain('#heroTitle::before');
     expect(theme).toMatch(/@media \(max-width:699px\)[\s\S]*#heroTitle::before/);
