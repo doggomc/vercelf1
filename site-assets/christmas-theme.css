@@ -15,36 +15,68 @@ html.christmas-brand body {
 /* Cool, frost-tinted terrain behind the hero: the lines read white-grey in the dark theme,
    so a hint of pine is added without lifting the black floor. */
 html.christmas-brand .hero-topo { color: #a3b4ac; }
-/* A quiet string of lights, contained in the navigation rather than over video.
-   Each light sits in a 4em cell and is drawn as a ::before over a ::after flexing it, so
-   the wire is one gradient and the glow is the glyph itself rather than a shadow. */
+/* Exact Cinejoy SVG decorations, scaled to the FreeF1 menu without changing its layout. */
 html.christmas-brand .nav {
   border-bottom: 1px solid rgba(159, 200, 179, .23);
 }
-html.christmas-brand .nav::after {
+html.christmas-brand .nav-links { position: relative; }
+html.christmas-brand .nav-links::before {
   content: '';
-  display: block;
   position: absolute;
-  left: 0; right: 0; bottom: -4px;
-  height: 5px;
+  left: -.5px;
+  top: -11px;
+  z-index: 2;
+  width: 100%;
+  height: 16px;
   pointer-events: none;
-  /* Four bulbs per 128px cell, on one repeating gradient each: a fixed pitch at every
-     width, and no shadow or backdrop work under the nav. */
-  background-image:
-    radial-gradient(circle, var(--festive-gold) 0 1.6px, transparent 2px),
-    radial-gradient(circle, var(--festive-pine) 0 1.6px, transparent 2px),
-    radial-gradient(circle, var(--festive-berry) 0 1.6px, transparent 2px),
-    radial-gradient(circle, var(--festive-frost) 0 1.6px, transparent 2px);
-  background-size: 128px 5px;
-  background-position: 14px 0, 46px 0, 78px 0, 110px 0;
-  background-repeat: repeat-x;
-  opacity: .8;
-  animation: festive-glow 4.8s ease-in-out infinite;
+  background: url('/assets/christmas-snow-cap.svg') left top / 100% 16px no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.3));
 }
-/* Opacity only, so the glow stays on the compositor. */
-@keyframes festive-glow {
-  0%, 100% { opacity: .55; }
-  50% { opacity: .95; }
+html.christmas-brand .nav-links::after {
+  content: '';
+  position: absolute;
+  left: -.5px;
+  top: 49px;
+  z-index: 1;
+  width: 100%;
+  height: 26px;
+  pointer-events: none;
+  background: url('/assets/christmas-lights.svg') left top / 100% 26px no-repeat;
+  image-rendering: pixelated;
+}
+@media (max-width:900px) {
+  html.christmas-brand .nav-links::before,
+  html.christmas-brand .nav-links::after { display: none; }
+  html.christmas-brand .nav::before {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 2;
+    height: 16px;
+    pointer-events: none;
+    opacity: 1;
+    background: url('/assets/christmas-snow-cap.svg') left top / 100% 16px no-repeat;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.3));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: none;
+  }
+  html.christmas-brand .nav::after {
+    content: '';
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 64px;
+    z-index: 3;
+    height: 26px;
+    pointer-events: none;
+    background: url('/assets/christmas-lights.svg') left top / 100% 26px no-repeat;
+    image-rendering: pixelated;
+  }
 }
 html.christmas-brand .brand-text::after {
   content: '✦';
@@ -106,7 +138,4 @@ html.christmas-brand body[data-page="home"] #heroTitle::before {
     top: -.24em;
     left: .01em;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.christmas-brand .nav::after { animation: none; }
 }

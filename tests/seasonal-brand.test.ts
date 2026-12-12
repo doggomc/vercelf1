@@ -104,16 +104,21 @@ describe('Christmas theme', () => {
     expect(theme).toContain('[data-seasonal="eve"] body[data-page="home"] .hero-copy::before');
     expect(theme).toContain('HAPPY NEW YEAR');
   });
-  it('keeps the lights and glow cheap: gradients and opacity, never a shadow or filter', () => {
-    const lights = theme.slice(theme.indexOf('.nav::after'), theme.indexOf('.brand-text::after'));
-    expect(lights).toContain('radial-gradient');
-    expect(lights).toContain('background-repeat: repeat-x');
-    expect(lights).not.toContain('box-shadow');
-    expect(lights).not.toContain('filter');
-    const glow = theme.slice(theme.indexOf('@keyframes festive-glow'), theme.indexOf('html.christmas-brand .brand-text::after'));
-    expect(glow).not.toContain('transform');
-    expect(glow).not.toContain('box-shadow');
-    expect(theme).toMatch(/prefers-reduced-motion[^}]*\.nav::after[^}]*animation:\s*none/s);
+  it('uses Cinejoy\'s exact pixel snow and animated light artwork', () => {
+    expect(theme).toContain("url('/assets/christmas-snow-cap.svg')");
+    expect(theme).toContain("url('/assets/christmas-lights.svg')");
+    expect(theme).toContain('image-rendering: pixelated');
+    const snow = readFileSync('assets/christmas-snow-cap.svg', 'utf8');
+    const lights = readFileSync('assets/christmas-lights.svg', 'utf8');
+    expect(snow).toContain('shape-rendering="crispEdges"');
+    expect(snow).toContain('viewBox="0 0 265 8"');
+    expect(snow).toContain('fill="#bcd4ee"');
+    expect(lights).toContain('shape-rendering="crispEdges"');
+    expect(lights).toContain('viewBox="0 0 265 13"');
+    expect(lights).toContain('class="bulb"');
+    expect(lights).toContain('--dur: 3.15s');
+    expect(lights).toContain('@keyframes twinkle');
+    expect(lights).toContain('prefers-reduced-motion');
   });
   it('wears the hat on the title, with a phone placement of its own', () => {
     expect(theme).toContain('#heroTitle::before');
