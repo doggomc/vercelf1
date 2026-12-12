@@ -86,6 +86,7 @@ function bindTransitions(): void {
 export function initShell(options: ShellOptions = {}): void {
   const { nav = true, transitions = true } = options;
   markCurrentLink(document);
+  void import('../features/inactivity-check').then((m) => m.initInactivityCheck());
   // The temporary site notice: shown on every page, whatever this page loads.
   if (SITE_NOTICE_ENABLED) void import('../features/notice-loader').then((m) => m.initNotice());
   if (nav || document.body.dataset.page === 'cockpit') {

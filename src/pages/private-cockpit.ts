@@ -160,35 +160,38 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
 
   const frame = makeStreamIframe(requestPlayerAutoplay(targetUrl), resolved.title);
   let settled = false;
+  let loadTimer: number | undefined;
 
   const finishLoad = () => {
     if (token !== activeToken || settled) return;
     settled = true;
+    if (loadTimer !== undefined) clearTimeout(loadTimer);
     frame.classList.add('is-ready');
     stageBox.querySelectorAll('iframe, video').forEach(node => { if (node !== frame) node.remove(); });
     loaderEl?.classList.add('hidden');
   };
 
-  frame.addEventListener('load', finishLoad, { once: true });
-
-  /* Cross-origin loads cannot confirm playback. Stop the spinner without claiming success;
-     the viewer can manually try another feed when the player is blocked or blank. */
-  setTimeout(() => {
+  const failLoad = () => {
     if (token !== activeToken || settled) return;
-    finishLoad();
-  }, 4200);
-
-  frame.addEventListener('error', () => {
-    if (token !== activeToken) return;
+    settled = true;
+    if (loadTimer !== undefined) clearTimeout(loadTimer);
     if (!useFallback && resolved.fallbackUrl && resolved.fallbackUrl !== resolved.embedUrl) {
       void mountStream(true);
       return;
     }
-    settled = true;
     frame.remove();
     loaderEl?.classList.add('hidden');
+    if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
+    if (noStreamTextEl) noStreamTextEl.textContent = 'The stream could not be loaded. Check your connection, try again, or choose another feed.';
     if (!smoothSwitch || !stageBox.querySelector('iframe.is-ready')) noStreamEl?.classList.add('visible');
-  });
+    if (retryBtn) retryBtn.hidden = false;
+    if (reloadBtn) reloadBtn.hidden = false;
+  };
+
+  frame.addEventListener('load', finishLoad, { once: true });
+  frame.addEventListener('error', failLoad, { once: true });
+  // A cross-origin error page may never emit `error`, so a stalled frame is a failure too.
+  loadTimer = window.setTimeout(failLoad, 8000);
 
   stageBox.appendChild(frame);
 }

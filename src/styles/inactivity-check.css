@@ -1,0 +1,5 @@
+/* Reuse the site's existing native notice dialog and Partial Outage card verbatim. */
+@import './notice.css';
+
+.inactivity-dialog .inactivity-continue { cursor: pointer; }
+.inactivity-dialog .inactivity-continue:focus-visible { outline: 2px solid #fcd34d; outline-offset: 3px; }

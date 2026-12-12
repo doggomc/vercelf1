@@ -4,6 +4,7 @@
 @import './session-island.css';
 @import './footer-credit.css';
 @import './outage.css';
+@import './inactivity-check.css';
 
 /* ═══════════════ SITE SHELL ═══════════════
    The multi-page chrome: navigation, page frame, footer and the cross-page
