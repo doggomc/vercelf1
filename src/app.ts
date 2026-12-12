@@ -1260,6 +1260,21 @@ function setTextIfChanged(el: HTMLElement | null, value: string): void {
   if (el && el.textContent !== value) el.textContent = value;
 }
 
+function overrideHost(): string {
+  try { return new URL(String(streamOverride.url || '')).hostname.replace(/^www\./, ''); }
+  catch { return ''; }
+}
+
+function overrideDisplayName(): string {
+  const label = String(streamOverride.label || '').replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 80);
+  return label || overrideHost() || 'Custom stream override';
+}
+
+function overrideDisplayMeta(): string {
+  const host = overrideHost();
+  return host ? `${host} · Race Control override` : 'Race Control override';
+}
+
 function updateWatchSessionState() {
   const dot = $('watchSessionDot');
   const badge = $('watchSessionBadge');
@@ -1271,9 +1286,15 @@ function updateWatchSessionState() {
 
   // The five-hour playback allowance is not a session-duration indicator.
   const isLive = streamOverride.active || inScheduledSessionWindow(currentSession, Date.now());
+  const overrideName = streamOverride.active ? overrideDisplayName() : '';
   setCounterContext(isLive ? {
-    kind: 'live', key: `${SITE_SEASON}:${currentEvent.round}:${currentSession.ts}`,
-    label: `${SITE_SEASON} ${currentEvent.name} · ${currentSession.name}`.replace(/[\x00-\x1f<>]/g, '').slice(0, 160)
+    kind: 'live',
+    key: streamOverride.active
+      ? `override:${overrideName.toLowerCase().replace(/[^a-z0-9._:-]+/g, '-').replace(/^-+|-+$/g, '')}`.slice(0, 100)
+      : `${SITE_SEASON}:${currentEvent.round}:${currentSession.ts}`,
+    label: streamOverride.active
+      ? overrideName
+      : `${SITE_SEASON} ${currentEvent.name} · ${currentSession.name}`.replace(/[\x00-\x1f<>]/g, '').slice(0, 160)
   } : null);
   const now = Date.now();
   // Keep the playback selection untouched: only the display advances to the
@@ -1286,10 +1307,10 @@ function updateWatchSessionState() {
 
   if (isLive) {
     if (dot) dot.className = 'watch-session-dot is-live';
-    setTextIfChanged(badge, `Live now · ${roundLabel(currentEvent)}`);
+    setTextIfChanged(badge, streamOverride.active ? 'Live now · Override' : `Live now · ${roundLabel(currentEvent)}`);
     setTextIfChanged(timer, streamOverride.active ? 'Override' : 'On air');
-    setTextIfChanged(title, `${currentEvent.name} · ${currentSession.name}`);
-    setTextIfChanged(meta, `${currentEvent.locality}, ${currentEvent.country}`);
+    setTextIfChanged(title, streamOverride.active ? overrideName : `${currentEvent.name} · ${currentSession.name}`);
+    setTextIfChanged(meta, streamOverride.active ? overrideDisplayMeta() : `${currentEvent.locality}, ${currentEvent.country}`);
     return;
   }
 
@@ -1343,36 +1364,40 @@ function updateHeader() {
   const isTesting = currentEvent.round === 0;
   const last = isTesting ? parts.slice(-1).join(" ") : parts.slice(-2).join(" ");
   const first = isTesting ? parts.slice(0, -1).join(" ") : parts.slice(0, -2).join(" ") || parts[0];
+  const hasOverride = streamOverride.active && Boolean(streamOverride.url);
+  const customName = hasOverride ? overrideDisplayName() : '';
 
   const heroTitle = $("heroTitle"), heroTitle2 = $("heroTitle2");
   const heroSession = $("heroSession"), heroRound = $("heroRound");
   const stageLabel = $("stageLabel"), sourceLabel = $("sourceLabel");
 
-  if (heroTitle) heroTitle.textContent = first;
-  if (heroTitle2) heroTitle2.textContent = last;
+  if (heroTitle) heroTitle.textContent = hasOverride ? customName : first;
+  if (heroTitle2) heroTitle2.textContent = hasOverride ? '' : last;
   if (activeView === 'home') {
-    document.title = currentEvent.name + " - FreeF1";
+    document.title = (hasOverride ? customName : currentEvent.name) + " - FreeF1";
     syncDocumentMeta('home');
   }
-  if (heroSession) heroSession.textContent = currentSession.name + " · " + SITE_SEASON;
+  if (heroSession) heroSession.textContent = hasOverride ? 'Race Control override' : currentSession.name + " · " + SITE_SEASON;
 
   const done = currentEvent.sessions.every(isSessionEnded);
   if (heroRound) {
-    heroRound.textContent = (isTesting ? '' : `Round ${currentEvent.round} · `) + `${currentEvent.locality}, ${currentEvent.country}` +
+    heroRound.textContent = hasOverride ? overrideDisplayMeta() : (isTesting ? '' : `Round ${currentEvent.round} · `) + `${currentEvent.locality}, ${currentEvent.country}` +
       (currentEvent.sprint ? " · Sprint Weekend" : "") + (done ? " · Completed" : "");
   }
 
   normalizeCurrentSource();
   const src = sources[currentSource] || { id: "none", label: "-", links: [] };
-  if (stageLabel) stageLabel.textContent = "freef1://live/" + currentEvent.slug + "/" + currentSession.slug + "/" + src.id;
+  if (stageLabel) stageLabel.textContent = hasOverride
+    ? `freef1://override/${customName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'custom'}`
+    : "freef1://live/" + currentEvent.slug + "/" + currentSession.slug + "/" + src.id;
   if (sourceLabel) {
     const display = displaySource(src);
-    const parts = [display.title];
-    if (display.quality) parts.push(display.quality);
-    if (src.stripped) parts.push('Stripped');
+    const parts = [hasOverride ? customName : display.title];
+    if (!hasOverride && display.quality) parts.push(display.quality);
+    if (!hasOverride && src.stripped) parts.push('Stripped');
     sourceLabel.textContent = parts.join(' · ');
   }
-  if (badgeEl) badgeEl.style.display = isStreamAvailable(currentSession) ? "inline-flex" : "none";
+  if (badgeEl) badgeEl.style.display = hasOverride || isStreamAvailable(currentSession) ? "inline-flex" : "none";
   updateWatchSessionState();
   if (theater.on && theater.drawer === 'sources') renderTheaterSources();
   syncTheaterChrome();
@@ -2743,7 +2768,7 @@ function load() {
    Race Control supplies compact config snapshots over a push-only update
    stream; if Render is unavailable the site continues with local defaults and
    its last saved snapshot. No visitor analytics, heartbeat, or polling. */
-let streamOverride = { active: false, url: null, type: null };
+let streamOverride = { active: false, url: null, type: null, label: null };
 let lastOverrideToastKey = '';
 
 function updateOverridePill(override) {
@@ -2751,7 +2776,7 @@ function updateOverridePill(override) {
   if (!pill) return;
   if (override && override.active) {
     pill.className = 'wplayer-live active';
-    pill.textContent = `● Override · ${(override.type || 'custom').toUpperCase()}`;
+    pill.textContent = `● Override · ${override.label || (override.type || 'custom').toUpperCase()}`;
   } else {
     const live = getCurrentLiveSession();
     pill.className = 'wplayer-live';
@@ -2773,19 +2798,20 @@ function applyStreamOverride(override) {
   const next = {
     active: Boolean(override?.active && url),
     url,
-    type: String(override?.type || 'custom').slice(0, 12)
+    type: String(override?.type || 'custom').slice(0, 12),
+    label: String(override?.label || '').replace(/[\x00-\x1f<>]/g, '').trim().slice(0, 80) || null
   };
   const prevActive = streamOverride.active;
   const changed = next.active !== streamOverride.active || next.url !== streamOverride.url || next.type !== streamOverride.type;
   streamOverride = next;
   updateOverridePill(streamOverride);
-  updateWatchSessionState();
+  updateHeader();
   if (!changed) return;
 
   const toastKey = streamOverride.active ? `${streamOverride.type}:${streamOverride.url}` : 'inactive';
   if (toastKey !== lastOverrideToastKey) {
     lastOverrideToastKey = toastKey;
-    if (streamOverride.active) showToast(`Race Control override active · ${streamOverride.type}`, 'warning');
+    if (streamOverride.active) showToast(`Race Control override active · ${overrideDisplayName()}`, 'warning');
     else if (prevActive) showToast('Race Control override ended · normal feed restored.', 'success');
   }
   load();
@@ -3376,7 +3402,7 @@ function syncDocumentMeta(route) {
   const ogUrl = document.querySelector('meta[property="og:url"]');
   if (ogUrl) ogUrl.setAttribute('content', url);
   const ogTitle = document.querySelector('meta[property="og:title"]');
-  const title = route === 'home' ? currentEvent.name + ' - FreeF1' : (VIEW_TITLES[route] || document.title);
+  const title = route === 'home' ? (streamOverride.active ? overrideDisplayName() : currentEvent.name) + ' - FreeF1' : (VIEW_TITLES[route] || document.title);
   if (ogTitle) ogTitle.setAttribute('content', title);
 }
 
@@ -3396,7 +3422,7 @@ function showView(route, { push = true, scroll = true } = {}) {
     if (location.pathname !== url) history.pushState({ view: route }, '', url);
   }
   if (route === 'replays') loadReplays();
-  document.title = route === 'home' ? currentEvent.name + " - FreeF1" : VIEW_TITLES[route];
+  document.title = route === 'home' ? (streamOverride.active ? overrideDisplayName() : currentEvent.name) + " - FreeF1" : VIEW_TITLES[route];
   syncDocumentMeta(route);
   setActiveNav(route);
   closeNav();

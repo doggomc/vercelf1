@@ -25,7 +25,7 @@ const VALID_PAGE_IDS = new Set<ControllablePageId>([
 
 export interface Maintenance { active: boolean; message?: string; eta?: string; startedAt?: number; updatedAt?: number; }
 export interface PageControl { disabled: ControllablePageId[]; updatedAt?: number; }
-export interface StreamOverride { active: boolean; url?: string; type?: string; }
+export interface StreamOverride { active: boolean; url?: string; type?: string; label?: string; }
 export interface StreamWindow { active: boolean; reason?: string; startedAt?: number; updatedAt?: number; }
 export interface SiteConfig {
   /** Identifies the exact snapshot; the backend sends nothing to a viewer that already holds it. */
@@ -67,7 +67,7 @@ export function parseSiteConfig(value: unknown): SiteConfig | null {
     const url = text(override.url, 4000);
     let safeUrl: string | undefined;
     try { const parsed = new URL(url || ''); if (parsed.protocol === 'https:') safeUrl = parsed.href; } catch { /* invalid URL */ }
-    result.streamOverride = { active: override.active && Boolean(safeUrl), url: safeUrl, type: text(override.type, 12) };
+    result.streamOverride = { active: override.active && Boolean(safeUrl), url: safeUrl, type: text(override.type, 12), label: text(override.label, 80) };
   }
   if (record(value.sources) && Array.isArray(value.sources.disabled)) {
     result.sources = { autoStreams: value.sources.autoStreams === true, autoDisabled: Array.isArray(value.sources.autoDisabled) ? value.sources.autoDisabled.filter((v): v is string => typeof v === 'string' && /^auto-[a-f0-9]{32}$/.test(v)).slice(0,500) : [], relaysDisabled: value.sources.relaysDisabled === true, disabled: [...new Set([...value.sources.disabled, ...(Array.isArray(value.sources.removed) ? value.sources.removed : [])].filter((id): id is string => typeof id === 'string'))].slice(0, 240) };

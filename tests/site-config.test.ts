@@ -52,6 +52,11 @@ describe('untrusted configuration', () => {
   it('accepts the backend legacy override alias', () => {
     expect(parseSiteConfig({ override: { active: true, url: 'https://example.com/player' } }).streamOverride.url).toBe('https://example.com/player');
   });
+  it('preserves and bounds the override display name', () => {
+    const result = parseSiteConfig({ streamOverride: { active: true, url: 'https://example.com/player', label: 'FIA Awards 2026' } });
+    expect(result.streamOverride.label).toBe('FIA Awards 2026');
+    expect(parseSiteConfig({ streamOverride: { active: true, url: 'https://example.com/player', label: 'x'.repeat(100) } }).streamOverride.label).toHaveLength(80);
+  });
   it('bounds text and validates timestamps', () => {
     const result = parseSiteConfig({ maintenance: { active: true, message: 'a'.repeat(1000), startedAt: 'yesterday' } });
     expect(result.maintenance.message.length).toBe(500);
