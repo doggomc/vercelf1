@@ -6,6 +6,7 @@ import '../viewer-counter';
 import { setCounterContext } from '../features/counter-context';
 import { mountCockpitViewerCount } from '../features/cockpit-viewers';
 import { bintvPlayerKey, extractTimstreamsPlayer, fetchBintvEventPlayers, parsePrivateCockpitParams } from '../lib/other-streams';
+import '../styles/notice.css';
 
 initShell({ nav: false, transitions: false });
 
@@ -33,6 +34,52 @@ const qualityControl = document.getElementById('ppvQuality');
 const qualityButtons = qualityControl?.querySelectorAll<HTMLButtonElement>('button[data-quality]');
 const retryBtn = document.getElementById('nsRetryBtn') as HTMLButtonElement | null;
 const backendMeta = document.querySelector<HTMLMetaElement>('meta[name="freef1-help-api"]')?.content;
+let streamFailureDialog: HTMLDialogElement | null = null;
+
+function closeStreamFailureNotice(): void {
+  if (!streamFailureDialog) return;
+  if (streamFailureDialog.open) streamFailureDialog.close();
+  else {
+    streamFailureDialog.remove();
+    streamFailureDialog = null;
+  }
+}
+
+function showStreamFailureNotice(): void {
+  if (streamFailureDialog) return;
+  const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'streamFailureNotice';
+  dialog.className = 'notice-dialog';
+  dialog.setAttribute('aria-labelledby', 'streamFailureTitle');
+  dialog.setAttribute('aria-describedby', 'streamFailureLead streamFailureCopy');
+  dialog.innerHTML = `<div class="outage-card notice-card">
+    <h1 class="outage-title" id="streamFailureTitle">Fixing Playback Issues</h1>
+    <p class="outage-lead" id="streamFailureLead">Unable to load stream</p>
+    <p class="outage-copy" id="streamFailureCopy">We detected that the stream failed to load. This is often caused by a DNS block or a connection problem.</p>
+    <p class="outage-copy"><strong>Check your connection.</strong><br>Make sure your internet connection is working, then retry the feed.<br><br><strong>Still blocked?</strong><br>A VPN, or DNS servers such as 1.1.1.1 or 8.8.8.8, can bypass some ISP-level blocks.</p>
+    <div class="outage-actions">
+      <button class="outage-btn outage-btn-primary stream-failure-retry" type="button">Retry</button>
+      <button class="outage-btn notice-close stream-failure-dismiss" type="button">Dismiss</button>
+    </div>
+  </div>`;
+  dialog.querySelector('.stream-failure-retry')?.addEventListener('click', () => {
+    dialog.close();
+    void mountStream(false);
+  });
+  dialog.querySelector('.stream-failure-dismiss')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (streamFailureDialog === dialog) streamFailureDialog = null;
+    if (previouslyFocused?.isConnected) previouslyFocused.focus();
+  }, { once: true });
+  document.body.appendChild(dialog);
+  streamFailureDialog = dialog;
+  try { dialog.showModal(); } catch {
+    dialog.remove();
+    streamFailureDialog = null;
+  }
+}
 
 mountCockpitViewerCount();
 
@@ -92,7 +139,24 @@ function isLocalDevHost(): boolean {
   return location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.endsWith('.e2b.app');
 }
 
+function probeStreamConnection(rawUrl: string, onFailure: () => void): void {
+  try {
+    const url = new URL(rawUrl, location.href);
+    if (url.origin === location.origin) return;
+    /* Match PPV's connectivity check: DNS and network failures reject at once;
+       an opaque response still proves that the provider host is reachable. */
+    void fetch(`${url.origin}/cdn-cgi/trace`, {
+      mode: 'no-cors',
+      credentials: 'omit',
+      cache: 'no-store',
+    }).catch(onFailure);
+  } catch {
+    onFailure();
+  }
+}
+
 async function mountStream(useFallback = false, smoothSwitch = false): Promise<void> {
+  closeStreamFailureNotice();
   if (document.getElementById('partialOutageStage')) return;
   if (!resolved || !stageBox) {
     showMissingState();
@@ -131,6 +195,7 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
       if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
       if (noStreamTextEl) noStreamTextEl.textContent = 'The TimStreams player could not be loaded. Please try again later.';
       noStreamEl?.classList.add('visible');
+      showStreamFailureNotice();
       return;
     }
   }
@@ -154,6 +219,7 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
       if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
       if (noStreamTextEl) noStreamTextEl.textContent = 'This BinTV source is unavailable. Please choose another source from Other streams.';
       noStreamEl?.classList.add('visible');
+      showStreamFailureNotice();
       return;
     }
   }
@@ -171,8 +237,8 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
     loaderEl?.classList.add('hidden');
   };
 
-  const failLoad = () => {
-    if (token !== activeToken || settled) return;
+  const failLoad = (force = false) => {
+    if (token !== activeToken || (settled && !force)) return;
     settled = true;
     if (loadTimer !== undefined) clearTimeout(loadTimer);
     if (!useFallback && resolved.fallbackUrl && resolved.fallbackUrl !== resolved.embedUrl) {
@@ -183,17 +249,23 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
     loaderEl?.classList.add('hidden');
     if (noStreamTitleEl) noStreamTitleEl.textContent = 'Feed unavailable';
     if (noStreamTextEl) noStreamTextEl.textContent = 'The stream could not be loaded. Check your connection, try again, or choose another feed.';
-    if (!smoothSwitch || !stageBox.querySelector('iframe.is-ready')) noStreamEl?.classList.add('visible');
+    if (!smoothSwitch || !stageBox.querySelector('iframe.is-ready')) {
+      noStreamEl?.classList.add('visible');
+      showStreamFailureNotice();
+    }
     if (retryBtn) retryBtn.hidden = false;
     if (reloadBtn) reloadBtn.hidden = false;
   };
 
   frame.addEventListener('load', finishLoad, { once: true });
-  frame.addEventListener('error', failLoad, { once: true });
+  frame.addEventListener('error', () => failLoad(), { once: true });
   // A cross-origin error page may never emit `error`, so a stalled frame is a failure too.
   loadTimer = window.setTimeout(failLoad, 8000);
 
   stageBox.appendChild(frame);
+  // A failed provider probe is authoritative even if the iframe emitted a
+  // misleading `load` event for a browser or DNS error page.
+  probeStreamConnection(targetUrl, () => failLoad(true));
 }
 
 if (!resolved) {
