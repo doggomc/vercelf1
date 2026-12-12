@@ -1,4 +1,4 @@
-if (typeof location !== 'undefined' && location.hostname === 'freef1-backup.vercel.app') void import('../features/failover');
+if (typeof location !== 'undefined' && location.hostname === 'backup.freef1.online') void import('../features/failover');
 type ShellOptions = {
   nav?: boolean;
   transitions?: boolean;

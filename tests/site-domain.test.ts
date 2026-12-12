@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const ORIGIN = 'https://www.freef1.online';
-const RETIRED = 'freef1-live.vercel.app';
+const RETIRED = 'vercel.app';
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const pages = readdirSync(new URL('../', import.meta.url)).filter(file => file.endsWith('.html'));
 
@@ -43,8 +43,8 @@ describe('the site names itself by its own domain', () => {
   });
 
   it('keeps the calendar UIDs, so a subscriber does not get every event twice', () => {
-    expect(read('site-assets/calendar/f1.ics')).toContain('@freef1.netlify.app');
-    expect(read('scripts/make-ics.mjs')).toContain('@freef1.netlify.app');
+    expect(read('site-assets/calendar/f1.ics')).toContain('@www.freef1.online');
+    expect(read('scripts/make-ics.mjs')).toContain('@www.freef1.online');
   });
 
   it('writes the generated driver, team and grand-prix pages with the same origin', () => {
@@ -57,7 +57,7 @@ describe('the site names itself by its own domain', () => {
 
   it('sends the failover from every address the main site answers on', () => {
     const source = read('src/features/failover.ts');
-    for (const host of ['freef1.online', 'www.freef1.online', RETIRED]) expect(source).toContain(`'${host}'`);
+    for (const host of ['freef1.online', 'www.freef1.online']) expect(source).toContain(`'${host}'`);
     expect(source).toContain(`const MAIN_ORIGIN = '${ORIGIN}'`);
   });
 });

@@ -7,7 +7,7 @@ describe('private cockpit viewer count', () => {
     const source: any = { hidden: true, dataset: {}, getAttribute: () => 'true', setAttribute: vi.fn(), title: '' };
     const count: any = { textContent: '' };
     vi.stubGlobal('document', { querySelector: () => ({ content: 'wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws' }), getElementById: (id: string) => id === 'viewerCounter' ? source : count });
-    vi.stubGlobal('window', { location: { href:'https://freef1-live.vercel.app' }, addEventListener:vi.fn(), setTimeout, clearTimeout });
+    vi.stubGlobal('window', { location: { href:'https://www.freef1.online' }, addEventListener:vi.fn(), setTimeout, clearTimeout });
     class Socket { static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; readyState=0; addEventListener() {} }
     vi.stubGlobal('WebSocket', Socket);
     await import('../src/viewer-counter');

@@ -6,7 +6,7 @@ METHOD:PUBLISH
 X-WR-CALNAME:Formula 1 2026 — FreeF1
 X-WR-CALDESC:Every 2026 Formula 1 practice, sprint, qualifying and race session.
 BEGIN:VEVENT
-UID:f1-2026-r1-fp1@freef1.netlify.app
+UID:f1-2026-r1-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260306T013000Z
 DTEND:20260306T023000Z
@@ -15,7 +15,7 @@ LOCATION:Albert Park Grand Prix Circuit\, Melbourne\, Australia
 DESCRIPTION:Round 1 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r1-fp2@freef1.netlify.app
+UID:f1-2026-r1-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260306T050000Z
 DTEND:20260306T060000Z
@@ -24,7 +24,7 @@ LOCATION:Albert Park Grand Prix Circuit\, Melbourne\, Australia
 DESCRIPTION:Round 1 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r1-fp3@freef1.netlify.app
+UID:f1-2026-r1-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260307T013000Z
 DTEND:20260307T023000Z
@@ -33,7 +33,7 @@ LOCATION:Albert Park Grand Prix Circuit\, Melbourne\, Australia
 DESCRIPTION:Round 1 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r1-qualifying@freef1.netlify.app
+UID:f1-2026-r1-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260307T050000Z
 DTEND:20260307T060000Z
@@ -42,7 +42,7 @@ LOCATION:Albert Park Grand Prix Circuit\, Melbourne\, Australia
 DESCRIPTION:Round 1 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r1-race@freef1.netlify.app
+UID:f1-2026-r1-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260308T040000Z
 DTEND:20260308T060000Z
@@ -51,7 +51,7 @@ LOCATION:Albert Park Grand Prix Circuit\, Melbourne\, Australia
 DESCRIPTION:Round 1 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r2-fp1@freef1.netlify.app
+UID:f1-2026-r2-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260313T033000Z
 DTEND:20260313T043000Z
@@ -60,7 +60,7 @@ LOCATION:Shanghai International Circuit\, Shanghai\, China
 DESCRIPTION:Round 2 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r2-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r2-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260313T073000Z
 DTEND:20260313T083000Z
@@ -69,7 +69,7 @@ LOCATION:Shanghai International Circuit\, Shanghai\, China
 DESCRIPTION:Round 2 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r2-sprint@freef1.netlify.app
+UID:f1-2026-r2-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260314T030000Z
 DTEND:20260314T040000Z
@@ -78,7 +78,7 @@ LOCATION:Shanghai International Circuit\, Shanghai\, China
 DESCRIPTION:Round 2 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r2-qualifying@freef1.netlify.app
+UID:f1-2026-r2-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260314T070000Z
 DTEND:20260314T080000Z
@@ -87,7 +87,7 @@ LOCATION:Shanghai International Circuit\, Shanghai\, China
 DESCRIPTION:Round 2 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r2-race@freef1.netlify.app
+UID:f1-2026-r2-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260315T070000Z
 DTEND:20260315T090000Z
@@ -96,7 +96,7 @@ LOCATION:Shanghai International Circuit\, Shanghai\, China
 DESCRIPTION:Round 2 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r3-fp1@freef1.netlify.app
+UID:f1-2026-r3-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260327T023000Z
 DTEND:20260327T033000Z
@@ -105,7 +105,7 @@ LOCATION:Suzuka Circuit\, Suzuka\, Japan
 DESCRIPTION:Round 3 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r3-fp2@freef1.netlify.app
+UID:f1-2026-r3-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260327T060000Z
 DTEND:20260327T070000Z
@@ -114,7 +114,7 @@ LOCATION:Suzuka Circuit\, Suzuka\, Japan
 DESCRIPTION:Round 3 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r3-fp3@freef1.netlify.app
+UID:f1-2026-r3-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260328T023000Z
 DTEND:20260328T033000Z
@@ -123,7 +123,7 @@ LOCATION:Suzuka Circuit\, Suzuka\, Japan
 DESCRIPTION:Round 3 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r3-qualifying@freef1.netlify.app
+UID:f1-2026-r3-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260328T060000Z
 DTEND:20260328T070000Z
@@ -132,7 +132,7 @@ LOCATION:Suzuka Circuit\, Suzuka\, Japan
 DESCRIPTION:Round 3 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r3-race@freef1.netlify.app
+UID:f1-2026-r3-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260329T050000Z
 DTEND:20260329T070000Z
@@ -141,7 +141,7 @@ LOCATION:Suzuka Circuit\, Suzuka\, Japan
 DESCRIPTION:Round 3 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r4-fp1@freef1.netlify.app
+UID:f1-2026-r4-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260501T160000Z
 DTEND:20260501T170000Z
@@ -150,7 +150,7 @@ LOCATION:Miami International Autodrome\, Miami\, USA
 DESCRIPTION:Round 4 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r4-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r4-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260501T203000Z
 DTEND:20260501T213000Z
@@ -159,7 +159,7 @@ LOCATION:Miami International Autodrome\, Miami\, USA
 DESCRIPTION:Round 4 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r4-sprint@freef1.netlify.app
+UID:f1-2026-r4-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260502T160000Z
 DTEND:20260502T170000Z
@@ -168,7 +168,7 @@ LOCATION:Miami International Autodrome\, Miami\, USA
 DESCRIPTION:Round 4 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r4-qualifying@freef1.netlify.app
+UID:f1-2026-r4-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260502T200000Z
 DTEND:20260502T210000Z
@@ -177,7 +177,7 @@ LOCATION:Miami International Autodrome\, Miami\, USA
 DESCRIPTION:Round 4 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r4-race@freef1.netlify.app
+UID:f1-2026-r4-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260503T200000Z
 DTEND:20260503T220000Z
@@ -186,7 +186,7 @@ LOCATION:Miami International Autodrome\, Miami\, USA
 DESCRIPTION:Round 4 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r5-fp1@freef1.netlify.app
+UID:f1-2026-r5-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260522T163000Z
 DTEND:20260522T173000Z
@@ -195,7 +195,7 @@ LOCATION:Circuit Gilles Villeneuve\, Montreal\, Canada
 DESCRIPTION:Round 5 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r5-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r5-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260522T203000Z
 DTEND:20260522T213000Z
@@ -204,7 +204,7 @@ LOCATION:Circuit Gilles Villeneuve\, Montreal\, Canada
 DESCRIPTION:Round 5 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r5-sprint@freef1.netlify.app
+UID:f1-2026-r5-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260523T160000Z
 DTEND:20260523T170000Z
@@ -213,7 +213,7 @@ LOCATION:Circuit Gilles Villeneuve\, Montreal\, Canada
 DESCRIPTION:Round 5 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r5-qualifying@freef1.netlify.app
+UID:f1-2026-r5-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260523T200000Z
 DTEND:20260523T210000Z
@@ -222,7 +222,7 @@ LOCATION:Circuit Gilles Villeneuve\, Montreal\, Canada
 DESCRIPTION:Round 5 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r5-race@freef1.netlify.app
+UID:f1-2026-r5-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260524T200000Z
 DTEND:20260524T220000Z
@@ -231,7 +231,7 @@ LOCATION:Circuit Gilles Villeneuve\, Montreal\, Canada
 DESCRIPTION:Round 5 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r6-fp1@freef1.netlify.app
+UID:f1-2026-r6-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260605T113000Z
 DTEND:20260605T123000Z
@@ -240,7 +240,7 @@ LOCATION:Circuit de Monaco\, Monte Carlo\, Monaco
 DESCRIPTION:Round 6 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r6-fp2@freef1.netlify.app
+UID:f1-2026-r6-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260605T150000Z
 DTEND:20260605T160000Z
@@ -249,7 +249,7 @@ LOCATION:Circuit de Monaco\, Monte Carlo\, Monaco
 DESCRIPTION:Round 6 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r6-fp3@freef1.netlify.app
+UID:f1-2026-r6-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260606T103000Z
 DTEND:20260606T113000Z
@@ -258,7 +258,7 @@ LOCATION:Circuit de Monaco\, Monte Carlo\, Monaco
 DESCRIPTION:Round 6 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r6-qualifying@freef1.netlify.app
+UID:f1-2026-r6-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260606T140000Z
 DTEND:20260606T150000Z
@@ -267,7 +267,7 @@ LOCATION:Circuit de Monaco\, Monte Carlo\, Monaco
 DESCRIPTION:Round 6 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r6-race@freef1.netlify.app
+UID:f1-2026-r6-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260607T130000Z
 DTEND:20260607T150000Z
@@ -276,7 +276,7 @@ LOCATION:Circuit de Monaco\, Monte Carlo\, Monaco
 DESCRIPTION:Round 6 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r7-fp1@freef1.netlify.app
+UID:f1-2026-r7-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260612T113000Z
 DTEND:20260612T123000Z
@@ -285,7 +285,7 @@ LOCATION:Circuit de Barcelona-Catalunya\, Barcelona\, Spain
 DESCRIPTION:Round 7 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r7-fp2@freef1.netlify.app
+UID:f1-2026-r7-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260612T150000Z
 DTEND:20260612T160000Z
@@ -294,7 +294,7 @@ LOCATION:Circuit de Barcelona-Catalunya\, Barcelona\, Spain
 DESCRIPTION:Round 7 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r7-fp3@freef1.netlify.app
+UID:f1-2026-r7-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260613T103000Z
 DTEND:20260613T113000Z
@@ -303,7 +303,7 @@ LOCATION:Circuit de Barcelona-Catalunya\, Barcelona\, Spain
 DESCRIPTION:Round 7 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r7-qualifying@freef1.netlify.app
+UID:f1-2026-r7-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260613T140000Z
 DTEND:20260613T150000Z
@@ -312,7 +312,7 @@ LOCATION:Circuit de Barcelona-Catalunya\, Barcelona\, Spain
 DESCRIPTION:Round 7 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r7-race@freef1.netlify.app
+UID:f1-2026-r7-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260614T130000Z
 DTEND:20260614T150000Z
@@ -321,7 +321,7 @@ LOCATION:Circuit de Barcelona-Catalunya\, Barcelona\, Spain
 DESCRIPTION:Round 7 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r8-fp1@freef1.netlify.app
+UID:f1-2026-r8-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260626T113000Z
 DTEND:20260626T123000Z
@@ -330,7 +330,7 @@ LOCATION:Red Bull Ring\, Spielberg\, Austria
 DESCRIPTION:Round 8 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r8-fp2@freef1.netlify.app
+UID:f1-2026-r8-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260626T150000Z
 DTEND:20260626T160000Z
@@ -339,7 +339,7 @@ LOCATION:Red Bull Ring\, Spielberg\, Austria
 DESCRIPTION:Round 8 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r8-fp3@freef1.netlify.app
+UID:f1-2026-r8-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260627T103000Z
 DTEND:20260627T113000Z
@@ -348,7 +348,7 @@ LOCATION:Red Bull Ring\, Spielberg\, Austria
 DESCRIPTION:Round 8 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r8-qualifying@freef1.netlify.app
+UID:f1-2026-r8-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260627T140000Z
 DTEND:20260627T150000Z
@@ -357,7 +357,7 @@ LOCATION:Red Bull Ring\, Spielberg\, Austria
 DESCRIPTION:Round 8 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r8-race@freef1.netlify.app
+UID:f1-2026-r8-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260628T130000Z
 DTEND:20260628T150000Z
@@ -366,7 +366,7 @@ LOCATION:Red Bull Ring\, Spielberg\, Austria
 DESCRIPTION:Round 8 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r9-fp1@freef1.netlify.app
+UID:f1-2026-r9-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260703T113000Z
 DTEND:20260703T123000Z
@@ -375,7 +375,7 @@ LOCATION:Silverstone Circuit\, Silverstone\, UK
 DESCRIPTION:Round 9 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r9-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r9-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260703T153000Z
 DTEND:20260703T163000Z
@@ -384,7 +384,7 @@ LOCATION:Silverstone Circuit\, Silverstone\, UK
 DESCRIPTION:Round 9 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r9-sprint@freef1.netlify.app
+UID:f1-2026-r9-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260704T110000Z
 DTEND:20260704T120000Z
@@ -393,7 +393,7 @@ LOCATION:Silverstone Circuit\, Silverstone\, UK
 DESCRIPTION:Round 9 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r9-qualifying@freef1.netlify.app
+UID:f1-2026-r9-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260704T150000Z
 DTEND:20260704T160000Z
@@ -402,7 +402,7 @@ LOCATION:Silverstone Circuit\, Silverstone\, UK
 DESCRIPTION:Round 9 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r9-race@freef1.netlify.app
+UID:f1-2026-r9-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260705T140000Z
 DTEND:20260705T160000Z
@@ -411,7 +411,7 @@ LOCATION:Silverstone Circuit\, Silverstone\, UK
 DESCRIPTION:Round 9 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r10-fp1@freef1.netlify.app
+UID:f1-2026-r10-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260717T113000Z
 DTEND:20260717T123000Z
@@ -420,7 +420,7 @@ LOCATION:Circuit de Spa-Francorchamps\, Spa\, Belgium
 DESCRIPTION:Round 10 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r10-fp2@freef1.netlify.app
+UID:f1-2026-r10-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260717T150000Z
 DTEND:20260717T160000Z
@@ -429,7 +429,7 @@ LOCATION:Circuit de Spa-Francorchamps\, Spa\, Belgium
 DESCRIPTION:Round 10 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r10-fp3@freef1.netlify.app
+UID:f1-2026-r10-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260718T103000Z
 DTEND:20260718T113000Z
@@ -438,7 +438,7 @@ LOCATION:Circuit de Spa-Francorchamps\, Spa\, Belgium
 DESCRIPTION:Round 10 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r10-qualifying@freef1.netlify.app
+UID:f1-2026-r10-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260718T140000Z
 DTEND:20260718T150000Z
@@ -447,7 +447,7 @@ LOCATION:Circuit de Spa-Francorchamps\, Spa\, Belgium
 DESCRIPTION:Round 10 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r10-race@freef1.netlify.app
+UID:f1-2026-r10-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260719T130000Z
 DTEND:20260719T150000Z
@@ -456,7 +456,7 @@ LOCATION:Circuit de Spa-Francorchamps\, Spa\, Belgium
 DESCRIPTION:Round 10 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r11-fp1@freef1.netlify.app
+UID:f1-2026-r11-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260724T113000Z
 DTEND:20260724T123000Z
@@ -465,7 +465,7 @@ LOCATION:Hungaroring\, Budapest\, Hungary
 DESCRIPTION:Round 11 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r11-fp2@freef1.netlify.app
+UID:f1-2026-r11-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260724T150000Z
 DTEND:20260724T160000Z
@@ -474,7 +474,7 @@ LOCATION:Hungaroring\, Budapest\, Hungary
 DESCRIPTION:Round 11 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r11-fp3@freef1.netlify.app
+UID:f1-2026-r11-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260725T103000Z
 DTEND:20260725T113000Z
@@ -483,7 +483,7 @@ LOCATION:Hungaroring\, Budapest\, Hungary
 DESCRIPTION:Round 11 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r11-qualifying@freef1.netlify.app
+UID:f1-2026-r11-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260725T140000Z
 DTEND:20260725T150000Z
@@ -492,7 +492,7 @@ LOCATION:Hungaroring\, Budapest\, Hungary
 DESCRIPTION:Round 11 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r11-race@freef1.netlify.app
+UID:f1-2026-r11-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260726T130000Z
 DTEND:20260726T150000Z
@@ -501,7 +501,7 @@ LOCATION:Hungaroring\, Budapest\, Hungary
 DESCRIPTION:Round 11 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r12-fp1@freef1.netlify.app
+UID:f1-2026-r12-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260821T103000Z
 DTEND:20260821T113000Z
@@ -510,7 +510,7 @@ LOCATION:Circuit Park Zandvoort\, Zandvoort\, Netherlands
 DESCRIPTION:Round 12 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r12-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r12-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260821T143000Z
 DTEND:20260821T153000Z
@@ -519,7 +519,7 @@ LOCATION:Circuit Park Zandvoort\, Zandvoort\, Netherlands
 DESCRIPTION:Round 12 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r12-sprint@freef1.netlify.app
+UID:f1-2026-r12-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260822T100000Z
 DTEND:20260822T110000Z
@@ -528,7 +528,7 @@ LOCATION:Circuit Park Zandvoort\, Zandvoort\, Netherlands
 DESCRIPTION:Round 12 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r12-qualifying@freef1.netlify.app
+UID:f1-2026-r12-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260822T140000Z
 DTEND:20260822T150000Z
@@ -537,7 +537,7 @@ LOCATION:Circuit Park Zandvoort\, Zandvoort\, Netherlands
 DESCRIPTION:Round 12 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r12-race@freef1.netlify.app
+UID:f1-2026-r12-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260823T130000Z
 DTEND:20260823T150000Z
@@ -546,7 +546,7 @@ LOCATION:Circuit Park Zandvoort\, Zandvoort\, Netherlands
 DESCRIPTION:Round 12 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r13-fp1@freef1.netlify.app
+UID:f1-2026-r13-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260904T103000Z
 DTEND:20260904T113000Z
@@ -555,7 +555,7 @@ LOCATION:Autodromo Nazionale di Monza\, Monza\, Italy
 DESCRIPTION:Round 13 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r13-fp2@freef1.netlify.app
+UID:f1-2026-r13-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260904T140000Z
 DTEND:20260904T150000Z
@@ -564,7 +564,7 @@ LOCATION:Autodromo Nazionale di Monza\, Monza\, Italy
 DESCRIPTION:Round 13 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r13-fp3@freef1.netlify.app
+UID:f1-2026-r13-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260905T103000Z
 DTEND:20260905T113000Z
@@ -573,7 +573,7 @@ LOCATION:Autodromo Nazionale di Monza\, Monza\, Italy
 DESCRIPTION:Round 13 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r13-qualifying@freef1.netlify.app
+UID:f1-2026-r13-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260905T140000Z
 DTEND:20260905T150000Z
@@ -582,7 +582,7 @@ LOCATION:Autodromo Nazionale di Monza\, Monza\, Italy
 DESCRIPTION:Round 13 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r13-race@freef1.netlify.app
+UID:f1-2026-r13-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260906T130000Z
 DTEND:20260906T150000Z
@@ -591,7 +591,7 @@ LOCATION:Autodromo Nazionale di Monza\, Monza\, Italy
 DESCRIPTION:Round 13 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r14-fp1@freef1.netlify.app
+UID:f1-2026-r14-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260911T113000Z
 DTEND:20260911T123000Z
@@ -600,7 +600,7 @@ LOCATION:Madring\, Madrid\, Spain
 DESCRIPTION:Round 14 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r14-fp2@freef1.netlify.app
+UID:f1-2026-r14-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260911T150000Z
 DTEND:20260911T160000Z
@@ -609,7 +609,7 @@ LOCATION:Madring\, Madrid\, Spain
 DESCRIPTION:Round 14 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r14-fp3@freef1.netlify.app
+UID:f1-2026-r14-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260912T103000Z
 DTEND:20260912T113000Z
@@ -618,7 +618,7 @@ LOCATION:Madring\, Madrid\, Spain
 DESCRIPTION:Round 14 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r14-qualifying@freef1.netlify.app
+UID:f1-2026-r14-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260912T140000Z
 DTEND:20260912T150000Z
@@ -627,7 +627,7 @@ LOCATION:Madring\, Madrid\, Spain
 DESCRIPTION:Round 14 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r14-race@freef1.netlify.app
+UID:f1-2026-r14-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260913T130000Z
 DTEND:20260913T150000Z
@@ -636,7 +636,7 @@ LOCATION:Madring\, Madrid\, Spain
 DESCRIPTION:Round 14 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r15-fp1@freef1.netlify.app
+UID:f1-2026-r15-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260924T083000Z
 DTEND:20260924T093000Z
@@ -645,7 +645,7 @@ LOCATION:Baku City Circuit\, Baku\, Azerbaijan
 DESCRIPTION:Round 15 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r15-fp2@freef1.netlify.app
+UID:f1-2026-r15-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260924T120000Z
 DTEND:20260924T130000Z
@@ -654,7 +654,7 @@ LOCATION:Baku City Circuit\, Baku\, Azerbaijan
 DESCRIPTION:Round 15 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r15-fp3@freef1.netlify.app
+UID:f1-2026-r15-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260925T083000Z
 DTEND:20260925T093000Z
@@ -663,7 +663,7 @@ LOCATION:Baku City Circuit\, Baku\, Azerbaijan
 DESCRIPTION:Round 15 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r15-qualifying@freef1.netlify.app
+UID:f1-2026-r15-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260925T120000Z
 DTEND:20260925T130000Z
@@ -672,7 +672,7 @@ LOCATION:Baku City Circuit\, Baku\, Azerbaijan
 DESCRIPTION:Round 15 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r15-race@freef1.netlify.app
+UID:f1-2026-r15-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20260926T110000Z
 DTEND:20260926T130000Z
@@ -681,7 +681,7 @@ LOCATION:Baku City Circuit\, Baku\, Azerbaijan
 DESCRIPTION:Round 15 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r16-fp1@freef1.netlify.app
+UID:f1-2026-r16-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261002T043000Z
 DTEND:20261002T053000Z
@@ -690,7 +690,7 @@ LOCATION:Sepang International Circuit\, Sepang\, Malaysia
 DESCRIPTION:Round 16 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r16-fp2@freef1.netlify.app
+UID:f1-2026-r16-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261002T080000Z
 DTEND:20261002T090000Z
@@ -699,7 +699,7 @@ LOCATION:Sepang International Circuit\, Sepang\, Malaysia
 DESCRIPTION:Round 16 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r16-fp3@freef1.netlify.app
+UID:f1-2026-r16-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261003T043000Z
 DTEND:20261003T053000Z
@@ -708,7 +708,7 @@ LOCATION:Sepang International Circuit\, Sepang\, Malaysia
 DESCRIPTION:Round 16 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r16-qualifying@freef1.netlify.app
+UID:f1-2026-r16-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261003T080000Z
 DTEND:20261003T090000Z
@@ -717,7 +717,7 @@ LOCATION:Sepang International Circuit\, Sepang\, Malaysia
 DESCRIPTION:Round 16 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r16-race@freef1.netlify.app
+UID:f1-2026-r16-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261004T070000Z
 DTEND:20261004T090000Z
@@ -726,7 +726,7 @@ LOCATION:Sepang International Circuit\, Sepang\, Malaysia
 DESCRIPTION:Round 16 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r17-fp1@freef1.netlify.app
+UID:f1-2026-r17-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261009T083000Z
 DTEND:20261009T093000Z
@@ -735,7 +735,7 @@ LOCATION:Marina Bay Street Circuit\, Marina Bay\, Singapore
 DESCRIPTION:Round 17 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r17-sprint-qualifying@freef1.netlify.app
+UID:f1-2026-r17-sprint-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261009T123000Z
 DTEND:20261009T133000Z
@@ -744,7 +744,7 @@ LOCATION:Marina Bay Street Circuit\, Marina Bay\, Singapore
 DESCRIPTION:Round 17 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r17-sprint@freef1.netlify.app
+UID:f1-2026-r17-sprint@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261010T090000Z
 DTEND:20261010T100000Z
@@ -753,7 +753,7 @@ LOCATION:Marina Bay Street Circuit\, Marina Bay\, Singapore
 DESCRIPTION:Round 17 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r17-qualifying@freef1.netlify.app
+UID:f1-2026-r17-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261010T130000Z
 DTEND:20261010T140000Z
@@ -762,7 +762,7 @@ LOCATION:Marina Bay Street Circuit\, Marina Bay\, Singapore
 DESCRIPTION:Round 17 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r17-race@freef1.netlify.app
+UID:f1-2026-r17-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261011T120000Z
 DTEND:20261011T140000Z
@@ -771,7 +771,7 @@ LOCATION:Marina Bay Street Circuit\, Marina Bay\, Singapore
 DESCRIPTION:Round 17 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r18-fp1@freef1.netlify.app
+UID:f1-2026-r18-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261023T173000Z
 DTEND:20261023T183000Z
@@ -780,7 +780,7 @@ LOCATION:Circuit of the Americas\, Austin\, USA
 DESCRIPTION:Round 18 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r18-fp2@freef1.netlify.app
+UID:f1-2026-r18-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261023T210000Z
 DTEND:20261023T220000Z
@@ -789,7 +789,7 @@ LOCATION:Circuit of the Americas\, Austin\, USA
 DESCRIPTION:Round 18 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r18-fp3@freef1.netlify.app
+UID:f1-2026-r18-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261024T173000Z
 DTEND:20261024T183000Z
@@ -798,7 +798,7 @@ LOCATION:Circuit of the Americas\, Austin\, USA
 DESCRIPTION:Round 18 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r18-qualifying@freef1.netlify.app
+UID:f1-2026-r18-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261024T210000Z
 DTEND:20261024T220000Z
@@ -807,7 +807,7 @@ LOCATION:Circuit of the Americas\, Austin\, USA
 DESCRIPTION:Round 18 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r18-race@freef1.netlify.app
+UID:f1-2026-r18-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261025T200000Z
 DTEND:20261025T220000Z
@@ -816,7 +816,7 @@ LOCATION:Circuit of the Americas\, Austin\, USA
 DESCRIPTION:Round 18 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r19-fp1@freef1.netlify.app
+UID:f1-2026-r19-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261030T183000Z
 DTEND:20261030T193000Z
@@ -825,7 +825,7 @@ LOCATION:Autódromo Hermanos Rodríguez\, Mexico City\, Mexico
 DESCRIPTION:Round 19 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r19-fp2@freef1.netlify.app
+UID:f1-2026-r19-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261030T220000Z
 DTEND:20261030T230000Z
@@ -834,7 +834,7 @@ LOCATION:Autódromo Hermanos Rodríguez\, Mexico City\, Mexico
 DESCRIPTION:Round 19 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r19-fp3@freef1.netlify.app
+UID:f1-2026-r19-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261031T173000Z
 DTEND:20261031T183000Z
@@ -843,7 +843,7 @@ LOCATION:Autódromo Hermanos Rodríguez\, Mexico City\, Mexico
 DESCRIPTION:Round 19 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r19-qualifying@freef1.netlify.app
+UID:f1-2026-r19-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261031T210000Z
 DTEND:20261031T220000Z
@@ -852,7 +852,7 @@ LOCATION:Autódromo Hermanos Rodríguez\, Mexico City\, Mexico
 DESCRIPTION:Round 19 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r19-race@freef1.netlify.app
+UID:f1-2026-r19-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261101T200000Z
 DTEND:20261101T220000Z
@@ -861,7 +861,7 @@ LOCATION:Autódromo Hermanos Rodríguez\, Mexico City\, Mexico
 DESCRIPTION:Round 19 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r20-fp1@freef1.netlify.app
+UID:f1-2026-r20-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261106T153000Z
 DTEND:20261106T163000Z
@@ -870,7 +870,7 @@ LOCATION:Autódromo José Carlos Pace\, São Paulo\, Brazil
 DESCRIPTION:Round 20 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r20-fp2@freef1.netlify.app
+UID:f1-2026-r20-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261106T190000Z
 DTEND:20261106T200000Z
@@ -879,7 +879,7 @@ LOCATION:Autódromo José Carlos Pace\, São Paulo\, Brazil
 DESCRIPTION:Round 20 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r20-fp3@freef1.netlify.app
+UID:f1-2026-r20-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261107T143000Z
 DTEND:20261107T153000Z
@@ -888,7 +888,7 @@ LOCATION:Autódromo José Carlos Pace\, São Paulo\, Brazil
 DESCRIPTION:Round 20 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r20-qualifying@freef1.netlify.app
+UID:f1-2026-r20-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261107T180000Z
 DTEND:20261107T190000Z
@@ -897,7 +897,7 @@ LOCATION:Autódromo José Carlos Pace\, São Paulo\, Brazil
 DESCRIPTION:Round 20 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r20-race@freef1.netlify.app
+UID:f1-2026-r20-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261108T170000Z
 DTEND:20261108T190000Z
@@ -906,7 +906,7 @@ LOCATION:Autódromo José Carlos Pace\, São Paulo\, Brazil
 DESCRIPTION:Round 20 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r21-fp1@freef1.netlify.app
+UID:f1-2026-r21-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261120T003000Z
 DTEND:20261120T013000Z
@@ -915,7 +915,7 @@ LOCATION:Las Vegas Strip Street Circuit\, Las Vegas\, USA
 DESCRIPTION:Round 21 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r21-fp2@freef1.netlify.app
+UID:f1-2026-r21-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261120T040000Z
 DTEND:20261120T050000Z
@@ -924,7 +924,7 @@ LOCATION:Las Vegas Strip Street Circuit\, Las Vegas\, USA
 DESCRIPTION:Round 21 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r21-fp3@freef1.netlify.app
+UID:f1-2026-r21-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261121T003000Z
 DTEND:20261121T013000Z
@@ -933,7 +933,7 @@ LOCATION:Las Vegas Strip Street Circuit\, Las Vegas\, USA
 DESCRIPTION:Round 21 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r21-qualifying@freef1.netlify.app
+UID:f1-2026-r21-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261121T040000Z
 DTEND:20261121T050000Z
@@ -942,7 +942,7 @@ LOCATION:Las Vegas Strip Street Circuit\, Las Vegas\, USA
 DESCRIPTION:Round 21 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r21-race@freef1.netlify.app
+UID:f1-2026-r21-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261122T040000Z
 DTEND:20261122T060000Z
@@ -951,7 +951,7 @@ LOCATION:Las Vegas Strip Street Circuit\, Las Vegas\, USA
 DESCRIPTION:Round 21 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r22-fp1@freef1.netlify.app
+UID:f1-2026-r22-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261127T133000Z
 DTEND:20261127T143000Z
@@ -960,7 +960,7 @@ LOCATION:Losail International Circuit\, Lusail\, Qatar
 DESCRIPTION:Round 22 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r22-fp2@freef1.netlify.app
+UID:f1-2026-r22-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261127T170000Z
 DTEND:20261127T180000Z
@@ -969,7 +969,7 @@ LOCATION:Losail International Circuit\, Lusail\, Qatar
 DESCRIPTION:Round 22 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r22-fp3@freef1.netlify.app
+UID:f1-2026-r22-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261128T143000Z
 DTEND:20261128T153000Z
@@ -978,7 +978,7 @@ LOCATION:Losail International Circuit\, Lusail\, Qatar
 DESCRIPTION:Round 22 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r22-qualifying@freef1.netlify.app
+UID:f1-2026-r22-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261128T180000Z
 DTEND:20261128T190000Z
@@ -987,7 +987,7 @@ LOCATION:Losail International Circuit\, Lusail\, Qatar
 DESCRIPTION:Round 22 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r22-race@freef1.netlify.app
+UID:f1-2026-r22-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261129T160000Z
 DTEND:20261129T180000Z
@@ -996,7 +996,7 @@ LOCATION:Losail International Circuit\, Lusail\, Qatar
 DESCRIPTION:Round 22 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r23-fp1@freef1.netlify.app
+UID:f1-2026-r23-fp1@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261204T093000Z
 DTEND:20261204T103000Z
@@ -1005,7 +1005,7 @@ LOCATION:Yas Marina Circuit\, Abu Dhabi\, UAE
 DESCRIPTION:Round 23 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r23-fp2@freef1.netlify.app
+UID:f1-2026-r23-fp2@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261204T130000Z
 DTEND:20261204T140000Z
@@ -1014,7 +1014,7 @@ LOCATION:Yas Marina Circuit\, Abu Dhabi\, UAE
 DESCRIPTION:Round 23 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r23-fp3@freef1.netlify.app
+UID:f1-2026-r23-fp3@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261205T103000Z
 DTEND:20261205T113000Z
@@ -1023,7 +1023,7 @@ LOCATION:Yas Marina Circuit\, Abu Dhabi\, UAE
 DESCRIPTION:Round 23 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r23-qualifying@freef1.netlify.app
+UID:f1-2026-r23-qualifying@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261205T140000Z
 DTEND:20261205T150000Z
@@ -1032,7 +1032,7 @@ LOCATION:Yas Marina Circuit\, Abu Dhabi\, UAE
 DESCRIPTION:Round 23 of 23 · Watch live on FreeF1: https://www.freef1.online/cockpit
 END:VEVENT
 BEGIN:VEVENT
-UID:f1-2026-r23-race@freef1.netlify.app
+UID:f1-2026-r23-race@www.freef1.online
 DTSTAMP:20260101T000000Z
 DTSTART:20261206T130000Z
 DTEND:20261206T150000Z

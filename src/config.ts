@@ -1,5 +1,5 @@
 /** Public endpoints only. Never put Render admin credentials in VITE_* variables. */
-export const BACKEND_API = import.meta.env.DEV ? '/control-api' : (import.meta.env.VITE_BACKEND_URL || 'https://f1admin.onrender.com').trim().replace(/\/+$/, '');
+export const BACKEND_API = import.meta.env.DEV ? '/control-api' : (import.meta.env.VITE_BACKEND_URL || 'https://admin.freef1.online').trim().replace(/\/+$/, '');
 export const SITE_CONFIG_CACHE_KEY = 'freef1_site_config_v2';
 /* The season the site shows. It lives in season.ts, which imports nothing, so build-time scripts
    can read it without pulling import.meta.env into plain Node. Re-exported so every existing

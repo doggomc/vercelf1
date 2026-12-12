@@ -3,17 +3,17 @@ import { applyFailover, failoverDestination, initializeBackupGate } from '../src
 import { parseSiteConfig } from '../src/types/site-config';
 describe('manual failover', () => {
   it('redirects only the main production site when enabled, preserving the route', () => {
-    expect(failoverDestination('freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
-    expect(failoverDestination('www.freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
-    expect(failoverDestination('freef1-live.vercel.app', true, '/replays', '?e=1', '#top')).toBe('https://freef1-backup.vercel.app/replays?e=1&__ff_handoff=1#top');
+    expect(failoverDestination('freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://backup.freef1.online/replays?e=1&__ff_handoff=1#top');
+    expect(failoverDestination('www.freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://backup.freef1.online/replays?e=1&__ff_handoff=1#top');
+    expect(failoverDestination('www.freef1.online', true, '/replays', '?e=1', '#top')).toBe('https://backup.freef1.online/replays?e=1&__ff_handoff=1#top');
     expect(failoverDestination('freef1.online', false, '/')).toBeNull();
-    expect(failoverDestination('freef1-backup.vercel.app', true, '/')).toBeNull();
+    expect(failoverDestination('backup.freef1.online', true, '/')).toBeNull();
     expect(failoverDestination('example.com', true, '/')).toBeNull();
-    expect(failoverDestination('freef1.online', true, '//evil.example')).toBe('https://freef1-backup.vercel.app//evil.example?__ff_handoff=1');
+    expect(failoverDestination('freef1.online', true, '//evil.example')).toBe('https://backup.freef1.online//evil.example?__ff_handoff=1');
   });
   it('shows the standby message on backup and removes it when activated', () => {
     let stage: any = null;
-    vi.stubGlobal('location', {hostname:'freef1-backup.vercel.app', pathname:'/', search:'', hash:'', replace:vi.fn()});
+    vi.stubGlobal('location', {hostname:'backup.freef1.online', pathname:'/', search:'', hash:'', replace:vi.fn()});
     vi.stubGlobal('document', {
       getElementById: () => stage,
       createElement: () => ({ style:{}, setAttribute:vi.fn(), innerHTML:'', remove: () => {stage = null;} }),
@@ -35,7 +35,7 @@ describe('manual failover', () => {
   it('keeps a redirected visitor on a neutral screen while the backup catches up', async () => {
     vi.resetModules(); vi.useFakeTimers();
     let stage: any = null;
-    vi.stubGlobal('location', {hostname:'freef1-backup.vercel.app', pathname:'/replays', search:'?__ff_handoff=1', hash:'', replace:vi.fn()});
+    vi.stubGlobal('location', {hostname:'backup.freef1.online', pathname:'/replays', search:'?__ff_handoff=1', hash:'', replace:vi.fn()});
     vi.stubGlobal('history', {state:null, replaceState:vi.fn()});
     vi.stubGlobal('document', {
       getElementById: () => stage,

@@ -31,7 +31,7 @@ function configuredBackend(): Plugin {
       if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('VITE_BACKEND_URL must be an HTTPS origin without a path, credentials, query or fragment');
       backend = url.origin;
     },
-    transformIndexHtml: { order: 'pre', handler(html) { return backend ? html.replaceAll('https://f1admin.onrender.com', backend) : html; } },
+    transformIndexHtml: { order: 'pre', handler(html) { return backend ? html.replaceAll('https://admin.freef1.online', backend) : html; } },
   };
 }
 

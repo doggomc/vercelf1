@@ -5,7 +5,7 @@ describe('counter page classification', () => {
     const source: any = { hidden:true, dataset:{}, getAttribute:()=> 'true', setAttribute:vi.fn() };
     const count: any = { textContent:'' }; let socket: any;
     vi.stubGlobal('document', { body:{dataset:{page},classList:{contains:()=>replay}}, querySelector:()=>({content:'wss://freef1-viewer-counter.calvinbotha1julie.workers.dev/ws'}), getElementById:(id:string)=>id==='viewerCounter'?source:count });
-    vi.stubGlobal('window', {location:{href:'https://freef1-live.vercel.app'}, addEventListener:vi.fn(), setTimeout, clearTimeout});
+    vi.stubGlobal('window', {location:{href:'https://www.freef1.online'}, addEventListener:vi.fn(), setTimeout, clearTimeout});
     class Socket {
       static CONNECTING=0; static OPEN=1; static CLOSING=2; readyState=1; events:Record<string, Function>={}; send=vi.fn();
       constructor(){ socket=this; } addEventListener(name:string, fn:Function){this.events[name]=fn;}

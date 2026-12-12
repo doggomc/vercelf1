@@ -29,9 +29,9 @@ describe('multiviewer geometry & feed classification', () => {
     expect(tileUrl('abc123', true, 'https://weellz.live/beta?stream=xyz')).toBe(
       'https://weellz.live/beta?stream=xyz&autoplay=1&mute=1',
     );
-    const strippedBase = strippedPlayerUrl('dflgjhacdfahpgchehacbdacoekfacieee', 'https://f1admin.onrender.com');
+    const strippedBase = strippedPlayerUrl('dflgjhacdfahpgchehacbdacoekfacieee', 'https://admin.freef1.online');
     expect(tileUrl('dflgjhacdfahpgchehacbdacoekfacieee', false, strippedBase)).toBe(
-      'https://f1admin.onrender.com/api/stream/weellz-embed?stream=dflgjhacdfahpgchehacbdacoekfacieee&v=2&autoplay=1&mute=0',
+      'https://admin.freef1.online/api/stream/weellz-embed?stream=dflgjhacdfahpgchehacbdacoekfacieee&v=2&autoplay=1&mute=0',
     );
   });
 

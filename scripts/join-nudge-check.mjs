@@ -17,7 +17,7 @@ page.on('pageerror', (error) => pageErrors.push(error.message));
 
 /* The built bundle calls the production backend host, so every API route is
    mocked on that origin. No real Render or third-party request is made. */
-const BACKEND = 'https://f1admin.onrender.com';
+const BACKEND = 'https://admin.freef1.online';
 await page.route(`${BACKEND}/**`, (route) => {
   const url = route.request().url();
   if (url.includes('/api/stream/uhd')) {

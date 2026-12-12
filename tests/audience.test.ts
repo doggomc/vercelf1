@@ -17,7 +17,7 @@ async function loadPage(overrides: Record<string, unknown> = {}) {
     addEventListener: listen,
     ...overrides
   };
-  (globalThis as any).window = { innerWidth: 1400, location: { hostname: 'freef1-live.vercel.app' }, addEventListener: listen };
+  (globalThis as any).window = { innerWidth: 1400, location: { hostname: 'www.freef1.online' }, addEventListener: listen };
   (globalThis as any).navigator = { language: 'en-GB' };
   const module = await import('../src/features/audience');
   return { ...module, listeners };
@@ -63,24 +63,24 @@ describe('audience summary', () => {
 
   it('adds the page summary to the stream the page already opens', async () => {
     const { withSummary } = await loadPage();
-    const url = withSummary('https://f1admin.onrender.com/api/site/updates');
+    const url = withSummary('https://admin.freef1.online/api/site/updates');
     const [base, query] = url.split('?');
-    expect(base).toBe('https://f1admin.onrender.com/api/site/updates');
+    expect(base).toBe('https://admin.freef1.online/api/site/updates');
     expect(decode(query.slice(2))).toEqual({ v: 1, p: 'cockpit', s: 'desktop', l: 'en' });
-    expect(withSummary('https://f1admin.onrender.com/api/site/updates?v=abc')).toContain('?v=abc&a=');
-    expect(url.length - 'https://f1admin.onrender.com/api/site/updates'.length).toBeLessThan(100);
+    expect(withSummary('https://admin.freef1.online/api/site/updates?v=abc')).toContain('?v=abc&a=');
+    expect(url.length - 'https://admin.freef1.online/api/site/updates'.length).toBeLessThan(100);
   });
 
   it('falls back to safe classes for odd pages', async () => {
     const { withSummary } = await loadPage({ body: { dataset: { page: '../../etc/passwd' } } });
-    const query = withSummary('https://f1admin.onrender.com/api/site/updates').split('?')[1];
+    const query = withSummary('https://admin.freef1.online/api/site/updates').split('?')[1];
     expect(decode(query.slice(2))).toEqual({ v: 1, p: 'other', s: 'desktop', l: 'en' });
   });
 
   it('leaves the url alone where there is no page', async () => {
     vi.resetModules();
     const { withSummary } = await import('../src/features/audience');
-    expect(withSummary('https://f1admin.onrender.com/api/site/updates')).toBe('https://f1admin.onrender.com/api/site/updates');
+    expect(withSummary('https://admin.freef1.online/api/site/updates')).toBe('https://admin.freef1.online/api/site/updates');
   });
 });
 
@@ -116,7 +116,7 @@ describe('in-page events', () => {
     handOver(listeners, fakeSocket());
     track('chip', 'BinTV|Sky Sports F1');
     flush(listeners);
-    withSummary('https://f1admin.onrender.com/api/site/updates');
+    withSummary('https://admin.freef1.online/api/site/updates');
     expect(fetchSpy).not.toHaveBeenCalled();
     delete (globalThis as any).fetch;
   });

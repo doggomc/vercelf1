@@ -1,8 +1,7 @@
-/* The addresses the main site answers on. The old one now sends visitors to the new one through
-   a redirect, and stays in the list so the switch keeps working if that redirect is removed. */
-const MAIN_HOSTS = new Set(['freef1.online', 'www.freef1.online', 'freef1-live.vercel.app']);
+/* The public main-site hostnames eligible for an explicit failover handoff. */
+const MAIN_HOSTS = new Set(['freef1.online', 'www.freef1.online']);
 const MAIN_ORIGIN = 'https://www.freef1.online';
-const BACKUP_HOST = 'freef1-backup.vercel.app';
+const BACKUP_HOST = 'backup.freef1.online';
 const BACKUP_ORIGIN = `https://${BACKUP_HOST}`;
 
 /** Only the main site's own hostnames redirect, and only on a fresh live snapshot. */

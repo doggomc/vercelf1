@@ -67,7 +67,7 @@ describe('CDN request efficiency', () => {
   it('loads Weelo metadata from the configured backend rather than the frontend origin', () => {
     const source = readFileSync('src/features/catalogues.ts', 'utf8');
     expect(source).toContain('`${deps.backend}${WEELO_STATE}`');
-    expect(readFileSync('src/config.ts', 'utf8')).toContain('https://f1admin.onrender.com');
+    expect(readFileSync('src/config.ts', 'utf8')).toContain('https://admin.freef1.online');
   });
   it('caches content-addressed fonts and clean directory routes', () => {
     const config = JSON.parse(readFileSync('vercel.json', 'utf8'));

@@ -15,7 +15,7 @@ Commit the **contents of this directory** to `doggomc/netlifyf1`, replacing the 
 
 Do **not** publish the repository root anymore: TypeScript and source CSS must be built. `npm ci` uses the committed lockfile. Static files sit at the repository root: `assets/` (photos, fonts, icons) is served at `/assets/*`, and `site-assets/` holds the Netlify rules (`_headers`, `_redirects`) plus `fonts.css`, `robots.txt`, `sitemap.xml` and `.well-known/discord`. `vite.config.ts` serves those folders in dev and copies them into `dist` on build, so the published URLs are unchanged.
 
-The production API remains `https://f1admin.onrender.com`. Keep the existing production Netlify hostname so the Render and Cloudflare origin allowlists continue to match. Netlify deploy previews are already recognized by the Render backend's existing rules. If using a new custom hostname, configure both services' allowlists separately.
+The production API remains `https://admin.freef1.online`. Keep `https://freef1.online` and `https://www.freef1.online` in the Render and Cloudflare origin allowlists. Approved deploy previews are recognized by the Render backend's existing rules. If using another custom hostname, configure both services' allowlists separately.
 
 For a manual deployment, build and upload the **contents of `dist`**, or the provided deployment ZIP. An existing site's dashboard/context overrides should also agree with the settings above.
 

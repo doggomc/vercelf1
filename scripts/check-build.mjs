@@ -435,7 +435,7 @@ assert(!vercelCfg.rewrites?.some(r => r.source === '/(.*)' && r.destination === 
 const bundleHdr = vercelCfg.headers?.find(h => h.source === '/bundles/:path*');
 assert(bundleHdr?.headers?.some(h => h.key === 'Cache-Control' && h.value.includes('immutable')), 'vercel.json missing immutable /bundles cache rule');
 const rootCsp = vercelCfg.headers?.find(h => h.source === '/(.*)')?.headers?.find(h => h.key === 'Content-Security-Policy')?.value || '';
-assert(rootCsp.includes('https://f1admin.onrender.com'), 'vercel.json CSP missing f1admin');
+assert(rootCsp.includes('https://admin.freef1.online'), 'vercel.json CSP missing admin backend');
 assert(existsSync('dist/.well-known/discord'));
 const baseline = JSON.parse(readFileSync('benchmarks/baseline.json', 'utf8'));
 const report = {

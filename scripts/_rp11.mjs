@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport:{width:1440,height:1000} });
-await page.goto('https://freef1.netlify.app/replays', {waitUntil:'domcontentloaded', timeout:45000});
+await page.goto('https://www.freef1.online/replays', {waitUntil:'domcontentloaded', timeout:45000});
 await page.waitForTimeout(3000);
 await page.locator('.rp-row').first().click();
 await page.waitForTimeout(3000);

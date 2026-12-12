@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE = 'http://127.0.0.1:4173';
-const BACKEND = 'https://f1admin.onrender.com';
+const BACKEND = 'https://admin.freef1.online';
 const STRMFREE_1080 = 'skyf11080p';
 const STRMFREE_2160 = 'skyf12160p';
 

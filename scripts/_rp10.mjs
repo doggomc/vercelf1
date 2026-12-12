@@ -4,7 +4,7 @@ const page = await browser.newPage({ viewport:{width:1440,height:1000} });
 const errs=[];
 page.on('pageerror', e=>errs.push('PAGEERROR: '+e.message));
 page.on('console', m=>{ if(m.type()==='error') errs.push('console: '+m.text().slice(0,140)); });
-await page.goto('https://freef1.netlify.app/replays', { waitUntil:'domcontentloaded', timeout: 45000 });
+await page.goto('https://www.freef1.online/replays', { waitUntil:'domcontentloaded', timeout: 45000 });
 await page.waitForTimeout(4000);
 const rows = await page.locator('.rp-row').count();
 console.log('live rows:', rows);

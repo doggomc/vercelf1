@@ -59,7 +59,7 @@ async (page) => {
       };
       return route.fulfill({ json: responses[url.pathname.split('/').pop()] || [] });
     }
-    if (url.hostname === 'f1admin.onrender.com') {
+    if (url.hostname === 'admin.freef1.online') {
       if (helpOffline) return route.abort();
       const path = url.pathname, method = route.request().method();
       if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': base, 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Allow-Methods': 'GET,POST,DELETE' } });

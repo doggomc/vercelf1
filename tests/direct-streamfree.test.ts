@@ -10,14 +10,14 @@ describe('direct stripped StreamFree Sky', () => {
   it('only accepts Sky F1 embeds on the two provider domains', () => {
     expect(isDirectStreamfreeSkyUrl('https://strmfree.st/embed/racing/skyf1')).toBe(true);
     expect(isDirectStreamfreeSkyUrl('https://streamfree.top/embed/racing/skyf11080p')).toBe(true);
-    for (const url of ['https://f1admin.onrender.com/api/stream/strmfree-embed?variant=skyf1', 'https://evil.example/embed/racing/skyf1', 'http://strmfree.st/embed/racing/skyf1', 'https://strmfree.st/embed/racing/skyf12160p']) expect(isDirectStreamfreeSkyUrl(url)).toBe(false);
+    for (const url of ['https://admin.freef1.online/api/stream/strmfree-embed?variant=skyf1', 'https://evil.example/embed/racing/skyf1', 'http://strmfree.st/embed/racing/skyf1', 'https://strmfree.st/embed/racing/skyf12160p']) expect(isDirectStreamfreeSkyUrl(url)).toBe(false);
   });
   it('does not let a Race Control override change the stripped Sky source into a relay', () => {
     const direct='https://strmfree.st/embed/racing/skyf1';
     const sources: StreamSource[]=[{id:'sky-strmfree',label:'Sky HD',sandboxDirect:true,links:[{provider:'strmfree',url:direct}]}];
     let current=0;
     const host={sources,current:()=>current,setCurrent:(i:number)=>{current=i},usable:(s:StreamSource|undefined)=>!!s&&!s.hidden,normalize:()=>{current=0},render:()=>{},reload:()=>{}};
-    applySourceConfig({overrides:{'sky-strmfree':{url:'https://f1admin.onrender.com/api/stream/strmfree-embed?variant=skyf1'}},relaysDisabled:false},host);
+    applySourceConfig({overrides:{'sky-strmfree':{url:'https://admin.freef1.online/api/stream/strmfree-embed?variant=skyf1'}},relaysDisabled:false},host);
     expect(sources[0].links[0].url).toBe(direct);
     expect(sources[0].hidden).toBe(false);
     applySourceConfig({autoStreams:false,relaysDisabled:true,disabled:[]},host);

@@ -137,7 +137,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items.map(i=>i.title)).toEqual(['NFL Network','Team A vs Team B','Cartoon Channel']);
     expect(items[0].alwaysLive).toBe(true);
     expect(items[1].status).toBe('scheduled');
-    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://freef1-live.vercel.app').search);
+    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://www.freef1.online').search);
     expect(resolved?.embedUrl).toBe('https://taifood-blog.asia/embed/soccer/match');
     expect(resolved?.status).toBe('scheduled');
     expect(buildNtvUrls('../bad')).toBeNull();
@@ -205,7 +205,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(events[0].embedUrl).toBe(wrapper);
     expect(events[1].startAt).toBe(Date.parse('2026-11-15T18:00:00Z'));
     expect(events[2].alwaysLive).toBe(true);
-    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(events[1]), 'https://freef1-live.vercel.app').search);
+    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(events[1]), 'https://www.freef1.online').search);
     expect(resolved?.embedUrl).toBe(events[1].embedUrl);
     expect(resolved?.status).toBe('scheduled');
     expect(buildBintvUrls(encode('https://ehgembxe.cfd/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
@@ -351,7 +351,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items[0].artwork).toBe('https://auracdn.pages.dev/espn-123.png');
     expect(items[0].teamLogos).toHaveLength(2);
     expect(items[1].status).toBe('scheduled');
-    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://freef1-live.vercel.app').search);
+    const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://www.freef1.online').search);
     expect(resolved?.status).toBe('scheduled');
     expect(resolved?.startAt).toBe(1794762000000);
     expect(resolved?.embedUrl).toBe('https://play.aurasportsplayer.cfd/event/espn-456');
@@ -381,7 +381,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items.map(item => item.title)).toEqual(['TSN 4', 'Adult Swim', 'Movie channel']);
     expect(items[1].alwaysLive).toBe(true);
     expect(items[0].embedUrl).toBe('https://zlive.st/embed/TSN4');
-    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]), 'https://freef1-live.vercel.app').search)?.embedUrl).toBe(items[0].embedUrl);
+    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]), 'https://www.freef1.online').search)?.embedUrl).toBe(items[0].embedUrl);
     expect(buildZliveUrls('../bad')).toBeNull();
     expect(parsePrivateCockpitParams('?s=6&id=https%3A%2F%2Fevil.example')).toBeNull();
   });
@@ -419,7 +419,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parseTimstreamsTime('2026-07-01T09:00')).toBe(Date.parse('2026-07-01T13:00:00Z'));
     expect(buildTimstreamsUrls('../admin')).toBeNull();
     expect(buildTimstreamsUrls('https://evil.test')).toBeNull();
-    const result = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(parsed[0]), 'https://freef1-live.vercel.app').search);
+    const result = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(parsed[0]), 'https://www.freef1.online').search);
     expect(result?.embedUrl).toBe('https://tim-streams.com/watch/home-v-away');
     expect(result?.startAt).toBe(parsed[0].startAt);
     expect(parsePrivateCockpitParams('?s=5&id=https%3A%2F%2Fevil.test')).toBeNull();
@@ -468,7 +468,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       expect(item.provider).toBe('strmfree');
       expect(item.embedUrl).toMatch(/^https:\/\/(strmfree\.st|streamfree\.top)\/embed\//);
       expect(item.embedUrl).toBe(item.fallbackUrl);
-      const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(item), 'https://freef1-live.vercel.app').search);
+      const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(item), 'https://www.freef1.online').search);
       expect(resolved?.embedUrl).toBe(item.embedUrl);
       expect(resolved?.fallbackUrl).toBe(item.embedUrl);
       expect(resolved?.embedUrl).not.toContain('/api/stream/');
@@ -494,7 +494,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(items[1].embedUrl).toBe('https://strmfree.st/embed/soccer/real-madrid1080p2');
     expect(items[2].status).toBe('scheduled');
     expect(items.filter(isDirectoryLive)).toHaveLength(2);
-    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://freef1-live.vercel.app').search)?.embedUrl).toBe(items[0].embedUrl);
+    expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://www.freef1.online').search)?.embedUrl).toBe(items[0].embedUrl);
   });
 
   it('fetches StreamFree independently without interrupting the other providers', async () => {
@@ -648,7 +648,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
           },
         ],
       },
-      'https://f1admin.onrender.com',
+      'https://admin.freef1.online',
       nowSec,
     );
 
@@ -742,7 +742,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
           },
         ],
       },
-      'https://f1admin.onrender.com',
+      'https://admin.freef1.online',
       1_794_236_700,
     );
 
