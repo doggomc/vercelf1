@@ -49,8 +49,8 @@ html.christmas-brand .nav-links::after {
   /* Keep the mobile drawer anchored to the header; the desktop positioning
      context must never turn it into a narrow, shifted column. */
   html.christmas-brand .nav-links { position: fixed; }
-  /* The lights occupy the drawer's top 26px, so the first link starts below them. */
-  html.christmas-brand .nav-links.open { padding-top: 38px; }
+  /* An open drawer needs its links, not a second row of lights. */
+  html.christmas-brand .nav:has(.nav-links.open)::after { display: none; }
   html.christmas-brand .nav-links::before,
   html.christmas-brand .nav-links::after { display: none; }
   html.christmas-brand .nav::before {
