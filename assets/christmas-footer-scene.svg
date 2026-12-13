@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" width="620" height="120" viewBox="0 0 310 60" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="festive-tree">
+      <path fill="#1a1424" d="M7 0h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM5 2h1v1h-1zM9 2h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM3 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM11 7h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM12 10h1v1h-1zM2 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM11 12h1v1h-1zM2 13h1v1h-1zM12 13h1v1h-1zM1 14h1v1h-1zM13 14h1v1h-1zM1 15h1v1h-1zM13 15h1v1h-1zM2 16h5v1h-5zM9 16h4v1h-4zM6 17h1v1h-1zM9 17h1v1h-1zM7 18h2v1h-2z"/>
+      <path fill="#ffc93c" d="M7 1h1v1h-1zM6 2h3v1h-3zM7 3h1v1h-1zM7 9h1v1h-1z"/>
+      <path fill="#3ba55c" d="M6 4h2v1h-2zM5 5h4v1h-4zM5 6h1v1h-1zM7 6h3v1h-3zM7 7h1v1h-1zM5 8h4v1h-4zM4 9h3v1h-3zM8 9h2v1h-2zM3 10h8v1h-8zM6 11h2v1h-2zM4 12h6v1h-6zM3 13h1v1h-1zM5 13h4v1h-4zM10 13h1v1h-1zM2 14h10v1h-10zM6 15h2v1h-2z"/>
+      <path fill="#1f6b43" d="M8 4h1v1h-1zM9 5h1v1h-1zM10 6h1v1h-1zM9 8h1v1h-1zM10 9h1v1h-1zM11 10h1v1h-1zM10 12h1v1h-1zM11 13h1v1h-1zM12 14h1v1h-1z"/>
+      <path fill="#fff" d="M4 6h1v1h-1zM4 7h3v1h-3zM8 7h3v1h-3zM3 11h3v1h-3zM8 11h4v1h-4zM2 15h4v1h-4zM8 15h5v1h-5z"/>
+      <path fill="#e8384f" d="M6 6h1v1h-1zM9 13h1v1h-1z"/>
+      <path fill="#3d9cff" d="M4 13h1v1h-1z"/>
+      <path fill="#a8683c" d="M7 16h1v1h-1zM7 17h1v1h-1z"/>
+      <path fill="#6e3f22" d="M8 16h1v1h-1zM8 17h1v1h-1z"/>
+    </g>
+    <g id="festive-snowman">
+      <path fill="#1a1424" d="M5 1h3v1h-3zM5 2h3v1h-3zM4 3h1v1h-1zM8 3h1v1h-1zM4 4h5v1h-5zM3 5h1v1h-1zM9 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM3 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM6 12h1v1h-1zM12 12h1v1h-1zM0 13h1v1h-1zM12 13h1v1h-1zM0 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM0 15h1v1h-1zM12 15h1v1h-1zM1 16h1v1h-1zM11 16h1v1h-1zM2 17h9v1h-9z"/>
+      <path fill="#e8384f" d="M5 3h3v1h-3zM3 9h7v1h-7zM4 10h2v1h-2zM4 11h2v1h-2z"/>
+      <path fill="#fff" d="M4 5h5v1h-5zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM4 7h2v1h-2zM5 8h3v1h-3zM3 10h1v1h-1zM6 10h4v1h-4zM2 11h2v1h-2zM6 11h4v1h-4zM1 12h5v1h-5zM7 12h4v1h-4zM1 13h10v1h-10zM1 14h5v1h-5zM7 14h4v1h-4zM2 15h8v1h-8z"/>
+      <path fill="#ff8a2a" d="M6 7h3v1h-3z"/>
+      <path fill="#bcd4ee" d="M4 8h1v1h-1zM8 8h1v1h-1zM10 11h1v1h-1zM11 12h1v1h-1zM11 13h1v1h-1zM11 14h1v1h-1zM1 15h1v1h-1zM10 15h2v1h-2zM2 16h9v1h-9z"/>
+    </g>
+    <g id="festive-gift">
+      <path fill="#1a1424" d="M3 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM4 1h3v1h-3zM8 1h1v1h-1zM1 2h3v1h-3zM7 2h3v1h-3zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM1 8h9v1h-9z"/>
+      <path fill="#ffc93c" d="M3 1h1v1h-1zM7 1h1v1h-1zM4 2h3v1h-3zM5 3h1v1h-1zM1 4h9v1h-9zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1z"/>
+      <path fill="#e8384f" d="M1 3h4v1h-4zM6 3h3v1h-3zM1 5h4v1h-4zM6 5h3v1h-3zM1 6h4v1h-4zM6 6h3v1h-3z"/>
+      <path fill="#a3203a" d="M9 3h1v1h-1zM9 5h1v1h-1zM9 6h1v1h-1zM1 7h4v1h-4zM6 7h4v1h-4z"/>
+    </g>
+  </defs>
+  <path fill="#fff" opacity=".8" d="M8 18h1v1H8zM30 8h1v1h-1zM113 18h1v1h-1zM199 12h1v1h-1zM286 8h1v1h-1zM302 24h1v1h-1z"/>
+  <use href="#festive-tree" transform="translate(18 40) scale(.8)" opacity=".72"/>
+  <use href="#festive-tree" transform="translate(42 23) scale(1.7)"/>
+  <use href="#festive-snowman" transform="translate(80 28) scale(1.5)"/>
+  <use href="#festive-gift" transform="translate(108 45) scale(1.1)"/>
+  <use href="#festive-gift" transform="translate(190 45) scale(1.1)"/>
+  <use href="#festive-snowman" transform="translate(211 28) scale(1.5)"/>
+  <use href="#festive-tree" transform="translate(243 23) scale(1.7)"/>
+  <use href="#festive-tree" transform="translate(280 40) scale(.8)" opacity=".72"/>
+</svg>

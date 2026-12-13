@@ -126,6 +126,25 @@ describe('Christmas theme', () => {
     expect(mobile).toContain('html.christmas-brand .nav:has(.nav-links.open)::after { display: none; }');
     expect(mobile).not.toContain('padding-top: 38px');
   });
+  it('frames the existing footer brand with pixel snow, trees, gifts and snowmen', () => {
+    expect(theme).toContain("url('/assets/christmas-footer-scene.svg')");
+    expect(theme).toContain('html.christmas-brand .footer .footer-brand');
+    expect(theme).toContain('padding-top: 154px');
+    expect(theme).toContain('aspect-ratio: 310 / 60');
+    const ground = theme.slice(theme.indexOf('html.christmas-brand .footer::after'), theme.indexOf('html.christmas-brand .footer .footer-brand'));
+    expect(ground).toContain("url('/assets/christmas-snow-cap.svg')");
+    expect(ground).toContain('left: 0');
+    expect(ground).toContain('right: 0');
+    expect(ground).toContain('width: 100%');
+    expect(theme).toContain('html.christmas-brand .footer .footer-brand {\n  position: absolute;\n  top: 48px;');
+    const scene = readFileSync('assets/christmas-footer-scene.svg', 'utf8');
+    expect(scene).toContain('shape-rendering="crispEdges"');
+    expect(scene).toContain('preserveAspectRatio="xMidYMid meet"');
+    expect(scene).toContain('id="festive-snowman"');
+    expect(scene).toContain('id="festive-tree"');
+    expect(scene).toContain('id="festive-gift"');
+    expect(scene).toContain('fill="#bcd4ee"');
+  });
   it('wears the hat on the title, with a phone placement of its own', () => {
     expect(theme).toContain('#heroTitle::before');
     expect(theme).toMatch(/@media \(max-width:699px\)[\s\S]*#heroTitle::before/);
