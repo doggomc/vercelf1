@@ -23,7 +23,7 @@ const RACE_DAYS: Array<[string, string]> = [
   ['miami', '2027-05-02'], ['canada', '2027-05-23'], ['monaco', '2027-06-06'], ['portugal', '2027-06-20'], ['britain', '2027-07-04'],
   ['austria', '2027-07-11'], ['belgium', '2027-07-25'], ['hungary', '2027-08-01'], ['italy', '2027-09-05'], ['spain', '2027-09-12'],
   ['azerbaijan', '2027-09-26'], ['turkey', '2027-10-03'], ['singapore', '2027-10-10'], ['usa', '2027-10-24'], ['mexico', '2027-10-31'],
-  ['brazil', '2027-11-07'], ['lasvegas', '2027-11-20'], ['qatar', '2027-12-05'], ['abudhabi', '2027-12-12'],
+  ['brazil', '2027-11-07'], ['lasvegas', '2027-11-21'], ['qatar', '2027-12-05'], ['abudhabi', '2027-12-12'],
 ];
 const SPRINTS = ['bahrain', 'australia', 'japan', 'canada', 'monaco', 'britain', 'italy', 'brazil', 'qatar', 'abudhabi'];
 /* Host flag of every round, in order: 2026 as raced, 2027 from the FIA's calendar announcement. */
@@ -109,7 +109,7 @@ describe('2027 season', () => {
     const merged = mergeRacingLap([], items);
     expect(merged).toHaveLength(1);
     expect(merged[0]).toMatchObject({ id: 'fullraces-2027-1', season: 2027, round: 1, title: 'Bahrain Grand Prix', circuit: 'Sakhir' });
-    expect(merged[0].sessions[0].startsAt).toBe('2027-03-14T11:00:00Z');
+    expect(merged[0].sessions[0].startsAt).toBe('2027-03-14T15:00:00.000Z');
     const old = mergeRacingLap([], parseRacingLapReplays(feed(2026, 1, 'y2026')));
     expect(old[0]).toMatchObject({ id: 'fullraces-2026-1', title: 'Australian Grand Prix' });
     expect(parseRacingLapReplays(feed(2024, 1, 'old'))).toEqual([]);
