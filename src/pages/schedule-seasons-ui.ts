@@ -9,7 +9,7 @@ import { loadTesting } from '../data/schedules';
 import {
   findLiveSession, findNextSession, formatTime,
 } from '../services/weekend';
-import { displayRoundName, formatScheduleClock, formatSessionLong, formatWeekendRange } from './schedule-format';
+import { displayRoundName, formatScheduleClock, formatSessionLong } from './schedule-format';
 import { FIRST_SEASON, loadSeason, seasonOptions, type SeasonView } from './schedule-seasons';
 import '../ui/season-select';
 import { tilesIn, tilesOut } from '../ui/tile-swap';
@@ -89,14 +89,12 @@ export function initSeasons(show: (on: boolean) => void): void {
       return;
     }
     if (view) {
-      /* A season that is over: how much of it was run, in place of the label and the clock. */
-      const lastEvent = view.events[view.events.length - 1];
-      const last = lastEvent.sessions[lastEvent.sessions.length - 1];
-      card?.classList.add('is-summary');
-      put('scNextLabel', '');
-      put('scNextClock', '');
-      put('scNextTitle', `${view.events.length}/${view.events.length} Season complete`);
-      put('scNextWhen', `${formatWeekendRange(view.events[0].sessions[0].ts, last.ts, 'UTC')} ${view.season}`);
+      /* Every completed season uses the same card as the season on show. */
+      card?.classList.remove('is-summary');
+      put('scNextLabel', `${view.season} season`);
+      put('scNextTitle', 'Season complete');
+      put('scNextClock', `${view.events.length}/${view.events.length}`);
+      put('scNextWhen', 'Every Grand Prix of the season has finished.');
       return;
     }
     /* The season on show keeps its own box: when it is over, it says Season complete. */

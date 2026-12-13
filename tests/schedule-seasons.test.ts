@@ -195,4 +195,15 @@ describe('next session box', () => {
     expect(ui).toContain('const events = [...(testing ?? []), ...view.events]');
     expect(ui).not.toContain('const events = [...calendar, ...testing]');
   });
+
+  it('uses the same completed-season card for every past season', () => {
+    const ui = readFileSync(new URL('../src/pages/schedule-seasons-ui.ts', import.meta.url), 'utf8');
+    const past = ui.slice(ui.indexOf('if (view) {'), ui.indexOf('/* The season on show'));
+    expect(past).toContain("put('scNextLabel', `${view.season} season`)");
+    expect(past).toContain("put('scNextTitle', 'Season complete')");
+    expect(past).toContain("put('scNextClock', `${view.events.length}/${view.events.length}`)");
+    expect(past).toContain("put('scNextWhen', 'Every Grand Prix of the season has finished.')");
+    expect(past).toContain("card?.classList.remove('is-summary')");
+    expect(past).not.toContain('formatWeekendRange');
+  });
 });
