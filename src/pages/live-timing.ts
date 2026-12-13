@@ -3,6 +3,7 @@ import { initShell } from '../ui/shell';
 import '../viewer-counter';
 import { OPENF1_API } from '../config';
 import { createRosterCache } from '../features/session-data-cache';
+import { openF1BundleFresh, openF1BundleSignature } from '../features/live-timing-cache';
 import {
   extrapolatedRemainingMs, F1SignalRClient, formatRemainingMs, RC_FLAG_KINDS, rcMessageHtml,
   snapshotFromF1State, snapshotFromOpenF1,
@@ -445,25 +446,28 @@ function fetchOpenF1<T = any[]>(path: string, params: Record<string, string | nu
   return next;
 }
 
-async function loadOpenF1Bundle(session: OpenF1Session, bypassCache = false): Promise<OpenF1Bundle> {
-  if (!bypassCache && bundleCache.has(session.session_key)) {
-    return bundleCache.get(session.session_key)!;
-  }
+function readCachedBundle(session: OpenF1Session): OpenF1Bundle | null {
   const sk = session.session_key;
-  const storageKey = `freef1_lt_v1_${sk}`;
-  if (!bypassCache) {
-    try {
-      const raw = sessionStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as OpenF1Bundle;
-        if (parsed && Array.isArray(parsed.drivers) && parsed.results?.length > 0) {
-          bundleCache.set(sk, parsed);
-          return parsed;
-        }
-      }
-    } catch { /* ignore storage quota/privacy mode */ }
-  }
+  const memory = bundleCache.get(sk);
+  if (memory) return memory;
+  try {
+    const raw = sessionStorage.getItem(`freef1_lt_v1_${sk}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OpenF1Bundle;
+    if (!parsed || !Array.isArray(parsed.drivers) || !parsed.results?.length) return null;
+    bundleCache.set(sk, parsed);
+    return parsed;
+  } catch { return null; }
+}
 
+function saveOpenF1Bundle(bundle: OpenF1Bundle): void {
+  if (!bundle.results.length) return;
+  bundleCache.set(bundle.session.session_key, bundle);
+  try { sessionStorage.setItem(`freef1_lt_v1_${bundle.session.session_key}`, JSON.stringify(bundle)); } catch { /* ignore */ }
+}
+
+async function fetchOpenF1Bundle(session: OpenF1Session): Promise<OpenF1Bundle> {
+  const sk = session.session_key;
   const drivers = await loadRoster(sk, () => fetchOpenF1('drivers', { session_key: sk }));
   const results = await fetchOpenF1('session_result', { session_key: sk });
   const laps = await fetchOpenF1('laps', { session_key: sk });
@@ -482,13 +486,43 @@ async function loadOpenF1Bundle(session: OpenF1Session, bypassCache = false): Pr
   }
 
   const bundle: OpenF1Bundle = {
-    session, drivers, results, laps, stints, positions, intervals, weather, raceControl, radio,
+    at: Date.now(), session, drivers, results, laps, stints, positions, intervals, weather, raceControl, radio,
   };
-  if (results.length > 0) {
-    bundleCache.set(sk, bundle);
-    try { sessionStorage.setItem(storageKey, JSON.stringify(bundle)); } catch { /* ignore */ }
-  }
+  saveOpenF1Bundle(bundle);
   return bundle;
+}
+
+const revalidating = new Set<number>();
+function revalidateOpenF1Bundle(session: OpenF1Session, cached: OpenF1Bundle): void {
+  const sk = session.session_key;
+  if (revalidating.has(sk)) return;
+  revalidating.add(sk);
+  void (async () => {
+    try {
+      const fresh = await fetchOpenF1Bundle(session);
+      // An empty response is not authoritative enough to replace a saved classification.
+      if (cached.results.length > 0 && fresh.results.length === 0) return;
+      if (openF1BundleSignature(cached) === openF1BundleSignature(fresh)) {
+        cached.at = fresh.at;
+        saveOpenF1Bundle(cached);
+        return;
+      }
+      if (pinnedSessionKey === sk) paintSnapshot(snapshotFromOpenF1(fresh));
+    } catch { /* the saved bundle remains available */ }
+    finally { revalidating.delete(sk); }
+  })();
+}
+
+async function loadOpenF1Bundle(session: OpenF1Session, bypassCache = false): Promise<OpenF1Bundle> {
+  if (!bypassCache) {
+    const cached = readCachedBundle(session);
+    if (cached) {
+      // Show the saved result immediately, then check for changes in the background.
+      if (!openF1BundleFresh(cached)) revalidateOpenF1Bundle(session, cached);
+      return cached;
+    }
+  }
+  return fetchOpenF1Bundle(session);
 }
 
 let sessionJelly: { sync: (instant?: boolean) => void } = { sync: () => {} };
@@ -580,7 +614,8 @@ f1Client.addEventListener('update', () => {
     f1PaintScheduled = false;
     const snap = snapshotFromF1State(f1Client.state);
     if (!snap) return;
-    if (snap.isLive && pinnedSessionKey !== 'live' && typeof pinnedSessionKey !== 'number') {
+    if (snap.isLive && pinnedSessionKey !== 'live') {
+      // The real SignalR session always wins over the OpenF1 fallback while it is live.
       pinnedSessionKey = 'live';
     }
     if (pinnedSessionKey === 'live') {
@@ -630,7 +665,9 @@ async function bootstrapOpenF1(): Promise<void> {
       if (snap.isLive) {
         livePollTimer = window.setInterval(() => {
           if (document.hidden || pinnedSessionKey !== latest.session_key || f1Client.status === 'open') return;
+          const previous = bundleCache.get(latest.session_key);
           loadOpenF1Bundle(latest, true).then((fresh) => {
+            if (previous && openF1BundleSignature(previous) === openF1BundleSignature(fresh)) return;
             if (pinnedSessionKey === latest.session_key) paintSnapshot(snapshotFromOpenF1(fresh));
           }).catch(() => {});
         }, 12_000);

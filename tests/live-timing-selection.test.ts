@@ -51,6 +51,14 @@ describe('live timing initial tab selection', () => {
     expect(bar.hidden).toBe(false);
     expect(buttons).toHaveLength(1);
   });
+  it('uses the real SignalR feed instead of OpenF1 during a live session', () => {
+    const { context, handlers, buttons } = setup();
+    context.pinnedSessionKey = 2;
+    context.f1Client.state.live = true;
+    handlers.update();
+    expect(context.pinnedSessionKey).toBe('live');
+    expect(buttons.map(b => b.active)).toEqual([true, false, false]);
+  });
   it('selects live when appropriate and keeps it selected after the live session ends', () => {
     const { context, handlers, buttons } = setup();
     context.pinnedSessionKey = null; context.f1Client.state.live = true;

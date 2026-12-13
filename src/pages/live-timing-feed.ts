@@ -499,6 +499,8 @@ export type OpenF1Session = {
 };
 
 export type OpenF1Bundle = {
+  /** When this bundle was fetched, used to decide when to revalidate. */
+  at?: number;
   session: OpenF1Session;
   drivers: any[];
   results: any[];
