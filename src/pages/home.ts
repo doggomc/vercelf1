@@ -70,7 +70,7 @@ function fitHeroTitle(): void {
   const copy = title?.parentElement;
   if (!title || !copy) return;
   /* Desktop keeps the season's two-tone name at the size the stylesheet gives it. The break
-     heading is fitted at every width, because "Pre-Testing" is wider than any Grand Prix. */
+     heading is fitted at every width, because "Pre-Season Testing" is wider than any Grand Prix. */
   if (!title.classList.contains('is-break') && window.innerWidth > 700) {
     title.style.fontSize = '';
     title.classList.remove('is-nowrap-place');
@@ -91,7 +91,7 @@ function fitHeroTitle(): void {
   const placeSingleW = placeEl ? placeEl.getBoundingClientRect().width : 0;
   const maxWordW = words.reduce((m, w) => Math.max(m, w.getBoundingClientRect().width), 0);
 
-  // The break heading always keeps "Season" on one line, with "Pre-Testing" under it.
+  // The break heading always keeps "Pre-Season" on one line, with "Testing" under it.
   const singleLinePlace = title.classList.contains('is-break') || words.length <= 1 || placeSingleW <= Math.max(emW * 1.12, 1);
   const targetW = Math.max(emW, singleLinePlace ? placeSingleW : maxWordW, 1);
   const fitted = Math.max(32, Math.min(natural, Math.floor((avail / targetW) * REF)));
@@ -101,8 +101,8 @@ function fitHeroTitle(): void {
   title.style.fontSize = `${fitted}px`;
 }
 
-/* Between two seasons the hero announces the next season's test days: "Season" in white and
-   "Pre-Testing" outlined in red where "Grand Prix" usually sits, with the test's dates and venue
+/* Between two seasons the hero announces the next season's test days: "Pre-Season" in white and
+   "Testing" outlined in red where "Grand Prix" usually sits, with the test's dates and venue
    under it. The countdown card and the strip (paintRail) show those days as soon as they load. */
 function paintHero(now: number): void {
   const title = $('heroTitle');
@@ -120,8 +120,8 @@ function paintHero(now: number): void {
     const announcesTesting = breakTesting !== null;
     hero?.classList.toggle('is-idle', !announcesTesting);
     if (announcesTesting) {
-      if (title) title.innerHTML = `<span class="gp-place">${wrapWords('Season')}</span> <em class="is-red">${wrapWords('Pre-Testing')}</em>`;
-      document.title = 'Season Pre-Testing — FreeF1';
+      if (title) title.innerHTML = `<span class="gp-place">${wrapWords('Pre-Season')}</span> <em class="is-red">${wrapWords('Testing')}</em>`;
+      document.title = 'Pre-Season Testing — FreeF1';
       text('heroRound', testing ? heroTag(testing) : '');
       text('heroVenue', testing ? `${testing.circuit} · ${testing.locality}, ${testing.country}` : '');
     } else {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { JOLPI, SITE_SEASON } from '../src/config';
 import { PAST_SESSION_TIMES } from '../src/data/past-session-times';
 import { FIRST_SEASON, loadSeason, seasonOptions, seasonView, type ApiSeason, type SeasonView } from '../src/pages/schedule-seasons';
@@ -182,5 +183,16 @@ describe('a past season from Jolpica', () => {
     expect(attempts).toBe(2);
     await expect(loadSeason(2030, async () => season([]))).rejects.toThrow('No calendar for 2030');
     await expect(loadSeason(2031, async () => ({}))).rejects.toThrow('No calendar for 2031');
+  });
+});
+
+describe('next session box', () => {
+  it('keeps the current season complete and shows testing only for a selected future season', () => {
+    const ui = readFileSync(new URL('../src/pages/schedule-seasons-ui.ts', import.meta.url), 'utf8');
+    expect(ui).not.toContain('loadBreakTesting');
+    expect(ui).not.toContain('winterBreakSeason');
+    expect(ui).toContain('await loadTesting(view.season)');
+    expect(ui).toContain('const events = [...(testing ?? []), ...view.events]');
+    expect(ui).not.toContain('const events = [...calendar, ...testing]');
   });
 });

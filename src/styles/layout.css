@@ -400,7 +400,7 @@ main { flex: 1 0 auto; }
   -webkit-text-stroke: 2px var(--team);
 }
 
-/* Winter break: "Season" stays white and "Pre-Testing" is stroked in red on the line under it,
+/* Winter break: "Pre-Season" stays white and "Testing" is stroked in red on the line under it,
    never splitting at its hyphen. The round, the venue, the card and the strip are all shown;
    without test days to announce (.is-idle) the hero is the season alone, as it was before. */
 .hero h1 em.is-red { -webkit-text-stroke-color: #E10600; }

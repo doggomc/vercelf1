@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { SCHEDULE_SEASON, withTimes } from '../src/data/schedule';
 import { rawTesting2027 } from '../src/data/schedule-2027';
 import { calendar, findNextSession, sessionWindowMs, winterBreakSeason } from '../src/services/weekend';
@@ -14,6 +15,15 @@ describe('winter break', () => {
     // 2026 opens with a race, so the hero announces the season's pre-testing while it waits. A
     // season that opens with its test days is already here, so there is no break to show.
     expect(winterBreakSeason(first.ts - 1)).toBe(calendar[0].round === 0 ? 0 : SCHEDULE_SEASON);
+  });
+
+  it('labels the break as Pre-Season Testing', () => {
+    const home = readFileSync(new URL('../src/pages/home.ts', import.meta.url), 'utf8');
+    expect(home).toContain("wrapWords('Pre-Season')");
+    expect(home).toContain("wrapWords('Testing')");
+    expect(home).toContain("document.title = 'Pre-Season Testing — FreeF1'");
+    expect(home).not.toContain('Season Pre-Testing');
+    expect(home).not.toContain('Season Pre-Season Testing');
   });
 
   it('is not the break while the season runs: live, between sessions, or in the last minutes', () => {

@@ -7,7 +7,7 @@ import { SITE_SEASON } from '../config';
 import type { RaceEvent } from '../data/schedule';
 import { loadTesting } from '../data/schedules';
 import {
-  calendar, findLiveSession, findNextSession, formatTime, winterBreakSeason,
+  findLiveSession, findNextSession, formatTime,
 } from '../services/weekend';
 import { displayRoundName, formatScheduleClock, formatSessionLong, formatWeekendRange } from './schedule-format';
 import { FIRST_SEASON, loadSeason, seasonOptions, type SeasonView } from './schedule-seasons';
@@ -36,9 +36,8 @@ export function initSeasons(show: (on: boolean) => void): void {
     lede: $('scLede')?.textContent ?? '',
   };
   let view: SeasonView | null = null;
-  /** The next season's test days, once loaded; null when it has none. */
+  /** The selected future season's test days, once loaded; null when it has none. */
   let testing: RaceEvent[] | null = null;
-  let testingChecked = false;
 
   function label(next: SeasonView | null): void {
     if (next) {
@@ -60,16 +59,16 @@ export function initSeasons(show: (on: boolean) => void): void {
     if (actions) actions.hidden = next !== null;
   }
 
-  /** The box above the list, whenever the page is not painting it: a past season's span, the next
-   *  session of a season that has not started, or the season on show waiting for the next
-   *  season's test days. */
+  /** The box above the list, whenever the page is not painting it: a past season's span or the
+   *  next session of a selected future season, including that season's test days. */
   function paintBox(): void {
     const card = $('scNextCard');
     if (view && view.season > SITE_SEASON) {
       /* A season that has not started: its first session, counted down as the season on show
          counts down to its next one. */
       const now = Date.now();
-      const live = findLiveSession(now, view.events), next = findNextSession(now, view.events);
+      const events = [...(testing ?? []), ...view.events];
+      const live = findLiveSession(now, events), next = findNextSession(now, events);
       card?.classList.remove('is-summary');
       if (live) {
         put('scNextLabel', 'Live now');
@@ -100,26 +99,8 @@ export function initSeasons(show: (on: boolean) => void): void {
       put('scNextWhen', `${formatWeekendRange(view.events[0].sessions[0].ts, last.ts, 'UTC')} ${view.season}`);
       return;
     }
+    /* The season on show keeps its own box: when it is over, it says Season complete. */
     card?.classList.remove('is-summary');
-    if (!testing) return;
-    const now = Date.now();
-    const events = [...calendar, ...testing];
-    const live = findLiveSession(now, events), next = findNextSession(now, events);
-    if (live) {
-      put('scNextLabel', 'Live now');
-      put('scNextTitle', live.session.name);
-      put('scNextClock', 'Live');
-      put('scNextWhen', `${displayRoundName(live.event)} · Started ${formatTime(live.session.ts)}`);
-    } else if (next) {
-      put('scNextLabel', 'Next session');
-      put('scNextTitle', next.session.name);
-      put('scNextClock', formatScheduleClock(next.session.ts, now));
-      put('scNextWhen', `${displayRoundName(next.event).replace(' Grand Prix', ' GP')} · ${formatSessionLong(next.session.ts)}`);
-    } else {
-      /* Every test day is over and the site is still on the old season: the page takes the box back. */
-      testing = null;
-      show(false);
-    }
   }
 
   async function choose(season: number): Promise<void> {
@@ -133,6 +114,12 @@ export function initSeasons(show: (on: boolean) => void): void {
     const gone = Promise.all([tilesOut(list), tilesOut(featured)]);
     try {
       view = season === SITE_SEASON ? null : await loadSeason(season);
+      if (view && view.season > SITE_SEASON) {
+        try {
+          const days = await loadTesting(view.season);
+          testing = days ? [days] : null;
+        } catch { testing = null; }
+      } else testing = null;
       await gone;
       show(view !== null);
       if (view) {
@@ -179,18 +166,8 @@ export function initSeasons(show: (on: boolean) => void): void {
     void choose(wanted);
   }
 
-  /* Between two seasons the box counts down to the next season's test days. The page itself says
-     the season is complete, so this repaints the box after every paint the page makes. */
-  function loadBreakTesting(): void {
-    testingChecked = true;
-    void loadTesting(SITE_SEASON + 1)
-      .then(days => { testing = days ? [days] : null; paintBox(); })
-      .catch(() => { /* the page keeps its own season-complete box */ });
-  }
-  if (winterBreakSeason() > SITE_SEASON) loadBreakTesting();
   window.setInterval(() => {
     if (document.hidden) return;
-    if (!testingChecked && winterBreakSeason() > SITE_SEASON) loadBreakTesting();
     paintBox();
   }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paintBox(); });

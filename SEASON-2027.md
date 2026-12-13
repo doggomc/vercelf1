@@ -52,9 +52,9 @@ page copy need no edit: they follow `SITE_SEASON` on their own.
   days as one event shaped like a round (`null` for 2026, which has none). For 2027 it is the
   official listing: Bahrain, Sakhir, 24–27 February, 04:00–12:00 UTC each day. The home page, the
   header and the cockpit show the days as the next or live session; the schedule page shows them
-  in its "Next session" box; the calendar file lists them. The round lists stay race rounds only.
+  in its "Next session" box when 2027 is selected; the calendar file lists them. The round lists stay race rounds only.
   Between two seasons the home page fetches the next season's calendar file for those days
-  (`loadTesting` in `src/data/schedules.ts`) and shows them as "Season Pre-Testing".
+  (`loadTesting` in `src/data/schedules.ts`) and shows them as "Pre-Season Testing".
   `python3 scripts/fetch-calendar.py 2027 --testing` refreshes the days alone.
 - **Between seasons on 2027:** the home hero names the test from the moment the switch is made —
   "Pre-season Testing", the dates, Sakhir, and a card counting to Day 1 — instead of "See you in
