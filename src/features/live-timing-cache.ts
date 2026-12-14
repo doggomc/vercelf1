@@ -11,3 +11,20 @@ export function openF1BundleSignature(bundle: OpenF1Bundle): string {
   const { at: _at, ...payload } = bundle;
   return JSON.stringify(payload);
 }
+
+/** A small concurrency limit keeps OpenF1 responsive without triggering rate limits. */
+export function createOpenF1RateLimiter(limit = 3) {
+  let active = 0;
+  const waiters: Array<() => void> = [];
+  return {
+    get active() { return active; },
+    async acquire(): Promise<void> {
+      if (active >= limit) await new Promise<void>(resolve => waiters.push(resolve));
+      active++;
+    },
+    release(): void {
+      active = Math.max(0, active - 1);
+      waiters.shift()?.();
+    },
+  };
+}

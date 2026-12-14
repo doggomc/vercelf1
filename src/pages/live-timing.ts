@@ -3,7 +3,7 @@ import { initShell } from '../ui/shell';
 import '../viewer-counter';
 import { OPENF1_API } from '../config';
 import { createRosterCache } from '../features/session-data-cache';
-import { openF1BundleFresh, openF1BundleSignature } from '../features/live-timing-cache';
+import { createOpenF1RateLimiter, openF1BundleFresh, openF1BundleSignature } from '../features/live-timing-cache';
 import {
   extrapolatedRemainingMs, F1SignalRClient, formatRemainingMs, RC_FLAG_KINDS, rcMessageHtml,
   snapshotFromF1State, snapshotFromOpenF1,
@@ -413,7 +413,7 @@ let weekendSessions: OpenF1Session[] = [];
 const bundleCache = new Map<number, OpenF1Bundle>();
 const loadRoster = createRosterCache<any>();
 let lastOf1At = 0;
-let of1Queue: Promise<unknown> = Promise.resolve();
+const of1RateLimiter = createOpenF1RateLimiter(3);
 
 function fetchOpenF1<T = any[]>(path: string, params: Record<string, string | number>): Promise<T> {
   const qs = new URLSearchParams(
@@ -421,29 +421,32 @@ function fetchOpenF1<T = any[]>(path: string, params: Record<string, string | nu
   ).toString();
   const url = `${OPENF1_API}/${path}?${qs}`;
   const run = async (): Promise<T> => {
-    const wait = lastOf1At + 115 - Date.now();
-    if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
-    lastOf1At = Date.now();
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(url, { headers: { accept: 'application/json' } });
-      if (res.status === 404) return [] as unknown as T;
-      if (res.status === 429 && attempt === 0) {
-        await new Promise((r) => window.setTimeout(r, 650));
-        lastOf1At = Date.now();
-        continue;
+    await of1RateLimiter.acquire();
+    try {
+      const wait = lastOf1At + 115 - Date.now();
+      if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
+      lastOf1At = Date.now();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(url, { headers: { accept: 'application/json' } });
+        if (res.status === 404) return [] as unknown as T;
+        if (res.status === 429 && attempt === 0) {
+          await new Promise((r) => window.setTimeout(r, 650));
+          lastOf1At = Date.now();
+          continue;
+        }
+        if (!res.ok) throw new Error(`OpenF1 ${path} HTTP ${res.status}`);
+        const json = await res.json();
+        if (json && typeof json === 'object' && !Array.isArray(json) && json.detail === 'No results found.') {
+          return [] as unknown as T;
+        }
+        return json as T;
       }
-      if (!res.ok) throw new Error(`OpenF1 ${path} HTTP ${res.status}`);
-      const json = await res.json();
-      if (json && typeof json === 'object' && !Array.isArray(json) && json.detail === 'No results found.') {
-        return [] as unknown as T;
-      }
-      return json as T;
+      return [] as unknown as T;
+    } finally {
+      of1RateLimiter.release();
     }
-    return [] as unknown as T;
   };
-  const next = of1Queue.then(run, run);
-  of1Queue = next.catch(() => {});
-  return next;
+  return run();
 }
 
 function readCachedBundle(session: OpenF1Session): OpenF1Bundle | null {
@@ -468,13 +471,15 @@ function saveOpenF1Bundle(bundle: OpenF1Bundle): void {
 
 async function fetchOpenF1Bundle(session: OpenF1Session): Promise<OpenF1Bundle> {
   const sk = session.session_key;
-  const drivers = await loadRoster(sk, () => fetchOpenF1('drivers', { session_key: sk }));
-  const results = await fetchOpenF1('session_result', { session_key: sk });
-  const laps = await fetchOpenF1('laps', { session_key: sk });
-  const stints = await fetchOpenF1('stints', { session_key: sk });
-  const weather = await fetchOpenF1('weather', { session_key: sk });
-  const raceControl = await fetchOpenF1('race_control', { session_key: sk });
-  const radio = await fetchOpenF1('team_radio', { session_key: sk });
+  const [drivers, results, laps, stints, weather, raceControl, radio] = await Promise.all([
+    loadRoster(sk, () => fetchOpenF1('drivers', { session_key: sk })),
+    fetchOpenF1('session_result', { session_key: sk }),
+    fetchOpenF1('laps', { session_key: sk }),
+    fetchOpenF1('stints', { session_key: sk }),
+    fetchOpenF1('weather', { session_key: sk }),
+    fetchOpenF1('race_control', { session_key: sk }),
+    fetchOpenF1('team_radio', { session_key: sk }),
+  ]);
 
   let positions: any[] = [];
   let intervals: any[] = [];
