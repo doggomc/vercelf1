@@ -54,7 +54,10 @@ describe('live timing saved results', () => {
     expect(source).toContain('openF1BundleSignature(cached) === openF1BundleSignature(fresh)');
     expect(source).toContain('openF1BundleSignature(previous) === openF1BundleSignature(fresh)');
     expect(source).toContain('cached.at = fresh.at;');
-    expect(source).toContain('createOpenF1RateLimiter(3)');
+    expect(source).toContain('createOpenF1RateLimiter(2)');
     expect(source).toContain('await Promise.all([');
+    expect(source).toContain('if (res.status === 429)');
+    expect(source).toContain('if (attempt === 0)');
+    expect(source).toContain('return [] as unknown as T;');
   });
 });

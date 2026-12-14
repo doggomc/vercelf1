@@ -413,7 +413,7 @@ let weekendSessions: OpenF1Session[] = [];
 const bundleCache = new Map<number, OpenF1Bundle>();
 const loadRoster = createRosterCache<any>();
 let lastOf1At = 0;
-const of1RateLimiter = createOpenF1RateLimiter(3);
+const of1RateLimiter = createOpenF1RateLimiter(2);
 
 function fetchOpenF1<T = any[]>(path: string, params: Record<string, string | number>): Promise<T> {
   const qs = new URLSearchParams(
@@ -429,10 +429,14 @@ function fetchOpenF1<T = any[]>(path: string, params: Record<string, string | nu
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await fetch(url, { headers: { accept: 'application/json' } });
         if (res.status === 404) return [] as unknown as T;
-        if (res.status === 429 && attempt === 0) {
-          await new Promise((r) => window.setTimeout(r, 650));
-          lastOf1At = Date.now();
-          continue;
+        if (res.status === 429) {
+          if (attempt === 0) {
+            await new Promise((r) => window.setTimeout(r, 650));
+            lastOf1At = Date.now();
+            continue;
+          }
+          // A rate-limited endpoint must not reject the whole session bundle.
+          return [] as unknown as T;
         }
         if (!res.ok) throw new Error(`OpenF1 ${path} HTTP ${res.status}`);
         const json = await res.json();
