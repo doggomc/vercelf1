@@ -136,7 +136,12 @@ async function link(label) {
       console.log(`Linked ${count} HTML files and ${linkedManifests} manifests to verified release ${origin}; pruned local ${dirs.join(', ')}`); return;
     } catch (error) { lastError = error; if (attempt < 17) await new Promise(r => setTimeout(r, 5000)); }
   }
-  throw new Error(`Unable to link matching Pages assets: ${lastError?.message}`);
+  if (lastError?.message === 'Pages release does not match this build' || lastError?.message === 'Pinned release does not match') {
+    // A stale Pages release must not take the whole site down: dist still has every asset.
+    console.warn(`Static asset release mismatch; using local assets instead: ${lastError.message}`);
+    return;
+  }
+  throw lastError;
 }
 function configure(label) {
   const path = join(root, 'vercel.json'); const json = JSON.parse(readFileSync(path, 'utf8'));

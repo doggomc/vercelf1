@@ -21,8 +21,9 @@ settings unchanged.
    copies only static folders and records a fingerprint of asset names, bytes,
    and this script. No video is hosted or proxied.
 4. Configure `F1_ASSET_PROJECT=PROJECT_LABEL` on a trusted Vercel preview of
-   the same source. A configured build waits briefly for Pages and fails closed
-   if fingerprints or pinned metadata do not match. It rewrites generated HTML
+   the same source. A configured build waits briefly for Pages and, when the
+   fingerprints or pinned metadata do not match, warns and falls back to the
+   local `dist` assets instead of failing the deployment. It rewrites generated HTML
    to the verified deployment, including absolute `https://www.freef1.online/assets/...`
    social-preview URLs. Both web manifests are also rewritten and staged, so their
    icons load from Pages while the manifest files stay at the site root (browsers

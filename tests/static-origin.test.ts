@@ -52,13 +52,13 @@ describe('static asset offload', () => {
       expect(csp).toContain('https://*.test-assets.pages.dev'); expect(csp).not.toContain('https://*.pages.dev');
     } finally {rmSync(root,{recursive:true,force:true});}
   });
-  it('fails closed on a mismatch without modifying HTML and rejects untrusted origins', () => {
+  it('falls back to local assets on a mismatch and rejects untrusted origins', () => {
     const root=fixture(); try {
       expect(run(root,['pages','test-assets'],{CF_PAGES_URL:'https://evil.example'}).status).not.toBe(0);
       const mock = `globalThis.setTimeout=(f)=>{f();return 0}; globalThis.fetch=async()=>new Response(JSON.stringify({version:1,origin:'https://a1b2c3d4.test-assets.pages.dev',fingerprint:'bad'}),{status:200});`;
       writeFileSync(join(root,'mock.mjs'),mock);
       const before=readFileSync(join(root,'dist/index.html'),'utf8');
-      expect(run(root,['link'],{F1_ASSET_PROJECT:'test-assets',NODE_OPTIONS:`--import=${join(root,'mock.mjs')}`}).status).not.toBe(0);
+      expect(run(root,['link'],{F1_ASSET_PROJECT:'test-assets',NODE_OPTIONS:`--import=${join(root,'mock.mjs')}`}).status).toBe(0);
       expect(readFileSync(join(root,'dist/index.html'),'utf8')).toBe(before);
       expect(run(root,['configure','https://evil.test']).status).not.toBe(0);
     } finally {rmSync(root,{recursive:true,force:true});}
