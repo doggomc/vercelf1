@@ -23,6 +23,11 @@ describe('home exploration cards', () => {
     expect(other).toContain('href="/replays" style="--tc:#E10600"');
     expect(other).toContain('href="/other-streams" style="--tc:#00D2BE"');
   });
+  it('uses a wheel icon for the Motorsports card', () => {
+    expect(other).toContain('<circle cx="128" cy="128" r="96"');
+    expect(other).toContain('<circle cx="128" cy="128" r="62"');
+    expect(other).toContain('<circle cx="128" cy="128" r="18"');
+  });
   it('uses a soft, spread-out hover glow instead of a hard bottom band', () => {
     expect(css).toContain('0 22px 48px -20px color-mix');
     expect(css).not.toContain('0 12px 30px color-mix');
