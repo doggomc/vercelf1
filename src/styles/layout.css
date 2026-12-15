@@ -2621,7 +2621,7 @@ body[data-page="team"] .dp-fact-label .dp-label-icon { width: 14px; height: 14px
 .explore-cards .ex-pill { display:inline-flex; align-items:center; gap:9px; height:46px; padding:0 22px; margin-top:20px; border-radius:999px; background:#fff; color:#0b0c0e; font-family:var(--font-display); font-weight:700; font-size:14.5px; letter-spacing:-.01em; box-shadow:0 12px 28px -14px rgba(0,0,0,.9); }
 .explore-cards .ex-card:focus-visible { outline:3px solid #fff; outline-offset:3px; z-index:1; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .explore-cards .ex-card:hover { transform:translateY(-4px); box-shadow:0 12px 30px color-mix(in srgb,var(--tc) 28%,transparent),var(--shadow-raised); z-index:1; }
+  .explore-cards .ex-card:hover { transform:translateY(-4px); box-shadow:0 22px 48px -20px color-mix(in srgb,var(--tc) 45%,transparent),var(--shadow-raised); z-index:1; }
   .explore-cards .ex-card:hover .ex-ph { transform:scale(1.055); filter:brightness(1.12); }
   .explore-cards .ex-card:hover .ex-go { transform:translate(2px,-2px); background:rgba(255,255,255,.25); }
 }
