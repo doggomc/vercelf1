@@ -24,7 +24,8 @@ describe('home exploration cards', () => {
     expect(other).toContain('href="/other-streams" style="--tc:#00D2BE"');
   });
   it('uses a wheel icon for the Motorsports card', () => {
-    expect(other).toContain('<circle cx="128" cy="128" r="96"');
+    expect(other).toContain('<circle cx="128" cy="128" r="96" fill="none" style="fill:none"');
+    expect(other).toContain('<path d="M128 32v62M128 162v62M32 128h62M162 128h62M60 60l44 44M152 152l44 44M60 196l44-44M152 104l44-44" fill="none" style="fill:none"');
     expect(other).toContain('<circle cx="128" cy="128" r="62"');
     expect(other).toContain('<circle cx="128" cy="128" r="18"');
   });
