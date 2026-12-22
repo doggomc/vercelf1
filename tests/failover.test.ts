@@ -32,6 +32,26 @@ describe('manual failover', () => {
     expect(stage).toBeNull();
     vi.unstubAllGlobals();
   });
+  it('locks background scroll while the gate is shown so mobile overscroll cannot reveal the page, and unlocks it on activation', () => {
+    let stage: any = null;
+    const rootClasses = new Set<string>();
+    const bodyClasses = new Set<string>();
+    vi.stubGlobal('location', {hostname:'backup.freef1.online', pathname:'/', search:'', hash:'', replace:vi.fn()});
+    vi.stubGlobal('window', { scrollTo: vi.fn() });
+    vi.stubGlobal('document', {
+      getElementById: () => stage,
+      createElement: () => ({ style:{}, setAttribute:vi.fn(), innerHTML:'', remove: () => {stage = null;} }),
+      body: { appendChild: (element: any) => { stage = element; }, classList: { add: (c: string) => bodyClasses.add(c), remove: (c: string) => bodyClasses.delete(c) } },
+      documentElement: { classList: { add: (c: string) => rootClasses.add(c), remove: (c: string) => rootClasses.delete(c) } },
+    });
+    applyFailover(false);
+    expect(rootClasses.has('outage-locked')).toBe(true);
+    expect(bodyClasses.has('outage-locked')).toBe(true);
+    applyFailover(true);
+    expect(rootClasses.has('outage-locked')).toBe(false);
+    expect(bodyClasses.has('outage-locked')).toBe(false);
+    vi.unstubAllGlobals();
+  });
   it('keeps a redirected visitor on a neutral screen while the backup catches up', async () => {
     vi.resetModules(); vi.useFakeTimers();
     let stage: any = null;

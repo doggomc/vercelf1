@@ -5,6 +5,15 @@
   html { scrollbar-gutter: auto; }
 }
 
+/* The backup-offline gate (src/features/failover.ts) is a fixed full-screen takeover, but
+   mobile browsers can still rubber-band/momentum-scroll the real page behind it for a frame,
+   revealing content underneath. Locking scroll on both html and body closes that gap. */
+html.outage-locked,
+html.outage-locked body {
+  overflow: hidden;
+  height: 100%;
+}
+
 .outage-stage {
   flex: 1 0 auto;
   width: 100%;

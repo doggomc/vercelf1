@@ -24,12 +24,25 @@ if (isHandoff && typeof history !== 'undefined') {
   history.replaceState(history.state, '', `${location.pathname}${remaining ? `?${remaining}` : ''}${location.hash}`);
 }
 
+// Mobile browsers can let the real page scroll (rubber-band/momentum overscroll) behind a
+// `position: fixed` overlay for a frame or two, briefly revealing content underneath. Locking
+// the background scroll entirely — the same technique used for modals in app.ts — is the only
+// reliable way to keep the takeover gate fully opaque on mobile, regardless of that quirk.
+function setBackupGateScrollLock(active: boolean): void {
+  const root = typeof document !== 'undefined' ? document.documentElement : undefined;
+  const body = typeof document !== 'undefined' ? document.body : undefined;
+  root?.classList?.[active ? 'add' : 'remove']('outage-locked');
+  body?.classList?.[active ? 'add' : 'remove']('outage-locked');
+  if (active && typeof window !== 'undefined') window.scrollTo?.(0, 0);
+}
+
 function renderBackupGate(status: boolean | null): void {
   if (typeof document === 'undefined' || typeof location === 'undefined' || location.hostname.toLowerCase() !== BACKUP_HOST) return;
   let stage = document.getElementById('backupOfflineStage');
-  if (status === true) { handoffPending = false; stage?.remove(); return; }
+  if (status === true) { handoffPending = false; stage?.remove(); setBackupGateScrollLock(false); return; }
   if (status === false && handoffPending) status = null;
   if (!document.body) return;
+  setBackupGateScrollLock(true);
   if (!stage) {
     void import('../styles/outage.css');
     stage = document.createElement('section');
