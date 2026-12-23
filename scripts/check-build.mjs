@@ -208,7 +208,7 @@ for (const feature of optional) {
   assert(entry?.isDynamicEntry, `${feature} must stay lazy`);
   assert(!startup.has(entry.file), `${feature} leaked into the startup bundle`);
 }
-const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'learn-more.html', 'learn-more/ads-popups.html', 'learn-more/data-sources.html', 'learn-more/credits.html', 'learn-more/help-tickets.html', 'help.html', 'credits.html', 'maintenance.html', '404.html', 'beertjie.html'];
+const PAGES = ['index.html', 'cockpit.html', 'schedule.html', 'standings.html', 'drivers.html', 'teams.html', 'other.html', 'other-streams.html', 'private-cockpit.html', 'replays.html', 'replay-cockpit.html', 'live-timing.html', 'learn-more.html', 'learn-more/ads-popups.html', 'learn-more/data-sources.html', 'learn-more/credits.html', 'learn-more/help-tickets.html', 'help.html', 'credits.html', 'maintenance.html', '404.html'];
 
 /* The origin the profiles are written with: the same rule scripts/driver-pages.ts follows. */
 const SITE_ORIGIN = (

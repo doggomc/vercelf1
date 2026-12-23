@@ -199,8 +199,6 @@ async (page) => {
   await page.goto(base + '/discord');
   await page.locator('#viewDiscord.is-active').waitFor();
   check(true, 'Direct Discord route renders its view');
-  await page.goto(base + '/beertjie.html');
-  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Preserved gallery fits the mobile viewport');
   await page.goto(base + '/404.html');
   check(!(await page.title()).includes('United States'), 'Standalone 404 remains a separate page');
   check(errors.length === 0, `No uncaught browser errors (${errors.join('; ')})`);

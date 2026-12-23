@@ -419,7 +419,6 @@ export default defineConfig({
         help: resolve(ROOT, 'help.html'),
         maintenance: resolve(ROOT, 'maintenance.html'),
         notFound: resolve(ROOT, '404.html'),
-        gallery: resolve(ROOT, 'beertjie.html'),
       }
     }
   }

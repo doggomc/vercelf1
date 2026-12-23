@@ -49,7 +49,7 @@ npm run preview   # serve the production build on port 4173
 ## Structure
 
 ```text
-index.html, help.html, maintenance.html, 404.html, beertjie.html
+index.html, help.html, maintenance.html, 404.html
 src/
   main.ts              Thin public-page entry; optional Help notifications
   app.ts               Cockpit/player, navigation, theme and configuration orchestration

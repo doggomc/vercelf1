@@ -134,7 +134,7 @@ const metrics = await page.evaluate(() => ({
 }));
 
 // Route sweep: every page must load with no console or page errors.
-const routes = ['/', '/help.html', '/info', '/discord', '/maintenance.html', '/404.html', '/beertjie.html'];
+const routes = ['/', '/help.html', '/info', '/discord', '/maintenance.html', '/404.html'];
 const routeErrors = {};
 for (const route of routes) {
   const errorsBefore = errors.length;
