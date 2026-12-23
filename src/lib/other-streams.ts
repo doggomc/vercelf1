@@ -156,6 +156,10 @@ export function safeStreamArtwork(value: unknown, base?: string): string | undef
   try {
     const url = new URL(value.trim(), base);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || !isSafePublicHost(url.hostname) || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return undefined;
+    // ImgBB returns a 404 "image not found" PNG for deleted hotlinked posters (e.g. BinTV channels),
+    // so skip it and let cards render local channel sprites, embedded logos, or initials instead.
+    const host = url.hostname.toLowerCase();
+    if (host === 'ibb.co' || host.endsWith('.ibb.co') || host === 'imgbb.com' || host.endsWith('.imgbb.com')) return undefined;
     return url.href;
   } catch { return undefined; }
 }

@@ -705,6 +705,7 @@ body[data-page="other-streams"] .os-stream-card.os-art-card:hover { background:t
 .os-art-initials { display:grid; place-items:center; width:64px; height:64px; border-radius:18px; border:1px solid color-mix(in srgb,var(--tc) 40%,transparent); background:rgba(12,13,16,.5); color:#fff; font:800 23px/1 var(--font-display); }
 .os-art-channel-logo { max-width:45%; max-height:58%; object-fit:contain; }
 .os-art-sprite { position:relative; width:68px; height:48px; overflow:hidden; flex:none; border-radius:10px; background:#f1f2f4; }
+.os-art-sprite.is-light-logo { background:#20232a; }
 .os-art-sprite img { position:absolute; width:680px; height:auto; max-width:none; }
 .os-art-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .25s ease; }
 .os-art-card:hover .os-art-image { transform:scale(1.035); }

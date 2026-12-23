@@ -46,6 +46,10 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(safeStreamArtwork('http://example.com/p.jpg')).toBeUndefined();
     expect(safeStreamArtwork('https://127.0.0.1/p.jpg')).toBeUndefined();
     expect(safeStreamArtwork('https://user:pass@example.com/p.jpg')).toBeUndefined();
+    expect(safeStreamArtwork('https://i.ibb.co/1YTCVJ7W/image.png')).toBeUndefined();
+    expect(safeStreamArtwork('https://ibb.co/example')).toBeUndefined();
+    expect(safeStreamArtwork('https://imgbb.com/example.png')).toBeUndefined();
+    expect(safeStreamArtwork('https://notibb.co/p.png')).toBe('https://notibb.co/p.png');
     expect(safeStreamArtwork('/img/test.png','https://tim-streams.com')).toBe('https://tim-streams.com/img/test.png');
     const sf = parseStreamfreeStreams({streams:[{name:'Team A vs Team B',category:'soccer',league:'League',iframe:'https://strmfree.st/embed/soccer/team-a-vs-team-b',thumbnail_url:'https://streamfree.top/thumbnails/match',team1:{logo:'https://a.espncdn.com/a.png'},team2:{logo:'https://a.espncdn.com/b.png'}}]});
     expect(sf[0].artwork).toBe('https://streamfree.top/thumbnails/match');

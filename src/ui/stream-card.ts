@@ -128,6 +128,7 @@ function createArtworkCard(item: OtherStreamItem, index: number): HTMLAnchorElem
     const spriteIndex = item.provider === 'weelo' ? null : channelSpriteIndex(item.title, item.subtitle);
     if (spriteIndex !== null) {
       const sprite = document.createElement('span'); sprite.className = 'os-art-sprite';
+      if (LIGHT_SPRITES.has(spriteIndex)) sprite.classList.add('is-light-logo');
       const image = document.createElement('img'); image.src = '/assets/channel-logos/channels.webp'; image.alt = ''; image.loading = 'lazy';
       image.style.left = `-${(spriteIndex % 10) * 68}px`; image.style.top = `-${Math.floor(spriteIndex / 10) * 48}px`;
       image.addEventListener('error', () => { sprite.remove(); fallback.appendChild(initials); }, { once: true }); sprite.appendChild(image); fallback.appendChild(sprite);
