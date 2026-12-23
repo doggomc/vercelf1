@@ -83,27 +83,13 @@ function showStreamFailureNotice(): void {
 
 mountCockpitViewerCount();
 
-function isStrippedEmbed(url: string): boolean {
-  return (
-    url.includes('/api/stream/weellz-embed') ||
-    url.includes('/api/stream/embdlol-embed') ||
-    url.includes('/api/stream/strmfree-embed') ||
-    url.includes('/api/stream/ppv-embed')
-  );
-}
-
 function makeStreamIframe(url: string, streamTitle: string): HTMLIFrameElement {
   const frame = document.createElement('iframe');
   frame.src = url;
   frame.allow = IFRAME_ALLOW;
   frame.setAttribute('allow', IFRAME_ALLOW);
   frame.allowFullscreen = true;
-  if (isStrippedEmbed(url)) {
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-    frame.referrerPolicy = 'origin';
-  } else {
-    frame.referrerPolicy = 'origin';
-  }
+  frame.referrerPolicy = 'origin';
   frame.title = streamTitle || 'Live stream';
   return frame;
 }
@@ -168,8 +154,6 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
   let hash = 2166136261; for (const c of label) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
   setCounterContext({ kind: 'other', key: `stream:${(hash >>> 0).toString(36)}`, label });
   const token = ++activeToken;
-  /* f1admin stripped embeds restrict frame-ancestors to *.vercel.app / *.netlify.app,
-     so local dev/preview uses the direct upstream embed URL. */
   const preferFallback = useFallback || isLocalDevHost();
   let targetUrl = activeQuality === 'sd' && resolved.ppvSdUrl ? resolved.ppvSdUrl : (preferFallback ? resolved.fallbackUrl : resolved.embedUrl);
 

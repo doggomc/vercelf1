@@ -11,7 +11,7 @@ type SourceLike = {
   links?: Array<{ provider?: string }>;
   base?: { links: Array<{ provider?: string }> };
 };
-const MAIN_PROVIDERS = new Set(['strmfree', 'weelo', 'weelo-stripped', 'embdlol', 'embdlol-stripped', 'ppv', 'ppv-stripped', 'taifood']);
+const MAIN_PROVIDERS = new Set(['strmfree', 'weelo', 'embdlol', 'ppv', 'taifood']);
 
 export function sourceTier(source: SourceLike): SourceTier {
   if (source.managedAuto) return ['cdnlive','wikisport','westream','ehgembxe'].includes(source.autoProvider || '') ? 'backup' : 'main';

@@ -1,5 +1,4 @@
 import { boxesOverlap, constrainLayoutChange, decodeLayout, encodeLayout, findFreeLayoutSlot, fitLayout16x9, layoutOverlaps, resizeLayout16x9, transformLayoutBox, validateLayout, type LayoutBox } from './custom-layout';
-import { isStreamRelayUrl } from '../lib/stream-relays';
 /* Multiviewer — full-viewport multi-stream theater inspired by Rerace.
    Supports up to 9 simultaneous weellz.live F1 feeds (3x3 ceiling), Grid & Focus ("one big player,
    the rest small") layouts, GPU transform tile transitions, pointer drag-to-swap without reloading
@@ -19,7 +18,6 @@ export interface WeeloStream extends FeedMeta {
   streamId: string;
   label: string;
   live: boolean;
-  stripped?: boolean;
   pasted?: string;
 }
 
@@ -36,14 +34,6 @@ const STATE_KEY = 'freef1_mvx_state_v1';
 
 export const PLAYER = 'https://weellz.live/beta?stream=';
 const ALLOW = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
-const STRIPPED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation';
-const STREAM_API = BACKEND_API;
-
-export function strippedPlayerUrl(streamId: string, apiBase = STREAM_API): string {
-  const base = String(apiBase || '').replace(/\/+$/, '');
-  return `${base}/api/stream/weellz-embed?stream=${encodeURIComponent(streamId)}&v=2`;
-}
-
 export function tileUrl(id: string, muted: boolean, base = ''): string {
   const url = base || `${PLAYER}${id}`;
   try {
@@ -339,7 +329,7 @@ export function init(ctx: any) {
   }
 
   const streams = (): WeeloStream[] => previewMode ? previewFeeds : (ctx.sources || [])
-    .filter((s: any) => (s.weelo || s.weellzUrls?.length) && !s.hidden && !(ctx.relaysDisabled && (s.stripped || /\/api\/stream\/(?:weellz-embed|embdlol-embed|strmfree-embed|ppv-embed)/i.test(String(s.links?.[0]?.url || '')))))
+    .filter((s: any) => (s.weelo || s.weellzUrls?.length) && !s.hidden)
     .map((s: any): WeeloStream => {
       const custom = s.links?.[0]?.provider === 'custom' ? String(s.links[0].url || '') : '';
       const synced = Array.isArray(s.weellzUrls) && s.weellzUrls.length ? String(s.weellzUrls[0] || '') : '';
@@ -349,7 +339,6 @@ export function init(ctx: any) {
       }
       if (!streamId) streamId = String(s.id);
       const id = String(s.id || streamId);
-      const stripped = Boolean(s.stripped) && !custom;
       const meta = describeFeed(s);
       return {
         ...meta,
@@ -357,8 +346,7 @@ export function init(ctx: any) {
         streamId,
         label: String(s.label || meta.title),
         live: custom ? true : !ctx.isSpecialDown(s),
-        stripped,
-        pasted: custom || (stripped ? strippedPlayerUrl(streamId) : synced),
+        pasted: custom || synced,
       };
     });
 
@@ -457,7 +445,7 @@ export function init(ctx: any) {
       const want = on ? 'on' : 'off';
       if (remount && f.dataset.state !== want) {
         const known = byId(id);
-        if (!known?.stripped && !racingLapOrigin(f.src)) {
+        if (!racingLapOrigin(f.src)) {
           const next = tileUrl(known?.streamId || id, !on, known?.pasted);
           if (next !== f.src) {
             markTileLoading(tiles.get(id));
@@ -559,12 +547,7 @@ export function init(ctx: any) {
     f.allow = ALLOW;
     f.setAttribute('allow', ALLOW);
     f.allowFullscreen = true;
-    if (stream.stripped || nextUrl.includes('/api/stream/weellz-embed')) {
-      f.setAttribute('sandbox', STRIPPED_SANDBOX);
-      f.referrerPolicy = 'origin';
-    } else {
-      f.referrerPolicy = 'strict-origin-when-cross-origin';
-    }
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.title = stream.title;
     f.dataset.stream = stream.streamId;
 
@@ -745,18 +728,16 @@ export function init(ctx: any) {
     const renderFeedButton = (s: WeeloStream, faceCard: boolean) => {
       const inGrid = ids.includes(s.id);
       const disabled = !inGrid && full ? ' disabled' : '';
-      const stateCls = `${inGrid ? ' is-on is-in' : ''}${!s.live ? ' is-off' : ''}${s.stripped ? ' is-stripped' : ''}`;
+      const stateCls = `${inGrid ? ' is-on is-in' : ''}${!s.live ? ' is-off' : ''}`;
       const statusText = inGrid ? 'in grid' : s.live ? 'add' : 'off air';
-      const strippedBadge = s.stripped ? '<span class="mvx-feed-strip">Stripped</span>' : '';
       if (faceCard) {
         const surname = s.title.split(/\s+/).slice(-1)[0] || s.title;
         return `<li>
-          <button type="button" class="mvx-feed mvx-feed-face mvx-lib-row${stateCls}" data-mvx-toggle="${escapeText(s.id)}" aria-pressed="${String(inGrid)}" title="${escapeText(s.title)}${s.stripped ? ' · Stripped' : ''}${!s.live ? ' · Off air' : ''}"${disabled}>
+          <button type="button" class="mvx-feed mvx-feed-face mvx-lib-row${stateCls}" data-mvx-toggle="${escapeText(s.id)}" aria-pressed="${String(inGrid)}" title="${escapeText(s.title)}${!s.live ? ' · Off air' : ''}"${disabled}>
             ${renderAvatar(s, true)}
             <span class="mvx-feed-t">${escapeText(surname)}</span>
-            ${strippedBadge}
             ${!s.live ? '<span class="mvx-feed-off">off air</span>' : ''}
-            <span class="mvx-sr">${escapeText(s.label)}${s.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+            <span class="mvx-sr">${escapeText(s.label)} · ${statusText}</span>
             <span class="mvx-feed-ic" aria-hidden="true">${icon(inGrid ? 'check' : 'plus')}</span>
           </button>
         </li>`;
@@ -766,10 +747,10 @@ export function init(ctx: any) {
         <button type="button" class="mvx-feed mvx-lib-row${stateCls}" data-mvx-toggle="${escapeText(s.id)}" aria-pressed="${String(inGrid)}"${disabled}>
           ${renderAvatar(s, false)}
           <span class="mvx-feed-copy">
-            <span class="mvx-feed-t">${escapeText(s.title)} ${strippedBadge}</span>
+            <span class="mvx-feed-t">${escapeText(s.title)}</span>
             <span class="mvx-feed-s">${sub}</span>
           </span>
-          <span class="mvx-sr">${escapeText(s.label)}${s.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+          <span class="mvx-sr">${escapeText(s.label)} · ${statusText}</span>
           <span class="mvx-feed-ic" aria-hidden="true">${icon(inGrid ? 'check' : 'plus')}</span>
         </button>
       </li>`;
@@ -1325,14 +1306,6 @@ export function init(ctx: any) {
     remove,
     wireToggle,
     sync,
-    disableRelays: () => {
-      if (isStreamRelayUrl(parkedSrc)) parkedSrc = '';
-      for (const id of [...ids]) {
-        const frame = frames.get(id);
-        if (frame && /\/api\/stream\/(?:weellz-embed|embdlol-embed|strmfree-embed|ppv-embed)/i.test(frame.src)) remove(id);
-      }
-      sync();
-    },
   };
   ctx.multiViewer = api;
   return api;

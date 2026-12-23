@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, strippedPlayerUrl, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
+import { MAX_TILES, emptyMultiviewMessage, describeFeed, focusLayout, layout, mosaicLayout, stripLayout, tileUrl, racingLapOrigin, postRacingLapAudio } from '../src/features/multiviewer';
 
 describe('multiviewer geometry & feed classification', () => {
   it('provides persistent, accessible idle settings and reduced-motion support', () => {
@@ -23,15 +23,11 @@ describe('multiviewer geometry & feed classification', () => {
     expect(emptyMultiviewMessage(true, true, 'active', null)).toContain('no supported Multiview feeds');
   });
 
-  it('builds muted and unmuted weellz.live and stripped relay tile URLs cleanly', () => {
+  it('builds muted and unmuted direct weellz.live tile URLs cleanly', () => {
     expect(tileUrl('abc123', false)).toBe('https://weellz.live/beta?stream=abc123&autoplay=1&mute=0');
     expect(tileUrl('abc123', true)).toBe('https://weellz.live/beta?stream=abc123&autoplay=1&mute=1');
     expect(tileUrl('abc123', true, 'https://weellz.live/beta?stream=xyz')).toBe(
       'https://weellz.live/beta?stream=xyz&autoplay=1&mute=1',
-    );
-    const strippedBase = strippedPlayerUrl('dflgjhacdfahpgchehacbdacoekfacieee', 'https://admin.freef1.online');
-    expect(tileUrl('dflgjhacdfahpgchehacbdacoekfacieee', false, strippedBase)).toBe(
-      'https://admin.freef1.online/api/stream/weellz-embed?stream=dflgjhacdfahpgchehacbdacoekfacieee&v=2&autoplay=1&mute=0',
     );
   });
 
@@ -142,19 +138,6 @@ describe('multiviewer geometry & feed classification', () => {
       title: 'Data Channel',
       category: 'data',
       badgeKind: 'data',
-    });
-    expect(describeFeed({ id: 'weelo-stripped-max', label: 'Max Verstappen', special: 'onboard', stripped: true })).toMatchObject({
-      title: 'Max Verstappen',
-      subtitle: 'Onboard · Stripped',
-      category: 'onboard',
-      driverKey: 'verstappen',
-      badgeKind: 'driver',
-    });
-    expect(describeFeed({ id: 'weelo-stripped-skyweelo', label: 'Sky Sports (weelo)', special: 'feed', stripped: true })).toMatchObject({
-      title: 'Sky Sports F1',
-      subtitle: 'UK · English · Stripped',
-      category: 'broadcast',
-      badgeKind: 'sky',
     });
   });
   it('allows the multiviewer to open with no feeds and shows an empty state', () => {

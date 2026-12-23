@@ -3,7 +3,6 @@
    nothing: most visitors never see a snapshot field they would use. */
 import type { StreamSource } from './chip-types';
 import { validSdUrl } from './source-quality';
-import { isStreamRelayUrl } from '../lib/stream-relays';
 import { isDirectStreamfreeSkyUrl } from '../lib/direct-streamfree';
 
 export interface ChipOverrides { [id: string]: { label?: string; url?: string } }
@@ -45,7 +44,7 @@ export function applySourceConfig(payload: any, host: {
   render: () => void;
   reload: () => void;
 }) {
-  const signature = JSON.stringify({ disabled: payload?.disabled || [], autoDisabled: payload?.autoDisabled || [], overrides: payload?.overrides || {}, custom: payload?.custom || [], order: payload?.order || [], autoStreams: payload?.autoStreams === true, relaysDisabled: payload?.relaysDisabled === true, autoEntries: payload?.autoEntries || [] });
+  const signature = JSON.stringify({ disabled: payload?.disabled || [], autoDisabled: payload?.autoDisabled || [], overrides: payload?.overrides || {}, custom: payload?.custom || [], order: payload?.order || [], autoStreams: payload?.autoStreams === true, autoEntries: payload?.autoEntries || [] });
   if (signature === previousSignature) return;
   previousSignature = signature;
   const previous = host.sources[host.current()];
@@ -61,13 +60,11 @@ export function applySourceConfig(payload: any, host: {
   const overrides: ChipOverrides = payload?.overrides || {};
   builtins.forEach(source => {
     const override = overrides[source.id];
-    // A control-plane override must not turn the direct stripped Sky source into a relay.
+    // Keep direct Sky StreamFree overrides on approved StreamFree embed URLs.
     setChip(source, ['sky-strmfree','sky-strmfree-stripped'].includes(source.id) && override?.url && !isDirectStreamfreeSkyUrl(override.url) ? {...override, url: undefined} : override);
-    const relayOverride = source.links.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url));
-    source.hidden = payload?.autoStreams === true || disabled.has(source.id) ||
-      (payload?.relaysDisabled === true && ((source.stripped && !source.sandboxDirect) || relayOverride));
+    source.hidden = payload?.autoStreams === true || disabled.has(source.id);
   });
-  custom.forEach(source => { source.hidden = payload?.autoStreams === true || disabled.has(source.id) || (payload?.relaysDisabled === true && source.links.some(link => isStreamRelayUrl(link.url))); });
+  custom.forEach(source => { source.hidden = payload?.autoStreams === true || disabled.has(source.id); });
   const automatic: StreamSource[] = payload?.autoStreams && Array.isArray(payload?.autoEntries) ? payload.autoEntries.flatMap((item: any) => {
     const original: StreamSource = {
     id: item.id, label: item.label, lang: item.tab === 'other' ? 'other' : 'en',
@@ -80,7 +77,7 @@ export function applySourceConfig(payload: any, host: {
     special: ['weelo','embdlol'].includes(item.provider) && /^(?:f1)?driver[\s_-]*tracker$/i.test(item.label) ? 'feed' : ['onboard', 'data', 'feed'].includes(item.special) ? item.special : undefined,
     links: [ ...(item.provider === 'ehgembxe' && /^ehgembxe\/f596f98r-(?:7758|4089|5690)$/.test(item.resolvePath || '') ? [{provider:'ehgembxe', addressing:'dynamic' as const, quality:0, url:item.resolvePath}] : [{ provider: 'custom', quality: 0, url: item.url }]), ...(item.provider === 'embdlol' && /^https:\/\/realembeds\.xyz\/embed\/[A-Za-z0-9_-]{1,100}$/.test(item.url) ? [{provider:'custom', quality:0, url:item.url.replace('https://realembeds.xyz/', 'https://embdlol.st/')}] : []), ...(item.provider === 'weelo' && Array.isArray(item.backups) ? item.backups.filter((url: unknown) => isRacingLapBackup(url)).slice(0,5).map((url: string) => ({ provider: 'custom', quality: 0, url })) : [])]
     };
-    // Keep the direct StreamFree player unsandboxed, without marking it stripped.
+    // Keep the direct StreamFree player unsandboxed, and add the mobile-only sandboxed option.
     // Keep the original ID so Race Control ordering and disabled settings still apply.
     if (item.provider === 'strmfree') return [{...original, sandboxDirect: true}, {...original, id: `${item.id}-sandbox`, sandboxDirect: true, stripped: true}];
     return [original];

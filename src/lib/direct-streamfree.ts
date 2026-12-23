@@ -1,4 +1,4 @@
-/** Only provider-hosted Sky F1 embeds are eligible for the direct stripped source. */
+/** Only provider-hosted Sky F1 embeds are eligible for the direct StreamFree Sky source. */
 export function isDirectStreamfreeSkyUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   try {

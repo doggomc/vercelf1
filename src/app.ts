@@ -7,7 +7,6 @@ import { syncSourceSelection, shouldRetrySelectedSource } from './features/sourc
 import { setCounterContext } from './features/counter-context';
 import { audience } from './features/page-gate';
 import { applyFailover } from './features/failover';
-import { isStreamRelayUrl } from './lib/stream-relays';
 import { setupCustomSelects } from './ui/select';
 import { sourceTier, sourceFallbackOrder } from './features/source-groups';
 import { TEAM_LOGO, TEAM_HEX, TEAM_ALIAS, teams } from './data/teams';
@@ -448,7 +447,7 @@ function taifoodUsable(url: string, source: StreamSource): boolean {
   if (!cataloguesReady) return true;     // before the list answers, judge nothing
   const list = catalogues.taifood || {};
   // The PPV chip's own address comes from the PPV feed, not from the substream channel list.
-  if (source.id === 'ppv' || source.id === 'ppv-stripped' || (source.managedAuto && source.autoProvider === 'ppv')) return true;
+  if (source.id === 'ppv' || (source.managedAuto && source.autoProvider === 'ppv')) return true;
   return taifoodPublishesId(url, list);
 }
 
@@ -491,8 +490,8 @@ interface StreamSource {
   gated?: boolean;              // the 4K chip: resolved server-side, plays through the nudge
   lang?: 'en' | 'other';        // which tab the chip belongs to
   special?: 'onboard' | 'data' | 'feed'; // drawn apart from the broadcaster chips
-  stripped?: boolean;           // marks the user-facing Stripped badge
-  sandboxDirect?: boolean;      // direct StreamFree iframe; never a Render relay
+  stripped?: boolean;           // marks the user-facing Stripped badge (direct sandboxed StreamFree)
+  sandboxDirect?: boolean;      // direct StreamFree iframe; no backend relay
   weelo?: string;               // weelo stream id, when the pool is looked up there
   weellzUrls?: string[];        // live channel URLs synced from weellz.live (primary + backups)
   weellzPending?: boolean;      // true only while weellz.live marks the channel link pending
@@ -535,15 +534,14 @@ async function ensureEmbOnly(): Promise<void> {
 }
 
 /* Sky's SD channel (F1-SkyGBSD) is the HD chip's second quality, not a chip of its own: once the
-   catalogue has named both, the chip grows the same HD / SD switch the automatic row uses. Only
-   the direct player gets it — the stripped relay plays the HD feed — and never a chip Race
-   Control has pointed at a pasted address. */
+   catalogue has named both, the chip grows the same HD / SD switch the automatic row uses — never
+   on a chip Race Control has pointed at a pasted address. */
 function syncEmbSkySd(): void {
   const sdId = catalogues.embdlol.skysd || '';
   const paired = /^[A-Za-z0-9_-]{1,100}$/.test(sdId) && Boolean(catalogues.embdlol.sky)
     && catalogues.embdlol.sky === catalogues.embdlol.fullhd1;
   for (const source of sources) {
-    if (source.embdlol === 'fullhd1' && !source.managedAuto && !source.stripped && !source.custom) {
+    if (source.embdlol === 'fullhd1' && !source.managedAuto && !source.custom) {
       source.sdUrl = paired ? EMBDLOL_EMBED + sdId : undefined;
     }
   }
@@ -592,45 +590,12 @@ const SPECIAL_SOURCES: StreamSource[] = SPECIALS.map(([label, weelo, special, la
   links: [],
 }));
 
-const STRIPPED_SPECIAL_SOURCES: StreamSource[] = SPECIALS.map(([label, weelo, special, lang, id]): StreamSource => ({
-  id: id.replace(/^weelo-/, 'weelo-stripped-'),
-  label,
-  lang,
-  special,
-  stripped: true,
-  weelo,
-  links: [],
-}));
-
-function ppvStrippedEmbedUrl(slug: string, host = 'taifood-blog.asia', apiBase = STREAM_API): string {
-  const cleanSlug = String(slug || '').trim().replace(/^\/+|\/+$/g, '');
-  if (!cleanSlug || /540p/i.test(cleanSlug) || !/^[A-Za-z0-9/_-]{3,160}$/.test(cleanSlug)) return '';
-  const base = String(apiBase || '').replace(/\/+$/, '');
-  const cleanHost = String(host || '').trim().toLowerCase().replace(/^www\./, '');
-  const hostQuery = cleanHost && cleanHost !== 'taifood-blog.asia' ? `&host=${encodeURIComponent(cleanHost)}` : '';
-  return `${base}/api/stream/ppv-embed?slug=${encodeURIComponent(cleanSlug)}${hostQuery}`;
-}
-
-function toStrippedPpvEmbedUrl(rawUrl: string, apiBase = STREAM_API): string {
-  try {
-    const parsed = new URL(String(rawUrl || '').trim());
-    if (parsed.protocol !== 'https:') return '';
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-    const match = parsed.pathname.match(/^\/embed\/([A-Za-z0-9/_-]{3,160})\/?$/);
-    if (!match || /540p/i.test(match[1])) return '';
-    return ppvStrippedEmbedUrl(match[1], host, apiBase);
-  } catch {
-    return '';
-  }
-}
-
 /* ═══ The source list ═══
    Every link here was verified by probe: strmfree/streamfree pages answer 200 with a live player
    shell, cdnlivetv reports channel status, taifood ids come from the live manifests. Anything
    below 720p (taifood's _540p tier, embdlol's 720p German channel) is deliberately absent. */
 const sources: StreamSource[] = [
-  /* The StreamFree Sky player is a direct provider iframe without sandboxing.
-     It never uses Render. */
+  /* Direct StreamFree provider iframes; only sky-strmfree-stripped applies sandbox="allow-scripts" (mobile-only). */
   { id: "sky-strmfree", label: "Sky Sports F1 (StreamFree)", sandboxDirect: true, links: [
       { provider: 'strmfree', quality: 1080, url: 'https://strmfree.st/embed/racing/skyf11080p' },
       { provider: 'strmfree', quality: 1080, url: 'https://streamfree.top/embed/racing/skyf11080p' }
@@ -644,9 +609,6 @@ const sources: StreamSource[] = [
   /* embdlol feeds: a chip names the FEED; the catalogue says which channel carries it today. */
   ...EMB_FEEDS.map((embdlol) => ({ id: `emb-${embdlol}`, label: `${EMB_LABELS[embdlol] || embdlol.toUpperCase()} (EMB)`, embdlol, lang: (EMB_LANG[embdlol] ? 'other' : 'en') as StreamSource['lang'], links: [] })),
   { id: "emb-uhd", label: "F1 UHD 4K", gated: true, links: [] },
-  /* Stripped (ad-free) counterparts of every EMB feed, relayed via /api/stream/embdlol-embed. */
-  ...EMB_FEEDS.map((embdlol) => ({ id: `emb-stripped-${embdlol}`, label: `${EMB_LABELS[embdlol] || embdlol.toUpperCase()} (EMB)`, embdlol, stripped: true, lang: (EMB_LANG[embdlol] ? 'other' : 'en') as StreamSource['lang'], links: [] })),
-  { id: "emb-stripped-uhd", label: "F1 UHD 4K", gated: true, stripped: true, links: [] },
 
   /* Works, but serves heavy advertising, so it sits below the EMB feeds. */
   { id: "sky-f1-uk", label: "Sky Sports F1 UK", rp: "unsafe-url", links: [
@@ -665,7 +627,6 @@ const sources: StreamSource[] = [
 
   /* Onboards and the data channel: the specials block, right after the broadcast feeds. */
   ...SPECIAL_SOURCES,
-  ...STRIPPED_SPECIAL_SOURCES,
 
   /* PPV streams built from https://api.ppv.st/api/streams (main HD feed + non-540p substreams).
      Fallback ids rotate per session, so the live PPV catalogue leads the pool and decides what exists;
@@ -707,44 +668,6 @@ const sources: StreamSource[] = [
       { provider: 'ppv', quality: 1080, taid: 31861 }
   ]},
 
-  /* Stripped (ad-free) counterparts of every PPV feed, relayed via /api/stream/ppv-embed with
-     client-side 1080p segment fetching direct from tiktokcdn.com and edge-cached playlists. */
-  { id: "ppv-stripped", label: "Sky Sports (PPV)", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, ppv: true }
-  ]},
-  { id: "appletv-stripped", label: "AppleTV (PPV)", taifood: "apple", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31865 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31854 }
-  ]},
-  { id: "dazn-stripped", tfLang: "spanish", label: "DAZN (PPV)", taifood: "dazn", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31867 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31856 }
-  ]},
-  { id: "viaplay-stripped", tfLang: "dutch", label: "Viaplay (PPV)", taifood: "viaplay", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31871 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31860 }
-  ]},
-  { id: "sky-italia-stripped", tfLang: "italian", label: "Sky Sport Italia (PPV)", taifood: "sky", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31869 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31858 }
-  ]},
-  { id: "sky-de-stripped", tfLang: "german", label: "Sky Sport F1 DE (PPV)", taifood: "sky", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31868 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31857 }
-  ]},
-  { id: "v-sport-stripped", tfLang: "swedish", label: "V Sport Motor SE (PPV)", taifood: "v", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31870 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31859 }
-  ]},
-  { id: "eleven-stripped", tfLang: "polish", label: "Eleven Sports PL (PPV)", taifood: "eleven", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31873 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31862 }
-  ]},
-  { id: "nova-stripped", tfLang: "czech", label: "Nova Sport CZ (PPV)", taifood: "nova", lang: "other", stripped: true, links: [
-      { provider: 'ppv-stripped', quality: 1080, taid: 31872 },
-      { provider: 'ppv-stripped', quality: 1080, taid: 31861 }
-  ]},
-
   /* WikiSport supplies discovery only; each chip opens the provider iframe directly. */
   ...[1, 2, 3, 4, 5].map((number) => ({
     id: number === 1 ? 'wikisport' : `wikisport-${number}`,
@@ -760,7 +683,6 @@ const sources: StreamSource[] = [
 let multiViewerControl: any = null;
 let autoStreamsActive = false;
 let disabledAutoKeys = new Set<string>();
-let relaysDisabled = false;
 let sourceConfigKnown = false;
 let disabledSourceIds = new Set<string>();
 let autoWindowState: 'unknown' | 'active' | 'closed' | 'unavailable' = 'unknown';
@@ -768,7 +690,7 @@ let autoWindowStart: number | null = null;
 /* A backend that names the focus session has already filtered its list to that session. */
 let autoFocusKnown = false;
 const mobileStreamfree = isMobileDevice(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
-const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && showStreamfreeSource(s, mobileStreamfree) && !(s.managedAuto && !!s.controlKey && disabledAutoKeys.has(s.controlKey)) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && !(relaysDisabled && ((s.stripped && !s.sandboxDirect && s.id !== 'sky-strmfree') || s.links?.some(link => link.provider === 'custom' && isStreamRelayUrl(link.url)))) && (autoStreamsActive ? Boolean(s.managedAuto) && (autoFocusKnown || ((s.autoProvider !== 'ppv' || s.alwaysLive || autoPpvMatchesSession(s.eventSession || s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)))) : !s.managedAuto && !s.hidden);
+const sourceEnabled = (s) => sourceConfigKnown && Boolean(s) && !disabledSourceIds.has(s.id) && showStreamfreeSource(s, mobileStreamfree) && !(s.managedAuto && !!s.controlKey && disabledAutoKeys.has(s.controlKey)) && !(s.sandboxDirect && disabledSourceIds.has(s.id.replace(/-sandbox$/, ''))) && (autoStreamsActive ? Boolean(s.managedAuto) && (autoFocusKnown || ((s.autoProvider !== 'ppv' || s.alwaysLive || autoPpvMatchesSession(s.eventSession || s.label, s.links?.[0]?.url, currentSession?.slug)) && (s.autoProvider !== 'bintv' || !s.eventSession || autoPpvMatchesSession(s.eventSession, '', currentSession?.slug)) && (s.autoProvider !== 'weelo' || autoRacingLapMatchesSession(s.eventSession, s.eventStart, currentSession?.slug, currentSession?.ts)))) : !s.managedAuto && !s.hidden);
 
 /* ═══ Session key ═══
    Every source URL is derived from the live event + session, and the key is stamped onto feeds
@@ -782,7 +704,6 @@ function sessionKey(event = currentEvent, session = currentSession): string {
    iframe and any service worker from serving a cached document from the last session. */
 function stampSession(url: string, key = sessionKey()): string {
   if (!url) return '';
-  if (isStrippedEmbed(url)) return url;
   const hashIndex = url.indexOf('#');
   const hash = hashIndex >= 0 ? url.slice(hashIndex) : '';
   const base = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
@@ -792,7 +713,7 @@ function stampSession(url: string, key = sessionKey()): string {
 
 /* The main source, unless Race Control has switched it off - then the first enabled one. */
 function preferredSourceIndex() {
-  // In Auto-Streams mode built-ins are hidden; prefer the sandboxed Sky F1
+  // In Auto-Streams mode built-ins are hidden; prefer the direct Sky F1
   // entry if discovered, without overriding an already-selected usable feed.
   const automaticSky = sources.findIndex(s => s.managedAuto && s.autoProvider === 'strmfree' && s.sandboxDirect && !s.stripped && isDirectStreamfreeSkyUrl(s.links?.[0]?.url) && sourceEnabled(s));
   if (automaticSky >= 0) return automaticSky;
@@ -866,45 +787,7 @@ function customLink(raw: string): string {
 /* A pasted link plays as given: no 4K prompt, no waiting on a catalogue. */
 const isCustom = (i = currentSource) => sources[i]?.links[0]?.provider === 'custom';
 
-function weeloStrippedEmbedUrl(streamId: string, apiBase = STREAM_API): string {
-  const base = String(apiBase || '').replace(/\/+$/, '');
-  return `${base}/api/stream/weellz-embed?stream=${encodeURIComponent(streamId)}`;
-}
-
-function embdlolStrippedEmbedUrl(rawUrlOrId: string, apiBase = STREAM_API): string {
-  const clean = String(rawUrlOrId || '').trim();
-  if (!clean) return '';
-  const match = clean.match(/\/embed\/([A-Za-z0-9_-]{4,80})(?:[/?#]|$)/i);
-  const id = match ? match[1] : clean;
-  if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return '';
-  const base = String(apiBase || '').replace(/\/+$/, '');
-  return `${base}/api/stream/embdlol-embed?id=${encodeURIComponent(id)}`;
-}
-
-function toStrippedWeeloUrls(urls: string[], fallbackStream?: string): string[] {
-  const out: string[] = [];
-  const pushStream = (sid: string) => {
-    const clean = sid.trim();
-    if (!clean) return;
-    const next = weeloStrippedEmbedUrl(clean);
-    if (!out.includes(next)) out.push(next);
-  };
-  for (const raw of urls) {
-    try {
-      const parsed = new URL(raw, 'https://weellz.live');
-      const sid = parsed.searchParams.get('stream') || '';
-      if (sid) pushStream(sid);
-    } catch (_) {}
-  }
-  if (!out.length && fallbackStream) pushStream(fallbackStream);
-  return out;
-}
-
 function weeloSourceUrls(source: StreamSource): string[] {
-  if (source.stripped) {
-    if (source.weellzPending && (!source.weellzUrls || !source.weellzUrls.length)) return [];
-    return toStrippedWeeloUrls(source.weellzUrls || [], source.weelo);
-  }
   if (source.weellzUrls && source.weellzUrls.length) return source.weellzUrls;
   if (source.weelo) return [`https://weellz.live/beta?stream=${source.weelo}`];
   return [];
@@ -913,12 +796,12 @@ function weeloSourceUrls(source: StreamSource): string[] {
 function weeloPillSignature(): string {
   return sources
     .filter((s) => s.special)
-    .map((s) => `${s.id}|${s.label}|${s.stripped ? 1 : 0}|${s.hidden ? 1 : 0}|${specialDown(s) ? 1 : 0}|${s.weellzPending ? 1 : 0}`)
+    .map((s) => `${s.id}|${s.label}|${s.hidden ? 1 : 0}|${specialDown(s) ? 1 : 0}|${s.weellzPending ? 1 : 0}`)
     .join(';');
 }
 
-/* Apply the latest links fetched from weellz.live onto the Weelo sources (regular + stripped) in memory.
-   Preserves Race Control ids ('weelo-skyweelo', 'weelo-stripped-skyweelo', …) and custom overrides,
+/* Apply the latest links fetched from weellz.live onto the Weelo sources in memory.
+   Preserves Race Control ids ('weelo-skyweelo', …) and custom overrides,
    and never touches #player directly. Returns true when visible pill state changed. */
 function syncWeeloSourcesFromFeed(): boolean {
   const feed = catalogues.weellz;
@@ -956,7 +839,6 @@ function syncWeeloSourcesFromFeed(): boolean {
     const entry = (feed.slots as Record<string, any>)[slot];
     if (!entry) continue;
     applyWeeloEntry(sources.find((s) => s.id === sourceId), entry);
-    applyWeeloEntry(sources.find((s) => s.id === sourceId.replace(/^weelo-/, 'weelo-stripped-')), entry);
   }
 
   /* Match weellz.live driver onboards onto the onboard chips (supporting rotated drivers). */
@@ -975,7 +857,6 @@ function syncWeeloSourcesFromFeed(): boolean {
     if (idx >= 0) {
       const [entry] = remainingOnboards.splice(idx, 1);
       applyWeeloEntry(target, entry);
-      applyWeeloEntry(sources.find((s) => s.id === id.replace(/^weelo-/, 'weelo-stripped-')), entry);
     } else {
       unmatchedIds.push(id);
     }
@@ -985,7 +866,6 @@ function syncWeeloSourcesFromFeed(): boolean {
     const entry = remainingOnboards.shift();
     if (!entry) break;
     applyWeeloEntry(sources.find((s) => s.id === id), entry, true);
-    applyWeeloEntry(sources.find((s) => s.id === id.replace(/^weelo-/, 'weelo-stripped-')), entry, true);
   }
 
   for (const extra of remainingOnboards) {
@@ -1005,35 +885,9 @@ function syncWeeloSourcesFromFeed(): boolean {
         weellzPending: Boolean(extra.pending && !extra.urls.length),
         links: [],
       };
-      const firstStrippedIdx = sources.findIndex((s) => s.special && s.stripped);
-      if (firstStrippedIdx >= 0) sources.splice(firstStrippedIdx, 0, target);
-      else sources.push(target);
+      sources.push(target);
     } else {
       applyWeeloEntry(target, extra);
-    }
-
-    const strippedId = `weelo-stripped-onboard-${slug}`;
-    let strippedTarget = sources.find((s) => s.id === strippedId);
-    if (!strippedTarget) {
-      strippedTarget = {
-        id: strippedId,
-        label: extra.label,
-        lang: 'en',
-        special: 'onboard',
-        stripped: true,
-        weelo: extra.stream || undefined,
-        weellzUrls: extra.urls.slice(),
-        weellzPending: Boolean(extra.pending && !extra.urls.length),
-        links: [],
-      };
-      let lastStrippedIdx = -1;
-      for (let i = 0; i < sources.length; i++) {
-        if (sources[i].special && sources[i].stripped) lastStrippedIdx = i;
-      }
-      if (lastStrippedIdx >= 0) sources.splice(lastStrippedIdx + 1, 0, strippedTarget);
-      else sources.push(strippedTarget);
-    } else {
-      applyWeeloEntry(strippedTarget, extra);
     }
   }
 
@@ -1057,8 +911,7 @@ function linkPool(index: number): string[] {
     return url ? [url] : [];
   }
   if (source.gated) {
-    const rawUrl = resolveLink({ provider: 'embdlol', quality: 0, url: fourKUrl });
-    const url = source.stripped ? embdlolStrippedEmbedUrl(rawUrl) : rawUrl;
+    const url = resolveLink({ provider: 'embdlol', quality: 0, url: fourKUrl });
     return url ? [url] : [];
   }
   const key = sessionKey();
@@ -1087,9 +940,7 @@ function linkPool(index: number): string[] {
     const id = catalogues.embdlol[source.embdlol];
     if (!id && !cataloguesReady) return [];
     links = id
-      ? [source.stripped
-          ? { provider: 'embdlol-stripped', quality: 0, url: embdlolStrippedEmbedUrl(id) }
-          : { provider: 'embdlol', quality: 0, url: EMBDLOL_EMBED + id }, ...(!source.stripped ? [{provider:'embdlol', quality:0, url:EMBDLOL_LEGACY_EMBED + id}] : [])]
+      ? [{ provider: 'embdlol', quality: 0, url: EMBDLOL_EMBED + id }, { provider: 'embdlol', quality: 0, url: EMBDLOL_LEGACY_EMBED + id }]
       : [];
   }
 
@@ -1118,15 +969,11 @@ function linkPool(index: number): string[] {
     : [];
   /* The main Sky Sports (PPV) chip resolves the session-matched HD stream from api.ppv.st/api/streams. */
   const ppvSessionUri = catalogues.ppvSessions?.[canonicalSessionSlug(currentSession?.slug)] || catalogues.ppv;
-  if ((source.id === 'ppv' || source.id === 'ppv-stripped') && ppvSessionUri) live.unshift(ppvSessionUri);
-  const rawPool = links.filter((link) => link.addressing !== 'dynamic')
+  if (source.id === 'ppv' && ppvSessionUri) live.unshift(ppvSessionUri);
+  const pool = links.filter((link) => link.addressing !== 'dynamic')
     .flatMap((link) => (link.taid ? taidCandidates(link.taid) : [resolveLink(link, key)]))
     .filter((url) => Boolean(url) && taifoodUsable(url, source));
-  if (live.length) rawPool.unshift(...live);
-  const isStrippedPpv = Boolean(source.stripped && (source.id === 'ppv-stripped' || source.taifood));
-  const pool = isStrippedPpv
-    ? rawPool.map((url) => stampSession(toStrippedPpvEmbedUrl(url), key)).filter(Boolean)
-    : rawPool;
+  if (live.length) pool.unshift(...live);
   /* A dynamic link is only usable once its token is in hand. These tokens lapse and the provider
      then shows a "Link expired" page, so a stale one is refreshed before its address is offered. */
   for (const link of dynamic) {
@@ -1493,7 +1340,7 @@ function openJoinNudge(onContinue: () => void) {
 async function playFourK(targetIndex?: number) {
   const index = typeof targetIndex === 'number' && targetIndex >= 0
     ? targetIndex
-    : sources.findIndex((source) => source.gated && !source.stripped);
+    : sources.findIndex((source) => source.gated);
   if (index < 0) return;
   // Select immediately and show the standard loading state while the rotating ID resolves.
   // Invalidate the old player so its delayed callbacks cannot bring it back.
@@ -1966,7 +1813,7 @@ function theaterShowControls() {
   }, 3500);
 }
 
-type TheaterFeed = ReturnType<typeof describeFeed> & { index: number; label: string; live: boolean; stripped: boolean };
+type TheaterFeed = ReturnType<typeof describeFeed> & { index: number; label: string; live: boolean };
 /* The drawer's content is rebuilt only when it would look different, so a redraw of the page
    behind it cannot throw away the visitor's scroll position. */
 let theaterListKey = '';
@@ -1995,7 +1842,6 @@ function renderTheaterSources() {
         index: i,
         label: String(s.label || meta.title),
         live: !down,
-        stripped: Boolean(s.stripped),
       };
     });
 
@@ -2006,7 +1852,7 @@ function renderTheaterSources() {
   if (present.has('data')) tabs.push({ id: 'data', label: 'Data & timing' });
   if (!tabs.some((tab) => tab.id === theater.filter)) theater.filter = 'all';
 
-  const key = JSON.stringify([theater.filter, theater.query, currentSource, feeds.map((f) => [f.index, f.title, f.subtitle, f.live, f.stripped])]);
+  const key = JSON.stringify([theater.filter, theater.query, currentSource, feeds.map((f) => [f.index, f.title, f.subtitle, f.live])]);
   if (key === theaterListKey) return;
   theaterListKey = key;
 
@@ -2036,19 +1882,17 @@ function renderTheaterSources() {
 
   const rowFor = (f: TheaterFeed, faceCard: boolean) => {
     const active = f.index === currentSource;
-    const stateCls = `${active ? ' is-on is-in' : ''}${!f.live ? ' is-off' : ''}${f.stripped ? ' is-stripped' : ''}`;
+    const stateCls = `${active ? ' is-on is-in' : ''}${!f.live ? ' is-off' : ''}`;
     const statusText = active ? 'on screen' : f.live ? 'switch' : 'off air';
-    const strippedBadge = f.stripped ? '<span class="mvx-feed-strip">Stripped</span>' : '';
     const mark = `<span class="mvx-feed-ic" aria-hidden="true">${feedIcon(active ? 'check' : 'plus')}</span>`;
     if (faceCard) {
       const surname = f.title.split(/\s+/).slice(-1)[0] || f.title;
       return `<li>
-          <button type="button" class="mvx-feed mvx-feed-face mvx-lib-row${stateCls}" data-theater-source="${f.index}" aria-pressed="${String(active)}" title="${escapeText(f.title)}${f.stripped ? ' · Stripped' : ''}${!f.live ? ' · Off air' : ''}">
+          <button type="button" class="mvx-feed mvx-feed-face mvx-lib-row${stateCls}" data-theater-source="${f.index}" aria-pressed="${String(active)}" title="${escapeText(f.title)}${!f.live ? ' · Off air' : ''}">
             ${renderAvatar(f, true)}
             <span class="mvx-feed-t">${escapeText(surname)}</span>
-            ${strippedBadge}
             ${!f.live ? '<span class="mvx-feed-off">off air</span>' : ''}
-            <span class="mvx-sr">${escapeText(f.label)}${f.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+            <span class="mvx-sr">${escapeText(f.label)} · ${statusText}</span>
             ${mark}
           </button>
         </li>`;
@@ -2058,10 +1902,10 @@ function renderTheaterSources() {
           <button type="button" class="mvx-feed mvx-lib-row${stateCls}" data-theater-source="${f.index}" aria-pressed="${String(active)}">
             ${renderAvatar(f, false)}
             <span class="mvx-feed-copy">
-              <span class="mvx-feed-t">${escapeText(f.title)} ${strippedBadge}</span>
+              <span class="mvx-feed-t">${escapeText(f.title)}</span>
               <span class="mvx-feed-s">${sub}</span>
             </span>
-            <span class="mvx-sr">${escapeText(f.label)}${f.stripped ? ' · Stripped' : ''} · ${statusText}</span>
+            <span class="mvx-sr">${escapeText(f.label)} · ${statusText}</span>
             ${mark}
           </button>
         </li>`;
@@ -2445,21 +2289,10 @@ function iframeCommitted(f) {
   }
 }
 
-function isStrippedEmbed(url: string): boolean {
-  return typeof url === 'string' && (
-    url.includes('/api/stream/weellz-embed') ||
-    url.includes('/api/stream/embdlol-embed') ||
-    url.includes('/api/stream/strmfree-embed') ||
-    url.includes('/api/stream/ppv-embed')
-  );
-}
-
 /* A provider's anti-embed check can read an EMPTY referrer as "sandboxed": ehgembxe answers
    no-referrer with "Remove sandbox attributes on the iframe tag" and mounts no player, while the
    same token plays with an origin referrer (verified in a real browser, not headless). 'origin'
-   sends only our domain — enough to look embedded, and no path or query ever leaves the site.
-   Stripped weellz/embdlol embeds run inside an explicit sandbox with no-referrer so popup/navigation
-   attempts are browser-blocked and direct HLS segment requests send no Referer. */
+   sends only our domain — enough to look embedded, and no path or query ever leaves the site. */
 function makeStreamIframe(url, rp, sandboxDirect = false, directStripped = false) {
   const f = document.createElement("iframe");
   f.src = url;
@@ -2471,9 +2304,6 @@ function makeStreamIframe(url, rp, sandboxDirect = false, directStripped = false
     if (directStripped) f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('scrolling', 'no');
     f.referrerPolicy = 'strict-origin-when-cross-origin';
-  } else if (isStrippedEmbed(url)) {
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-    f.referrerPolicy = 'origin';
   } else {
     f.referrerPolicy = rp || "origin";
   }
@@ -2619,10 +2449,6 @@ function load() {
 
   const videoMime = streamOverride.type === 'webm' ? 'video/webm' : streamOverride.type === 'mp4' ? 'video/mp4' : '';
   if (streamOverride.active && streamOverride.url) {
-    if (relaysDisabled && isStreamRelayUrl(streamOverride.url)) {
-      showNoStream({ blocked: true, title: 'Stream relay disabled', text: 'Race Control has disabled relay playback.' });
-      return;
-    }
     const f = document.createElement(videoMime ? 'video' : 'iframe') as HTMLVideoElement & HTMLIFrameElement;
     if (videoMime) {
       f.controls = true;
@@ -2866,7 +2692,6 @@ let autoConfig: any = null;
 let applyingSiteConfig = false;
 let autoEpoch = 0;
 let autoApplyRevision = 0;
-let relayPlaybackStopped = false;
 let autoNextCheckAt = 0;
 let autoEntries: any[] = [];
 function paintAutoSourceConfig(startManual = false) {
@@ -2883,8 +2708,6 @@ function paintAutoSourceConfig(startManual = false) {
     });
     renderButtons({ quiet: true });
     multiViewerControl?.sync?.();
-    const frame = stageBox?.querySelector('iframe');
-    if (relaysDisabled && (relayPlaybackStopped || (frame && isStreamRelayUrl(frame.getAttribute('src'))))) { relayPlaybackStopped = false; load(); }
     if ((startManual && !autoStreamsActive || playerLoadToken === 0) && !stageBox?.querySelector('iframe, video') && !noStreamEl?.classList.contains('visible')) load();
   }).catch(() => {
     // A blocked or stale lazy chunk must not leave the startup spinner forever.
@@ -2989,13 +2812,6 @@ function applySourceConfig(payload) {
   const autoVisibilityEnabled = [...disabledAutoKeys].some(key => !nextDisabledAutoKeys.has(key));
   disabledAutoKeys = nextDisabledAutoKeys;
   if (autoVisibilityEnabled) { autoEpoch++; autoNextCheckAt = 0; }
-  const wasRelayDisabled = relaysDisabled;
-  relaysDisabled = payload?.relaysDisabled === true;
-  if (!wasRelayDisabled && relaysDisabled) {
-    // Stop active relayed media immediately, including hidden/parked players.
-    stageBox?.querySelectorAll('iframe').forEach(frame => { if (isStreamRelayUrl(frame.getAttribute('src'))) { relayPlaybackStopped = true; frame.src = 'about:blank'; } });
-    multiViewerControl?.disableRelays?.();
-  }
   autoStreamsActive = payload?.autoStreams === true || streamWindowState.active;
   if (wasActive !== autoStreamsActive) { autoEpoch++; autoNextCheckAt = 0; }
   // Hide newly disabled sources immediately, before the lazy catalogue module resolves.
@@ -4070,7 +3886,6 @@ export const featureContext = {
   get currentEvent() { return currentEvent; },
   get currentSession() { return currentSession; },
   sources,
-  get relaysDisabled() { return relaysDisabled; },
   get sourceConfigKnown() { return sourceConfigKnown; },
   get autoStreamsActive() { return autoStreamsActive; },
   get autoWindowState() { return autoWindowState; },

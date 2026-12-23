@@ -17,16 +17,16 @@ describe('direct stripped StreamFree Sky', () => {
     const sources: StreamSource[]=[{id:'sky-strmfree',label:'Sky HD',sandboxDirect:true,links:[{provider:'strmfree',url:direct}]}];
     let current=0;
     const host={sources,current:()=>current,setCurrent:(i:number)=>{current=i},usable:(s:StreamSource|undefined)=>!!s&&!s.hidden,normalize:()=>{current=0},render:()=>{},reload:()=>{}};
-    applySourceConfig({overrides:{'sky-strmfree':{url:'https://admin.freef1.online/api/stream/strmfree-embed?variant=skyf1'}},relaysDisabled:false},host);
+    applySourceConfig({overrides:{'sky-strmfree':{url:'https://admin.freef1.online/api/stream/strmfree-embed?variant=skyf1'}}},host);
     expect(sources[0].links[0].url).toBe(direct);
     expect(sources[0].hidden).toBe(false);
-    applySourceConfig({autoStreams:false,relaysDisabled:true,disabled:[]},host);
+    applySourceConfig({autoStreams:false,disabled:[]},host);
     expect(sources[0]).toMatchObject({id:'sky-strmfree',sandboxDirect:true,hidden:false});
     expect(sources[0].links[0].url).toBe(direct);
-    applySourceConfig({autoStreams:false,relaysDisabled:true,disabled:['sky-strmfree']},host);
+    applySourceConfig({autoStreams:false,disabled:['sky-strmfree']},host);
     expect(sources[0].hidden).toBe(true);
   });
-  it('prefers a discovered sandboxed Sky source in auto mode without selecting another channel', () => {
+  it('prefers a discovered direct Sky source in auto mode without selecting another channel', () => {
     const app=readFileSync(new URL('../src/app.ts',import.meta.url),'utf8');
     const block=app.slice(app.indexOf('function preferredSourceIndex()'),app.indexOf('function normalizeCurrentSource()'));
     const sources=[
@@ -41,11 +41,11 @@ describe('direct stripped StreamFree Sky', () => {
     sources[3].hidden=true;
     expect(context.preferred()).toBe(1);
   });
-  it('creates the direct player without a sandbox and with no scrolling', () => {
+  it('creates the direct player without a sandbox by default and sandboxes only the mobile-only stripped option', () => {
     const app=readFileSync(new URL('../src/app.ts',import.meta.url),'utf8');
     const block=app.slice(app.indexOf('function makeStreamIframe('),app.indexOf('function watchFrameNavigation('));
     const frame:any={attrs:{},setAttribute(k:string,v:string){this.attrs[k]=v;}};
-    const context:any={document:{createElement:()=>frame},IFRAME_ALLOW:'autoplay; fullscreen',isStrippedEmbed:()=>false};
+    const context:any={document:{createElement:()=>frame},IFRAME_ALLOW:'autoplay; fullscreen'};
     runInNewContext(ts.transpile(block,{target:ts.ScriptTarget.ES2022})+';globalThis.make=makeStreamIframe;',context);
     context.make('https://strmfree.st/embed/racing/skyf1',undefined,true);
     expect(frame.src).toBe('https://strmfree.st/embed/racing/skyf1');

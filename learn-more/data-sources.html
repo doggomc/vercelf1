@@ -168,7 +168,7 @@
         <h2>Replays and stream catalogues</h2>
         <p>The replay archive starts with a committed <code>replays-browser.json</code> index. RacingLap's replay API is then requested for fresher entries and cached for five minutes. Fresh records replace the bundled copy of the same session, while older bundled sessions remain available when the provider no longer lists them or cannot be reached.</p>
         <p>Replay player addresses are restricted to supported HTTPS providers and URL shapes. The archive is therefore a catalogue of external players, not a library of video files hosted by FreeF1.</p>
-        <p>Live-stream catalogues are a separate concern. The Race Control backend publishes source configuration and resolves or relays some provider documents, playlists and keys. The broadcasts and media segments themselves remain third-party content. Auto-Streams also uses the race-weekend calendar to decide when discovery is relevant; it is not a source of championship standings or timing data.</p>
+        <p>Live-stream catalogues are a separate concern. The Race Control backend publishes source configuration and provider metadata. The broadcasts and media segments themselves remain third-party content. Auto-Streams also uses the race-weekend calendar to decide when discovery is relevant; it is not a source of championship standings or timing data.</p>
 
         <h2>How the caches work</h2>
         <p>Caching has two different jobs. Short-lived caches prevent duplicate requests and keep active pages responsive. Longer-lived fallbacks preserve the last useful response when an upstream service is unavailable. They are not all intended to make data look live for the same length of time.</p>

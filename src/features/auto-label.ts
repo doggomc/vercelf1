@@ -17,7 +17,6 @@ export function sourceChipDisplay(source: ChipSource): {provider: string; title:
   if (!source.managedAuto && ['sky-strmfree','sky-strmfree-stripped'].includes(source.id)) providerId = 'strmfree';
   if (!source.managedAuto && source.id.startsWith('wikisport')) providerId = 'wikisport';
   if (source.managedCustom || (source.custom && !providerId)) providerId = 'custom';
-  providerId = providerId.replace(/-stripped$/, '');
   const provider = providers[providerId] || (providerId ? providerId.toUpperCase() : 'CUSTOM');
   let title = String(source.label || '').trim() || '-';
   let quality = '';

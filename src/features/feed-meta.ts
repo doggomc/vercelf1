@@ -57,25 +57,24 @@ const DRIVER_MATCHERS: [string, RegExp][] = [
   ['bottas', /\b(bottas|valtteri)\b/i],
 ];
 
-export function describeFeed(source: { id?: string; label: string; special?: string; stripped?: boolean }): FeedMeta {
+export function describeFeed(source: { id?: string; label: string; special?: string }): FeedMeta {
   const raw = String(source.label || '').trim();
   const low = raw.toLowerCase();
-  const withStripped = (sub: string) => (source.stripped ? `${sub} · Stripped` : sub);
 
-  if (/drivers?\s*track|driver\s*tracker|pit\s*lane|tracker/i.test(raw) || source.id === 'weelo-drivers' || source.id === 'weelo-stripped-drivers') {
+  if (/drivers?\s*track|driver\s*tracker|pit\s*lane|tracker/i.test(raw) || source.id === 'weelo-drivers') {
     return {
       title: /drivers?\s*track$/i.test(raw) ? 'Driver Tracker' : raw,
-      subtitle: withStripped('Live GPS map'),
+      subtitle: 'Live GPS map',
       category: 'data',
       driverKey: null,
       badgeKind: 'tracker',
     };
   }
 
-  if (/data\s*channel|telemetry|timing/i.test(raw) || source.id === 'weelo-data' || source.id === 'weelo-stripped-data' || source.special === 'data') {
+  if (/data\s*channel|telemetry|timing/i.test(raw) || source.id === 'weelo-data' || source.special === 'data') {
     return {
       title: 'Data Channel',
-      subtitle: withStripped('Live timing & sectors'),
+      subtitle: 'Live timing & sectors',
       category: 'data',
       driverKey: null,
       badgeKind: 'data',
@@ -87,7 +86,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
       const cleanName = raw.replace(/\s*\((onboard|weelo)\)\s*/ig, '').trim();
       return {
         title: cleanName,
-        subtitle: withStripped('Onboard'),
+        subtitle: 'Onboard',
         category: 'onboard',
         driverKey: key,
         badgeKind: 'driver',
@@ -98,7 +97,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
   if (source.special === 'onboard') {
     return {
       title: raw.replace(/\s*\((onboard|weelo)\)\s*/ig, '').trim() || raw,
-      subtitle: withStripped('Onboard'),
+      subtitle: 'Onboard',
       category: 'onboard',
       driverKey: null,
       badgeKind: 'tv',
@@ -108,7 +107,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
   if (low.includes('sky sports')) {
     return {
       title: 'Sky Sports F1',
-      subtitle: withStripped('UK · English'),
+      subtitle: 'UK · English',
       category: 'broadcast',
       driverKey: null,
       badgeKind: 'sky',
@@ -118,7 +117,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
   if (low.includes('international feed')) {
     return {
       title: 'International Feed',
-      subtitle: withStripped('Multi-audio'),
+      subtitle: 'Multi-audio',
       category: 'broadcast',
       driverKey: null,
       badgeKind: 'f1',
@@ -128,7 +127,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
   if (low.includes('f1 tv') && low.includes('world')) {
     return {
       title: 'F1 TV Live',
-      subtitle: withStripped('F1 Live · English'),
+      subtitle: 'F1 Live · English',
       category: 'broadcast',
       driverKey: null,
       badgeKind: 'f1',
@@ -138,7 +137,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
   if (low.includes('f1 tv') && low.includes('show')) {
     return {
       title: 'F1 TV Shows',
-      subtitle: withStripped('Pre & post-session'),
+      subtitle: 'Pre & post-session',
       category: 'broadcast',
       driverKey: null,
       badgeKind: 'f1',
@@ -147,7 +146,7 @@ export function describeFeed(source: { id?: string; label: string; special?: str
 
   return {
     title: raw.replace(/\s*\(weelo\)\s*/ig, '').trim() || raw,
-    subtitle: withStripped('Live broadcast'),
+    subtitle: 'Live broadcast',
     category: 'broadcast',
     driverKey: null,
     badgeKind: low.includes('f1') ? 'f1' : 'tv',

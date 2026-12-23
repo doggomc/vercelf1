@@ -76,7 +76,7 @@ const WEELO_PLAYERS_URLS = [
 const RACINGLAP_STREAMS_URL = 'https://racinglap.net/api/v1/streams.json';
 const WEELO_FEED_URL = 'https://weelo.live/feed/events.json';
 const RACINGLAP_STATUS_URL = 'https://racinglap.net/api/status.json';
-const PPV_STRIPPED_HOST = 'taifood-blog.asia';
+const PPV_DEFAULT_HOST = 'taifood-blog.asia';
 
 /* Explicit non-F1 motorsport series so e.g. "Formula 2 Monaco Grand Prix" or
    "MotoGP Catalan Grand Prix" stays included while Formula 1 is strictly excluded. */
@@ -264,7 +264,7 @@ export function buildPpvUrls(
   rawHostOrIframe?: string,
   backend = DEFAULT_BACKEND,
 ): { slug: string; host: string; embedUrl: string; fallbackUrl: string } | null {
-  let host = PPV_STRIPPED_HOST;
+  let host = PPV_DEFAULT_HOST;
   let slugCandidate = rawSlug;
 
   const iframeStr = String(rawHostOrIframe || '').trim();
@@ -292,7 +292,7 @@ export function buildPpvUrls(
   return { slug, host, embedUrl: directUrl, fallbackUrl: directUrl };
 }
 
-/** StreamFree embeds are used directly, without the stripped backend player. */
+/** StreamFree embeds are used directly. */
 export function buildStreamfreeUrls(rawId: string, rawHost = 'strmfree.st'): { id: string; host: string; embedUrl: string; fallbackUrl: string } | null {
   const host = String(rawHost || '').trim().toLowerCase();
   if (host !== 'strmfree.st' && host !== 'streamfree.top') return null;
@@ -471,7 +471,7 @@ export function parsePpvStreams(
           key: `ppv:${resolved.slug}`,
           provider: 'ppv',
           id: resolved.slug,
-          host: resolved.host !== PPV_STRIPPED_HOST ? resolved.host : undefined,
+          host: resolved.host !== PPV_DEFAULT_HOST ? resolved.host : undefined,
           ppvHasSd: substreams.some(sub => {
             if (!sub || String(sub.uri_name || '').trim() !== `${resolved.slug}_540p` || !/^\s*SD\s*\|/i.test(String(sub.source_tag || ''))) return false;
             try { const u = new URL(String(sub.iframe || '')); return u.protocol === 'https:' && !u.username && !u.password && !u.port && u.hostname.toLowerCase().replace(/^www\./, '') === resolved.host && u.pathname === `/embed/${resolved.slug}_540p` && !u.search && !u.hash; } catch { return false; }

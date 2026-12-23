@@ -14,7 +14,6 @@ const embFeeds = (app.match(/const EMB_FEEDS = '([^']+)'/) || [, ''])[1].split('
 const ids = [
   ...[...block.matchAll(/\{ id: "([a-z0-9-]+)"/g)].map((m) => m[1]),
   ...embFeeds.map((f) => `emb-${f}`),
-  ...embFeeds.map((f) => `emb-stripped-${f}`),
 ];
 
 describe('source provider branding', () => {
@@ -82,7 +81,7 @@ describe('stream source link pools', () => {
     expect(block).not.toContain('label: "Sky UHD"');
   });
 
-  it('backs Sky HD with normal direct 1080p strmfree and never 2160p strmfree', () => {
+  it('backs Sky HD with direct 1080p strmfree and a mobile-only sandboxed option with no backend relays', () => {
     const skyHd = block.slice(block.indexOf('{ id: "sky-strmfree"'), block.indexOf('{ id: "sky-strmfree-stripped"'));
     expect(block).toContain('{ id: "sky-strmfree-stripped"');
     expect(skyHd).toContain('skyf11080p');
@@ -90,7 +89,10 @@ describe('stream source link pools', () => {
     expect(skyHd).not.toContain('skyf12160p');
     expect(skyHd).toContain('sandboxDirect: true');
     expect(skyHd).not.toContain('/api/stream/strmfree-embed');
-    expect(app).toContain("url.includes('/api/stream/strmfree-embed')");
+    expect(app).not.toContain('/api/stream/strmfree-embed');
+    expect(app).not.toContain('/api/stream/weellz-embed');
+    expect(app).not.toContain('/api/stream/embdlol-embed');
+    expect(app).not.toContain('/api/stream/ppv-embed');
   });
 
   it('keeps every cdnlivetv F1 channel in the pool', () => {
@@ -277,53 +279,17 @@ describe('stream source link pools', () => {
     expect(app).not.toMatch(/play\/eyJ/);
   });
 
-  it('adds stripped Weelo counterparts after the original specials with sandboxed embed URLs', () => {
+  it('contains no stripped counterparts or stream relay endpoints', () => {
     expect(block).toContain('...SPECIAL_SOURCES,');
-    expect(block).toContain('...STRIPPED_SPECIAL_SOURCES,');
-    expect(block.indexOf('...SPECIAL_SOURCES,')).toBeLessThan(block.indexOf('...STRIPPED_SPECIAL_SOURCES,'));
-    expect(app).toContain("id: id.replace(/^weelo-/, 'weelo-stripped-')");
-    expect(app).toContain('/api/stream/weellz-embed?stream=');
-    expect(app).toContain("f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation')");
-    expect(app).toContain("strippedTag.textContent = 'Stripped'");
-  });
-
-  it('adds stripped EMB counterparts alongside existing EMB feeds and 4K UHD', () => {
-    expect(block).toContain('id: `emb-stripped-${embdlol}`');
-    expect(block).toContain('{ id: "emb-stripped-uhd", label: "F1 UHD 4K", gated: true, stripped: true, links: [] }');
-    expect(block.indexOf('{ id: "emb-uhd"')).toBeLessThan(block.indexOf('{ id: "emb-stripped-uhd"'));
-    expect(app).toContain('/api/stream/embdlol-embed?id=');
-    expect(app).toContain("url.includes('/api/stream/embdlol-embed')");
-  });
-
-  it('adds 9 stripped PPV counterparts alongside existing PPV feeds and proxies streams through STREAM_API', () => {
-    const ppvPairs = [
-      ['ppv', 'ppv-stripped', 'Sky Sports (PPV)'],
-      ['appletv', 'appletv-stripped', 'AppleTV (PPV)'],
-      ['dazn', 'dazn-stripped', 'DAZN (PPV)'],
-      ['viaplay', 'viaplay-stripped', 'Viaplay (PPV)'],
-      ['sky-italia', 'sky-italia-stripped', 'Sky Sport Italia (PPV)'],
-      ['sky-de', 'sky-de-stripped', 'Sky Sport F1 DE (PPV)'],
-      ['v-sport', 'v-sport-stripped', 'V Sport Motor SE (PPV)'],
-      ['eleven', 'eleven-stripped', 'Eleven Sports PL (PPV)'],
-      ['nova', 'nova-stripped', 'Nova Sport CZ (PPV)'],
-    ] as const;
-
-    for (const [origId, strippedId, expectedLabel] of ppvPairs) {
-      expect(block).toContain(`{ id: "${origId}"`);
-      expect(block).toContain(`{ id: "${strippedId}"`);
-      expect(block.indexOf(`{ id: "${origId}"`)).toBeLessThan(block.indexOf(`{ id: "${strippedId}"`));
-      const start = block.indexOf(`{ id: "${strippedId}"`);
-      const slice = block.slice(start, start + 260);
-      expect(slice).toContain(`label: "${expectedLabel}"`);
-      expect(slice).toContain('stripped: true');
-      expect(slice).toContain("provider: 'ppv-stripped'");
-      expect(slice).not.toContain('540p');
-    }
-
-    expect(app).toContain('/api/stream/ppv-embed?slug=');
-    expect(app).toContain("url.includes('/api/stream/ppv-embed')");
-    expect(app).toContain('const STREAM_API = BACKEND_API;');
-    expect(app).not.toContain('/api/stream/weellz-embed#');
+    expect(block).not.toContain('STRIPPED_SPECIAL_SOURCES');
+    expect(block).not.toContain('emb-stripped-');
+    expect(block).not.toContain('ppv-stripped');
+    expect(block).not.toContain('weelo-stripped-');
+    expect(block.slice(block.indexOf('...EMB_FEEDS.map'))).not.toContain('stripped: true');
+    expect(app).not.toContain('weellz-embed');
+    expect(app).not.toContain('embdlol-embed');
+    expect(app).not.toContain('ppv-embed');
+    expect(app).not.toContain('strmfree-embed');
 
     const vercelRaw = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
     const vercel = JSON.parse(vercelRaw);

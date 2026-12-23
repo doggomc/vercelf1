@@ -448,7 +448,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(result.items.find(item => item.provider === 'timstreams')?.id).toBe('home-v-away');
   });
 
-  it('adds only live StreamFree variants as direct non-stripped embeds and round trips them to the cockpit', () => {
+  it('adds only live StreamFree variants as direct embeds and round trips them to the cockpit', () => {
     const payload = { streams: [
       { name: 'Alavés vs England', category: 'soccer', league: 'Cup', stream_key: 'alavés-vs-england', sources: [
         { quality: 'FHD', url: 'https://strmfree.st/embed/soccer/alav%C3%A9s-vs-england1080p', live: true, broadcast: 'Main' },

@@ -62,7 +62,7 @@ it('shows normal StreamFree first followed by a direct sandboxed option', () => 
   let index=-1, reloads=0;
   const host = {sources,current:()=>index,setCurrent:(i:number)=>{index=i},usable:(s:StreamSource|undefined)=>!!s&&!s.hidden,normalize:()=>{index=sources.findIndex(s=>!s.hidden)},render:()=>{},reload:()=>{reloads++}};
   const item={id:'auto-strmfree-0123456789abcdef',label:'Sky Sports F1',provider:'strmfree',tag:'FHD',url:'https://strmfree.st/embed/racing/skyf11080p',tab:'en'};
-  const config={autoStreams:true,relaysDisabled:true,disabled:[],autoEntries:[item]};
+  const config={autoStreams:true,disabled:[],autoEntries:[item]};
   applySourceConfig(config,host);
   expect(sources).toHaveLength(2);
   expect(sources[0]).toMatchObject({id:item.id,managedAuto:true,autoProvider:'strmfree',sandboxDirect:true,links:[{url:item.url}]});
@@ -112,7 +112,7 @@ it('preserves RacingLap session information and direct same-feed backup players'
 
 it('pins manual StreamFree first even when an older saved order places it last', () => {
   const sources: StreamSource[] = [
-    {id:'sky-strmfree',label:'Sky',stripped:true,sandboxDirect:true,links:[{provider:'strmfree',url:'https://strmfree.st/embed/racing/skyf11080p'}]},
+    {id:'sky-strmfree',label:'Sky',links:[{provider:'strmfree',url:'https://strmfree.st/embed/racing/skyf11080p'}]},
     {id:'emb-one',label:'EMB',links:[{provider:'embdlol',url:'https://embdlol.st/embed/test'}]},
     {id:'ppv',label:'PPV',links:[{provider:'ppv',url:'https://example.test'}]},
   ];
