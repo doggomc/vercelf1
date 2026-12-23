@@ -854,7 +854,7 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
 /* The hosts the provider's 24/7 feeds point at. They rotate, and each one answers only inside
    the provider's own wrapper, so every one of them is wrapped the same way. */
 const BINTV_PLAYER_HOSTS = ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'];
-const BINTV_EVENT_PLAYER = 'https://bintvapps.pages.dev/player/';
+const BINTV_EVENT_PLAYER = 'https://bintvapp1.pages.dev/player/';
 
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
@@ -866,12 +866,12 @@ export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: 
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encoded.length % 4) % 4));
     const url = new URL(raw);
     // The provider's own player for an event feed, played straight from its page.
-    if (url.protocol === 'https:' && url.hostname === 'bintvapps.pages.dev' && url.pathname === '/player/' && !url.port && !url.username && !url.password && !url.hash && [...url.searchParams.keys()].every(k => k === 'd') && /^[A-Za-z0-9_-]{1,6000}$/.test(url.searchParams.get('d') || '')) return { embedUrl: url.href, fallbackUrl: url.href };
+    if (url.protocol === 'https:' && url.hostname === 'bintvapp1.pages.dev' && url.pathname === '/player/' && !url.port && !url.username && !url.password && !url.hash && [...url.searchParams.keys()].every(k => k === 'd') && /^[A-Za-z0-9_-]{1,6000}$/.test(url.searchParams.get('d') || '')) return { embedUrl: url.href, fallbackUrl: url.href };
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
     const allowed = (BINTV_PLAYER_HOSTS.includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
       (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
     if (!allowed || isFormula1Text(url.pathname)) return null;
-    const embedUrl = `https://bintv-sources.pages.dev/?id=${encodeURIComponent(encoded)}`;
+    const embedUrl = `https://bintv-admin.pages.dev/?id=${encodeURIComponent(encoded)}`;
     return { embedUrl, fallbackUrl: embedUrl };
   } catch { return null; }
 }
@@ -961,7 +961,7 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
       for (const stream of Array.isArray(row.streams) ? row.streams.slice(0,30) : []) {
         try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
           const wrapped=btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-          const url=`https://bintv-sources.pages.dev/?id=${wrapped}`; if(!seen.has(url)){seen.add(url);players.push({label:String(stream.name || 'TimStreams').trim().slice(0,80),url});}
+          const url=`https://bintv-admin.pages.dev/?id=${wrapped}`; if(!seen.has(url)){seen.add(url);players.push({label:String(stream.name || 'TimStreams').trim().slice(0,80),url});}
         } catch { /* Skip invalid players. */ }
       }
     }
@@ -1030,7 +1030,7 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
         const u = new URL(String(stream?.url || ''));
         if (u.protocol !== 'https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname) || BINTV_OFFLINE_CODES.has(u.pathname.slice(1).toLowerCase())) return [];
         const id = btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-        return [{Name:stream.name, Iframe:`https://bintv-sources.pages.dev/?id=${id}`}];
+        return [{Name:stream.name, Iframe:`https://bintv-admin.pages.dev/?id=${id}`}];
       } catch { return []; }
     })
   }))};
@@ -1057,7 +1057,7 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
         const label = String(stream.Name || '').trim().slice(0, 80);
         if (isFormula1Text(label)) continue;
         let wrapper: URL; try { wrapper = new URL(String(stream.Iframe || '')); } catch { continue; }
-        if (wrapper.protocol !== 'https:' || wrapper.hostname !== 'bintv-sources.pages.dev' || wrapper.port || wrapper.username || wrapper.password || wrapper.pathname !== '/' || wrapper.hash || [...wrapper.searchParams.keys()].some(k => k !== 'id') || wrapper.searchParams.getAll('id').length !== 1) continue;
+        if (wrapper.protocol !== 'https:' || wrapper.hostname !== 'bintv-admin.pages.dev' || wrapper.port || wrapper.username || wrapper.password || wrapper.pathname !== '/' || wrapper.hash || [...wrapper.searchParams.keys()].some(k => k !== 'id') || wrapper.searchParams.getAll('id').length !== 1) continue;
         const id = wrapper.searchParams.get('id') || ''; const urls = buildBintvUrls(id);
         const eventId = String(e.ID || '').trim();
         const key = `${section}:${eventId}:${id}`; if (!urls || seen.has(key)) continue;

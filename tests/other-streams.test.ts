@@ -194,7 +194,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   it('adds BinTV events and 24/7 channels with validated player-only URLs', () => {
     const encode = (url: string) => btoa(url).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const id = encode('https://ehgembxe.cfd/bintv/test-123');
-    const wrapper = `https://bintv-sources.pages.dev/?id=${id}`;
+    const wrapper = `https://bintv-admin.pages.dev/?id=${id}`;
     const events = parseBintvStreams({
       'Live Events': [{ID:'ev1',Name:'Teams',Category:'Soccer',Status:'Live',Streams:[{Name:'HD',Iframe:wrapper}]}],
       'Upcoming Events': [{ID:'ev2',Name:'Teams tomorrow',Category:'Basketball',Date:'2026-11-15 18:00 UTC',Streams:[{Name:'HD',Iframe:wrapper}]}],
@@ -202,7 +202,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
         {ID:'ch1',Name:'ESPN',Streams:[{Name:'ESPN',Iframe:wrapper}]},
         {ID:'ch2',Name:'Cartoon Network',Streams:[{Name:'Cartoon',Iframe:wrapper}]},
         {ID:'ch3',Name:'Sky Sports F1',Streams:[{Name:'Sky Sports F1',Iframe:wrapper}]},
-        {ID:'ch4',Name:'Bad Sport',Streams:[{Name:'Bad',Iframe:`https://bintv-sources.pages.dev/?id=${encode('https://evil.example/abc')}`}]},
+        {ID:'ch4',Name:'Bad Sport',Streams:[{Name:'Bad',Iframe:`https://bintv-admin.pages.dev/?id=${encode('https://evil.example/abc')}`}]},
       ],
     });
     expect(events.map(e => e.title)).toEqual(['Teams', 'Teams tomorrow', 'ESPN', 'Cartoon Network']);
@@ -212,11 +212,11 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(events[1]), 'https://www.freef1.online').search);
     expect(resolved?.embedUrl).toBe(events[1].embedUrl);
     expect(resolved?.status).toBe('scheduled');
-    expect(buildBintvUrls(encode('https://ehgembxe.cfd/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
-    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
-    expect(buildBintvUrls(encode('https://prodigyliquise.ddns.net/bintv/test-123'))?.embedUrl).toContain('bintv-sources.pages.dev');
-    expect(buildBintvUrls(encode('https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ'))).toEqual({ embedUrl: 'https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ', fallbackUrl: 'https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ' });
-    expect(buildBintvUrls(encode('https://bintvapps.pages.dev/player/?d=eyJ1IjoiYQ&x=1'))).toBeNull();
+    expect(buildBintvUrls(encode('https://ehgembxe.cfd/bintv/test-123'))?.embedUrl).toContain('bintv-admin.pages.dev');
+    expect(buildBintvUrls(encode('https://shoewiki.click/bintv/test-123'))?.embedUrl).toContain('bintv-admin.pages.dev');
+    expect(buildBintvUrls(encode('https://prodigyliquise.ddns.net/bintv/test-123'))?.embedUrl).toContain('bintv-admin.pages.dev');
+    expect(buildBintvUrls(encode('https://bintvapp1.pages.dev/player/?d=eyJ1IjoiYQ'))).toEqual({ embedUrl: 'https://bintvapp1.pages.dev/player/?d=eyJ1IjoiYQ', fallbackUrl: 'https://bintvapp1.pages.dev/player/?d=eyJ1IjoiYQ' });
+    expect(buildBintvUrls(encode('https://bintvapp1.pages.dev/player/?d=eyJ1IjoiYQ&x=1'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click.evil.example/bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://shoewiki.click/not-bintv/test'))).toBeNull();
     expect(buildBintvUrls(encode('https://evil.example/abc'))).toBeNull();
@@ -232,9 +232,9 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const items = parseBintvStreams(catalogue);
     expect(items).toHaveLength(2);
     expect(items[0].title).toBe('Sport Channel · HD');
-    expect(items[1].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://shoewiki.click/bintv/rotated-1').replace(/=/g,'')}`);
+    expect(items[1].embedUrl).toBe(`https://bintv-admin.pages.dev/?id=${btoa('https://shoewiki.click/bintv/rotated-1').replace(/=/g,'')}`);
     expect(items[0].artwork).toBe('https://cdn.example/channel.jpg');
-    expect(items[0].embedUrl).toBe(`https://bintv-sources.pages.dev/?id=${btoa('https://ehgembxe.cfd/bintv/feed-123').replace(/=/g,'')}`);
+    expect(items[0].embedUrl).toBe(`https://bintv-admin.pages.dev/?id=${btoa('https://ehgembxe.cfd/bintv/feed-123').replace(/=/g,'')}`);
     expect(() => normalizeBintvChannels({})).toThrow();
   });
 
@@ -277,7 +277,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://cdn.example/live.mpd',kid:'11111111111111111111111111111111',key:'22222222222222222222222222222222'}]};
     const id='event-chelsea-vs-arsenal-20261202';
     const url=resolveBintvEventPlayer({matches:[event]},id)!;
-    expect(url).toMatch(/^https:\/\/bintvapps\.pages\.dev\/player\/\?d=/);
+    expect(url).toMatch(/^https:\/\/bintvapp1\.pages\.dev\/player\/\?d=/);
     const inner=new URL(url);
     const data=JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/')));
     expect(data.u).toBe('https://cdn.example/live.mpd');
@@ -309,7 +309,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     const players=resolveBintvEventPlayers({matches:[event]},'event-chelsea-vs-crystal-palace-20261202',nd,tim);
     expect(players.map(p=>p.label)).toEqual(['Tim Live','Main HD','NO DELAY 1 · iOS']);
     const inner=new URL(players[2].url);
-    expect(inner.origin+inner.pathname).toBe('https://bintvapps.pages.dev/player/');
+    expect(inner.origin+inner.pathname).toBe('https://bintvapp1.pages.dev/player/');
     expect(JSON.parse(atob(inner.searchParams.get('d')!.replace(/-/g,'+').replace(/_/g,'/'))).u).toBe('https://cdn.example/delay.m3u8');
   });
 
