@@ -2743,15 +2743,15 @@ async function refreshAutoStreams(controlUpdate = false) {
     autoFocusKnown = Boolean(window.focusSession && typeof window.focusSession.slug === 'string' && window.focusSession.slug);
     autoWindowStart = Number.isFinite(window.start) ? window.start : null;
     if (window.active) {
-      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-admin.pages.dev', 'bintvapp1.pages.dev', 'bintvapps.pages.dev'], timstreams: ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
+      const hosts: Record<string, string[]> = { weelo: ['weellz.live'], ppv: ['taifood-blog.asia'], strmfree: ['strmfree.st', 'streamfree.top'], embdlol: ['realembeds.xyz', 'embdlol.st'], bintv: ['bintv-admin.pages.dev', 'bintvapp1.pages.dev'], timstreams: ['ehgembxe.cfd', 'shoewiki.click', 'prodigyliquise.ddns.net'], cdnlive: ['cdnlivetv.tv'], wikisport: ['siempreon.shop', 'taifood-blog.asia', 'embedsports.me', 'tvpclive.com', 'thedaddy.li'], westream: ['westreamf1.com'], ehgembxe: ['ehgembxe.cfd'] };
       const nextEntries = (Array.isArray(json.streams) ? json.streams : []).slice(0, 200).filter((row: any) => {
         if (!row || !/^auto-(weelo|ppv|strmfree|embdlol|bintv|timstreams|cdnlive|wikisport|westream|ehgembxe)-[a-f0-9]{16}$/.test(row.id) || typeof row.label !== 'string' || !hosts[row.provider]) return false;
         try {
           const url = new URL(row.url);
           if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts[row.provider].includes(url.hostname)) return false;
           if (row.provider === 'bintv') {
-            // BinTV's player wrapper only. The full watch page is never embedded.
-            if (url.hostname === 'bintvapps.pages.dev') return url.pathname === '/' && !url.hash && [...url.searchParams.keys()].every(k => k === 'src') && url.searchParams.getAll('src').length === 1 && /^[a-z0-9-]{1,150}$/.test(url.searchParams.get('src') || '');
+            // BinTV's player wrapper or match page only.
+            if (url.hostname === 'bintvapp1.pages.dev') return !url.search && !url.hash && /^\/matches\/[a-z0-9-]{1,150}\/admin$/i.test(url.pathname);
             if (url.hostname !== 'bintv-admin.pages.dev') return false;
             if (url.pathname !== '/' || url.hash || [...url.searchParams.keys()].some(k => k !== 'id') || url.searchParams.getAll('id').length !== 1) return false;
             const id = url.searchParams.get('id') || '';

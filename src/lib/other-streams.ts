@@ -859,7 +859,7 @@ const BINTV_EVENT_PLAYER = 'https://bintvapp1.pages.dev/player/';
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
-  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const url=`https://bintvapps.pages.dev/?src=${rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '')}`; return {embedUrl:url,fallbackUrl:url}; }
+  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const slug=rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '').replace(/-\d{8}$/, ''); if (!slug) return null; const url=`https://bintvapp1.pages.dev/matches/${slug}/admin`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
   if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
   try {

@@ -193,7 +193,8 @@ async function mountStream(useFallback = false, smoothSwitch = false): Promise<v
       if (!player) throw new Error('BinTV source no longer available');
       if (token !== activeToken || document.getElementById('partialOutageStage')) return;
       if (binMoreSources) {
-        binMoreSources.href = `https://bintvapps.pages.dev/?src=${encodeURIComponent(eventId.slice(6))}`;
+        const slug = eventId.slice(6).replace(/-\d{8}$/, '');
+        binMoreSources.href = `https://bintvapp1.pages.dev/matches/${encodeURIComponent(slug)}/admin`;
         binMoreSources.hidden = false;
       }
       targetUrl = player.url;

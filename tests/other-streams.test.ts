@@ -251,7 +251,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   it('discovers BinTV event pages from the new feed without exposing raw sources', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',teamAFlag:'https://img.example/a.png',teamBFlag:'https://img.example/b.png',event_logo:'http://img.example/league.png',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://media.example/a.mpd'}]};
     const items=parseBintvEventPages({matches:[event,event,{...event,status:'FINISHED'},{...event,event_name:'Formula 1'}]}, Date.parse('2026-12-02T09:00:00Z'));
-    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvapps.pages.dev/?src=chelsea-vs-arsenal-20261202');
+    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvapp1.pages.dev/matches/chelsea-vs-arsenal/admin');
     expect(items[0].teamLogos).toEqual(['https://img.example/a.png','https://img.example/b.png']);
     expect(items[0].tournamentLogo).toBe('https://img.example/league.png');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
