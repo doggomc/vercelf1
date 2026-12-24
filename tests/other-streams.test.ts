@@ -50,6 +50,8 @@ describe('Other streams filtering & private cockpit resolution', () => {
     expect(safeStreamArtwork('https://ibb.co/example')).toBeUndefined();
     expect(safeStreamArtwork('https://imgbb.com/example.png')).toBeUndefined();
     expect(safeStreamArtwork('https://notibb.co/p.png')).toBe('https://notibb.co/p.png');
+    expect(safeStreamArtwork('https://image.discovery.indazn.com/ca/v2/ca/image?id=abc&amp;amp;amp;quality=70'))
+      .toBe('https://image.discovery.indazn.com/ca/v2/ca/image?id=abc&quality=70');
     expect(safeStreamArtwork('/img/test.png','https://tim-streams.com')).toBe('https://tim-streams.com/img/test.png');
     const sf = parseStreamfreeStreams({streams:[{name:'Team A vs Team B',category:'soccer',league:'League',iframe:'https://strmfree.st/embed/soccer/team-a-vs-team-b',thumbnail_url:'https://streamfree.top/thumbnails/match',team1:{logo:'https://a.espncdn.com/a.png'},team2:{logo:'https://a.espncdn.com/b.png'}}]});
     expect(sf[0].artwork).toBe('https://streamfree.top/thumbnails/match');
@@ -246,7 +248,7 @@ describe('Other streams filtering & private cockpit resolution', () => {
         {name:'English', url:'https://prodigyliquise.ddns.net/f596f98r-6977'},
         {name:'Italian', url:'https://prodigyliquise.ddns.net/t5mpn192-6504'},
         {name:'German', url:'https://prodigyliquise.ddns.net/78hy66n6-8198'},
-        {name:'4K HEVC', url:'https://prodigyliquise.ddns.net/c89vxrvc-5087'},
+        {name:'4K HEVC', url:'https://prodigyliquise.ddns.net/c89vxrvc-5087', vip:true},
       ]},
       {url:'dazn-f1', name:'DAZN F1', streams:[
         {name:'TimStreams', url:'https://prodigyliquise.ddns.net/5rvazszz-6983'},
@@ -260,6 +262,8 @@ describe('Other streams filtering & private cockpit resolution', () => {
       'Sky Sports F1 · 4K HEVC',
       'DAZN F1',
     ]);
+    expect(items[3]?.tag).toBe('BinTV · 4K HEVC · VIP');
+    expect(items[0]?.tag).toBe('BinTV · English');
     expect(items.every(i => i.embedUrl.startsWith('https://bintv-admin.pages.dev/?id='))).toBe(true);
   });
 
@@ -282,6 +286,26 @@ describe('Other streams filtering & private cockpit resolution', () => {
     expect(items[0].tournamentLogo).toBe('https://img.example/league.png');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
     expect(buildBintvUrls('event-../../evil')).toBeNull();
+    // Same-side motorsport/F1 cards use eventInfo.eventName and never cross-merge two-team feeds.
+    const sameSide = {event_name:'Formula 1 vs Formula 1',Category:'Motorsport',status:'LIVE',eventInfo:{teamA:'Formula 1',teamB:'Formula 1',eventName:'Formula 1',startTime:'02/12/2026 03:30:00 PM'},streams:[{channel_name:'Sky F1',stream_url:'https://cdn.example/f1.mpd'}]};
+    const f1Pages = parseBintvEventPages({matches:[sameSide]}, Date.parse('2026-12-02T09:00:00Z'));
+    expect(f1Pages.map(x => x.title)).toEqual(['Formula 1']);
+    expect(f1Pages[0]?.embedUrl).toBe('https://bintvapp1.pages.dev/matches/formula-1/admin');
+    const f1Players = resolveBintvEventPlayers({matches:[sameSide]}, f1Pages[0]!.id, null, {events:[{name:'Formula 1 vs Formula 1',time:'2026-12-02T16:30',streams:[{name:'Wrong',url:'https://prodigyliquise.ddns.net/bad-1'}]}]});
+    expect(f1Players.map(x => x.label)).toEqual(['Sky F1']);
+    // TimStreams naive times are parsed in America/New_York (EST = UTC-5 in December: 04:30 EST = 09:30Z).
+    const chelseaPlayers = resolveBintvEventPlayers({matches:[event]}, items[0].id, null, {events:[{name:'Chelsea vs Arsenal',time:'2026-12-02T04:30',streams:[{name:'TimEST',url:'https://prodigyliquise.ddns.net/tim-1'}]}]});
+    expect(chelseaPlayers.some(x => x.label === 'TimEST')).toBe(true);
+    // The same wall-clock time misread as UTC (or UTC+2) would miss the 3h kickoff window — prove EST is used:
+    const missPlayers = resolveBintvEventPlayers({matches:[event]}, items[0].id, null, {events:[{name:'Chelsea vs Arsenal',time:'2026-12-02T09:30',streams:[{name:'WrongTZ',url:'https://prodigyliquise.ddns.net/tim-2'}]}]});
+    expect(missPlayers.some(x => x.label === 'WrongTZ')).toBe(false);
+    // Long base64url-wrapped bintvapp1 player URLs (> 800 encoded chars) still resolve.
+    const longD = 'A'.repeat(900);
+    const wrappedPlayer = Buffer.from(`https://bintvapp1.pages.dev/player/?d=${longD}`).toString('base64url');
+    expect(buildBintvUrls(wrappedPlayer)?.embedUrl).toBe(`https://bintvapp1.pages.dev/player/?d=${longD}`);
+    const longChannel = Buffer.from(`https://prodigyliquise.ddns.net/bintv/${'a'.repeat(160)}`).toString('base64url');
+    expect(buildBintvUrls(longChannel)).not.toBeNull();
+    expect(buildBintvUrls('a'.repeat(801))).toBeNull();
   });
 
   it('creates a separate catalogue card and stable cockpit link for each BinTV event source', () => {
@@ -570,13 +594,32 @@ describe('Other streams filtering & private cockpit resolution', () => {
       '22222222-3333-4444-5555-666666666666',
       '33333333-4444-5555-6666-777777777777',
     ]);
-    expect(parsed[0]?.category).toBe('Motorsport');
+    expect(parsed[0]?.category).toBe('Formula 1');
     expect(parsed[1]?.embedUrl).toBe(
       'https://realembeds.xyz/embed/22222222-3333-4444-5555-666666666666',
     );
     expect(parsed[1]?.fallbackUrl).toBe(
       'https://embdlol.st/embed/22222222-3333-4444-5555-666666666666',
     );
+    // Bare generic keys stay Live Channel and known F1 aliases render clean titles.
+    const aliasParsed = parseEmbdlolStruct({
+      channels: [
+        { id: 'aaaa1111', channelname: 'fullhd1' },
+        { id: 'aaaa2222', channelname: '4k' },
+        { id: 'aaaa3333', channelname: 'F1SkyF1HD' },
+        { id: 'aaaa4444', channelname: 'f1skynz' },
+        { id: 'aaaa5555', channelname: 'skyf1sd' },
+        { id: 'aaaa6666', channelname: 'f1deu' },
+      ],
+    });
+    expect(aliasParsed.map(i => [i.title, i.category])).toEqual([
+      ['Fullhd 1', 'Live Channel'],
+      ['4K', 'Live Channel'],
+      ['Sky Sports F1', 'Formula 1'],
+      ['Sky NZ · F1', 'Formula 1'],
+      ['Sky Sports F1', 'Formula 1'],
+      ['F1 · German', 'Formula 1'],
+    ]);
   });
 
   it('categorises the current EMB broadcaster and MotoGP channels correctly', () => {
@@ -597,7 +640,7 @@ describe('Other streams filtering & private cockpit resolution', () => {
     ]);
     expect(parsed.slice(1, 4).map(item => item.category)).toEqual(['Motorsport', 'Motorsport', 'Motorsport']);
     expect(parsed.slice(5, 7).map(item => item.category)).toEqual(['Motorsport', 'Motorsport']);
-    expect(parsed.slice(8, 10).map(item => item.category)).toEqual(['Motorsport', 'Motorsport']);
+    expect(parsed.slice(8, 10).map(item => item.category)).toEqual(['Formula 1', 'Formula 1']);
     expect(parsed[6]?.tag).toBe('4K UHD');
     expect(new Set(parsed.map(item => item.key)).size).toBe(parsed.length);
     expect(parsed[2]?.embedUrl).toBe('https://realembeds.xyz/embed/channel-2');
@@ -863,6 +906,13 @@ it('uses one RacingLap API request and falls back to old sources only on failure
 
 it('pairs each PPV HD source with its own listed SD source', () => {
   const data={timestamp:1900000000,streams:[{category:'Football',always_live:true,streams:[{name:'Example',uri_name:'example',iframe:'https://taifood-blog.asia/embed/example',source_tag:'HD | Main',substreams:[{uri_name:'example_540p',iframe:'https://taifood-blog.asia/embed/example_540p',source_tag:'SD | Main'},{name:'Example',uri_name:'example/alt',iframe:'https://taifood-blog.asia/embed/example/alt',source_tag:'HD | Alt'},{uri_name:'example/alt_540p',iframe:'https://taifood-blog.asia/embed/example/alt_540p',source_tag:'SD | Alt'}]}]}]};
+  const dupHost = parsePpvStreams({timestamp:1900000000,streams:[{category:'Football',always_live:true,streams:[
+    {name:'Host A',uri_name:'same-slug',iframe:'https://taifood-blog.asia/embed/same-slug'},
+    {name:'Host B',uri_name:'same-slug',iframe:'https://ppv.st/embed/same-slug'},
+  ]}]});
+  expect(dupHost).toHaveLength(2);
+  expect(new Set(dupHost.map(x => x.key)).size).toBe(2);
+  expect(dupHost.map(x => x.key)).toEqual(['ppv:taifood-blog.asia/same-slug', 'ppv:ppv.st/same-slug']);
   const cards=parsePpvStreams(data);
   expect(cards).toHaveLength(2);
   for(const card of cards) {

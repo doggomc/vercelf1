@@ -79,7 +79,7 @@ const RACINGLAP_STATUS_URL = 'https://racinglap.net/api/status.json';
 const PPV_DEFAULT_HOST = 'taifood-blog.asia';
 
 /* Explicit non-F1 motorsport series so e.g. "Formula 2 Monaco Grand Prix" or
-   "MotoGP Catalan Grand Prix" stays included while Formula 1 is strictly excluded. */
+   "MotoGP Catalan Grand Prix" are distinguished from Formula 1 events. */
 const NON_F1_SERIES_RE = /\b(?:formula\s*[234e]\b|f[234]\b|fe\b|moto\s*gp|moto\s*[23e]\b|indycar|nascar|supercars|porsche\s*supercup|supercup|wrc|wec|imsa|dtm|karting)\b/i;
 
 /* Any Formula 1 session, broadcaster channel, or F1 weekend shoulder show. */
@@ -154,8 +154,12 @@ export function isSafePublicHost(rawHost: string): boolean {
 /** Provider artwork is displayed directly, never interpreted as markup or a player URL. */
 export function safeStreamArtwork(value: unknown, base?: string): string | undefined {
   if (typeof value !== 'string' || value.length > 2048 || !value.trim()) return undefined;
+  let cleaned = value.trim();
+  // Unwind repeated &amp; encoding emitted by TimStreams/BinTV logo metadata so query params
+  // like &quality=70 survive intact (bounded loop; never decodes markup characters).
+  for (let i = 0; i < 16 && /&amp;/i.test(cleaned); i++) cleaned = cleaned.replace(/&amp;/gi, '&');
   try {
-    const url = new URL(value.trim(), base);
+    const url = new URL(cleaned, base);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || !isSafePublicHost(url.hostname) || /^\d+(?:\.\d+){3}$/.test(url.hostname)) return undefined;
     // ImgBB returns a 404 "image not found" PNG for deleted hotlinked posters (e.g. BinTV channels),
     // so skip it and let cards render local channel sprites, embedded logos, or initials instead.
@@ -221,25 +225,51 @@ export function formatEmbdlolTitle(channelName: string): string {
 // Keep this mapping provider-specific; the generic formatter is also used by StreamFree.
 const EMB_CHANNEL_TITLES: Readonly<Record<string, string>> = {
   tnt2: 'TNT 2',
+  '4k': '4K',
   mgpthree: 'MotoGP · Feed 3',
   mgpes: 'MotoGP · Spanish',
   mgpde: 'MotoGP · German',
   skyitevent1: 'Sky Italy · Event 1',
   skymotoit: 'Sky Moto · Italy',
   skyf1: 'Sky Sports F1',
+  skyf1en: 'Sky Sports F1',
   skyf1uk: 'Sky Sports F1',
+  f1skyf1hd: 'Sky Sports F1',
+  skyf1sd: 'Sky Sports F1',
+  f1skygbsd: 'Sky Sports F1',
   skyf1uhd: 'Sky Sports F1 UHD',
   skyf1de: 'Sky F1 · German',
   skyf1it: 'Sky F1 · Italian',
+  skyeventit: 'Sky Event · Italy',
+  skyeventit2: 'Sky Event 2 · Italy',
   deuf1: 'Sky F1 · German',
+  f1de: 'Sky F1 · German',
+  f1deu: 'F1 · German',
   espf1: 'DAZN F1 · Spanish',
+  f1esp: 'F1 · Spanish',
   itaf1: 'Sky F1 · Italian',
+  f1ita: 'F1 · Italian',
   daznf1: 'DAZN F1',
+  daznf1hd: 'DAZN F1',
   dznf1: 'DAZN F1',
   f1atvp: 'Apple TV · F1',
+  f1atv: 'Apple TV · F1',
+  f1appletv: 'Apple TV · F1',
   atvf1: 'Apple TV · F1',
+  f1uhd: 'F1 UHD',
   uhdf1: 'F1 UHD',
+  f1506: 'Fox Sports 506 · F1',
   '506f1': 'Fox Sports 506 · F1',
+  f1fox506: 'Fox Sports 506 · F1',
+  f1fox4k: 'Fox Sports 4K · F1',
+  f1skynz: 'Sky NZ · F1',
+  f1drivertracker: 'F1 · Driver Tracker',
+  f1pitlane: 'F1 · Pit Lane',
+  f1lewis: 'F1 · Lewis Hamilton',
+  f1kimi: 'F1 · Kimi Antonelli',
+  f1mixedonboard: 'F1 · Mixed Onboard',
+  f1timingchannel: 'F1 · Data Channel',
+  f1stroll: 'F1 · Lance Stroll',
 };
 
 function formatEmbdlolChannelTitle(rawName: string): string {
@@ -368,14 +398,25 @@ export function parseStreamfreeStreams(payload: unknown, now = Date.now()): Othe
   return items;
 }
 
-function inferChannelCategory(rawName: string, rawCategory?: unknown): string {
+function isExplicitEmbdlolF1Channel(channelName: string): boolean {
+  const raw = String(channelName || '').trim();
+  if (!raw) return false;
+  if (isFormula1Text(raw)) return true;
+  const flat = raw.toLowerCase().replace(/[\s_-]+/g, '');
+  if (/^(?:f[234]|formula[234e]|motogp|moto[23e]|indycar|nascar|wec|wrc|supercup)/.test(flat)) return false;
+  return /^(?:f1|formula1|skyf1|skysportsf1)/.test(flat) ||
+    /^(?:daznf1(?:hd)?|dznf1|deuf1|espf1|itaf1|atvf1|uhdf1|506f1)$/.test(flat);
+}
+
+function inferChannelCategory(displayName: string, rawCategory?: unknown, rawName?: string): string {
   const explicit = String(rawCategory || '').trim();
   if (explicit && !/^(?:embdlol|ppv|weelo|weellz)$/i.test(explicit)) return explicit;
-  const s = rawName.toLowerCase();
+  const s = displayName.toLowerCase();
   if (/\b(?:f2|formula\s*2)\b/.test(s)) return 'Formula 2';
   if (/\b(?:f3|formula\s*3)\b/.test(s)) return 'Formula 3';
+  if (/\bf1\s*academy\b/.test(s)) return 'Motorsport';
+  if (isExplicitEmbdlolF1Channel(rawName || displayName) || isExplicitEmbdlolF1Channel(displayName)) return 'Formula 1';
   if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup|supercars|sky moto)\b/.test(s)) return 'Motorsport';
-  if (rawName.trim() && isEmbdlolF1Channel(rawName)) return 'Motorsport';
   if (/\b(?:ufc|mma|boxing|fight)\b/.test(s)) return 'Combat';
   if (/\b(?:nfl|cfb)\b/.test(s)) return 'American Football';
   if (/\bnba\b/.test(s)) return 'Basketball';
@@ -402,7 +443,7 @@ export function parseEmbdlolStruct(payload: unknown, backend = DEFAULT_BACKEND):
     seen.add(rawId);
 
     const title = formatEmbdlolChannelTitle(rawName);
-    const category = inferChannelCategory(title, entry.category);
+    const category = inferChannelCategory(title, entry.category, rawName);
     const isUhd = /\b(?:uhd|4k)\b/i.test(rawName);
     const tag = isUhd ? '4K UHD' : 'Live HD';
 
@@ -482,7 +523,7 @@ export function parsePpvStreams(
         if (variantViewers > 0) subParts.push(`${variantViewers} watching`);
 
         out.push({
-          key: `ppv:${resolved.slug}`,
+          key: `ppv:${resolved.host}/${resolved.slug}`,
           provider: 'ppv',
           id: resolved.slug,
           host: resolved.host !== PPV_DEFAULT_HOST ? resolved.host : undefined,
@@ -534,7 +575,7 @@ export function isWeeloF1Event(ev: Record<string, unknown>): boolean {
   if (seriesKey === 'f1') return true;
   if (seriesKey === 'f1a' || seriesKey === 'show') return false;
   if (series === 'f1' || series === 'formula 1') return true;
-  if (series === 'f1 academy' || series === 'show') return false;
+  if (series === 'f1 academy' || series === 'show' || series === 'shows') return false;
   const text = `${ev.series || ''} ${ev.series_key || ''} ${ev.name || ''} ${ev.title || ''} ${ev.weekend || ''}`;
   return isFormula1Text(text);
 }
@@ -871,12 +912,13 @@ const BINTV_EVENT_PLAYER = 'https://bintvapp1.pages.dev/player/';
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
   if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId)) { const slug=rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '').replace(/-\d{8}$/, ''); if (!slug) return null; const url=`https://bintvapp1.pages.dev/matches/${slug}/admin`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
-  if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
+  if (!/^[A-Za-z0-9_-]{1,8500}$/.test(encoded)) return null;
   try {
     const raw = atob(encoded.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encoded.length % 4) % 4));
     const url = new URL(raw);
     // The provider's own player for an event feed, played straight from its page.
     if (url.protocol === 'https:' && url.hostname === 'bintvapp1.pages.dev' && url.pathname === '/player/' && !url.port && !url.username && !url.password && !url.hash && [...url.searchParams.keys()].every(k => k === 'd') && /^[A-Za-z0-9_-]{1,6000}$/.test(url.searchParams.get('d') || '')) return { embedUrl: url.href, fallbackUrl: url.href };
+    if (encoded.length > 800) return null;
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
     const allowed = (BINTV_PLAYER_HOSTS.includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
       (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
@@ -893,9 +935,11 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
   if (!Array.isArray(matches)) return [];
   const out: OtherStreamItem[] = [], seen = new Set<string>();
   for (const event of matches.slice(0,2000)) {
-    const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140), category=String(event?.Category || 'Sports').trim().slice(0,80);
+    const info=event?.eventInfo || {}, raw=String(event?.event_name || '').trim(), league=String(info.eventName || '').trim(), category=String(event?.Category || 'Sports').trim().slice(0,80);
     const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
-    if (!name || (a && b && a.toLowerCase()===b.toLowerCase()) || String(event.status || '').toUpperCase()==='FINISHED') continue;
+    const sameSides=Boolean(a && b && a.toLowerCase()===b.toLowerCase());
+    const name=(sameSides ? (league || a || raw) : raw).slice(0,140);
+    if (!name || String(event.status || '').toUpperCase()==='FINISHED') continue;
     const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
     if (!m || !Array.isArray(event.streams) || !event.streams.some((x:any)=>/\.mpd(?:[?#]|$)/i.test(String(x?.stream_url || '')))) continue;
     const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
@@ -936,9 +980,11 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
   const matches=(payload as {matches?:unknown} | null)?.matches;
   if (!Array.isArray(matches)) return [];
   for (const event of matches.slice(0,2000)) {
-    const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140);
+    const info=event?.eventInfo || {}, raw=String(event?.event_name || '').trim(), league=String(info.eventName || '').trim();
     const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
-    if (!name || (a && b && a.toLowerCase() === b.toLowerCase()) || String(event.status || '').toUpperCase() === 'FINISHED') continue;
+    const sameSides=Boolean(a && b && a.toLowerCase()===b.toLowerCase());
+    const name=(sameSides ? (league || a || raw) : raw).slice(0,140);
+    if (!name || String(event.status || '').toUpperCase() === 'FINISHED') continue;
     const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
     if (!m) continue;
     const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
@@ -951,7 +997,7 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
     // Only merge external feeds when both team names and kickoff time match.
     // Avoid fuzzy matches that could put the wrong event in the player.
     const team=(x:unknown)=>String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w && !['fc','cf','afc','sc'].includes(w)).sort().join(' ');
-    const sameTeams=(x:unknown,y:unknown)=>{ const aa=team(a),bb=team(b),xx=team(x),yy=team(y); return Boolean(aa && bb && xx && yy && ((aa===xx && bb===yy)||(aa===yy && bb===xx))); };
+    const sameTeams=(x:unknown,y:unknown)=>{ if (sameSides) return false; const aa=team(a),bb=team(b),xx=team(x),yy=team(y); return Boolean(aa && bb && xx && yy && ((aa===xx && bb===yy)||(aa===yy && bb===xx))); };
     const extra: Array<Record<string,unknown>>=[];
     const nd=(noDelay as {data?:unknown} | null)?.data;
     const records=Array.isArray(nd) ? nd : nd && typeof nd==='object' ? Object.values(nd) : [];
@@ -966,7 +1012,9 @@ export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDela
     }
     const timRows=(timEvents as {events?:unknown} | null)?.events;
     if (Array.isArray(timRows)) for (const row of timRows.slice(0,2000)) {
-      const parts=String(row?.name || '').split(/\s+(?:vs\.?|v|versus)\s+/i), ms=Date.parse(String(row?.time || ''));
+      const rawTime=String(row?.time || '').trim();
+      const parts=String(row?.name || '').split(/\s+(?:vs\.?|v|versus)\s+/i);
+      const ms=parseTimstreamsTime(rawTime) ?? (/(?:Z|[+-]\d\d:?\d\d)$/i.test(rawTime) ? Date.parse(rawTime) : NaN);
       if (parts.length!==2 || !sameTeams(parts[0],parts[1]) || !Number.isFinite(ms) || Math.abs(ms-start)>3*3600000) continue;
       for (const stream of Array.isArray(row.streams) ? row.streams.slice(0,30) : []) {
         try { const u=new URL(String(stream.url || '')); if(u.protocol!=='https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname)) continue;
@@ -1040,7 +1088,7 @@ export function normalizeBintvChannels(payload: unknown): Record<string, unknown
         const u = new URL(String(stream?.url || ''));
         if (u.protocol !== 'https:' || !BINTV_PLAYER_HOSTS.includes(u.hostname) || u.username || u.password || u.port || u.search || u.hash || !/^\/[a-z0-9-]{1,160}$/i.test(u.pathname) || BINTV_OFFLINE_CODES.has(u.pathname.slice(1).toLowerCase())) return [];
         const id = btoa(`https://${u.hostname}/bintv${u.pathname}`).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-        return [{Name:stream.name, Iframe:`https://bintv-admin.pages.dev/?id=${id}`}];
+        return [{Name:stream.name, Iframe:`https://bintv-admin.pages.dev/?id=${id}`, ...(stream?.vip === true ? {VIP:true} : {})}];
       } catch { return []; }
     })
   }))};
@@ -1074,7 +1122,9 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
         const display = sources.length > 1 && label ? `${name} · ${label}` : name;
         const startAt = Number.isFinite(date) ? date : undefined;
         const displayCategory = category || (alwaysLive ? '24/7 Channels' : 'Sports');
-        out.push({ key: `bintv:${key}`, provider: 'bintv', id, title: display, category: displayCategory, subtitle: [displayCategory, label, 'BinTV'].filter(Boolean).join(' · '), tag: label ? `BinTV · ${label}` : 'BinTV', viewers: Math.max(0, Math.min(Number(e.Viewers) || 0, 100000000)), alwaysLive, startAt, status: section === 'Upcoming Events' ? 'scheduled' : 'live', ...urls, color: pickStreamColor('bintv', category), artwork: safeStreamArtwork(e.Poster, 'https://tim-streams.com') });
+        const isVip = stream.VIP === true || stream.vip === true;
+        const tagParts = [label, isVip ? 'VIP' : ''].filter(Boolean);
+        out.push({ key: `bintv:${key}`, provider: 'bintv', id, title: display, category: displayCategory, subtitle: [displayCategory, ...tagParts, 'BinTV'].filter(Boolean).join(' · '), tag: tagParts.length ? `BinTV · ${tagParts.join(' · ')}` : 'BinTV', viewers: Math.max(0, Math.min(Number(e.Viewers) || 0, 100000000)), alwaysLive, startAt, status: section === 'Upcoming Events' ? 'scheduled' : 'live', ...urls, color: pickStreamColor('bintv', category), artwork: safeStreamArtwork(e.Poster, 'https://tim-streams.com') });
       }
     }
   }

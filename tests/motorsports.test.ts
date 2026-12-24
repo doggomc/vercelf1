@@ -28,7 +28,17 @@ describe('motorsports schedule',()=>{
 it('adds Other Streams motorsport and every live non-F1 RacingLap category without mixing their schedules',async()=>{
  const {motorsportDirectoryItems}=await import('../src/lib/motorsports');
  const base={key:'a',provider:'ppv' as const,id:'x',title:'Race',category:'Formula 2',subtitle:'',tag:'PPV',viewers:0,alwaysLive:false,embedUrl:'https://example.test',fallbackUrl:'https://example.test',color:'#000',status:'live' as const};
- const result=motorsportDirectoryItems([base,{...base,key:'b',title:'Football',category:'Football'},{...base,key:'c',provider:'weelo',title:'The F1 Show',category:'Shows'},{...base,key:'d',provider:'weelo',title:'F1 Academy',category:'F1 Academy'},{...base,key:'e',status:'scheduled'}]);
+ const result=motorsportDirectoryItems([
+  base,
+  {...base,key:'b',title:'Football',category:'Football'},
+  {...base,key:'c',provider:'weelo',title:'The F1 Show',category:'Shows'},
+  {...base,key:'d',provider:'weelo',title:'F1 Academy',category:'F1 Academy'},
+  {...base,key:'e',status:'scheduled'},
+  {...base,key:'f1-weelo',provider:'weelo',title:'Qatar Grand Prix · Qualifying',category:'Formula 1'},
+  {...base,key:'f1-bintv',provider:'bintv',title:'Sky Sports F1 · English',category:'24/7 Channels'},
+  {...base,key:'f1-dazn',provider:'bintv',title:'DAZN F1',category:'24/7 Channels'},
+  {...base,key:'f1-strm',provider:'strmfree',title:'Sky Sports F1',category:'Racing'},
+ ]);
  expect(result.map(x=>x.key)).toEqual(['a','c','d']);expect(result[0].category).toBe('Motorsport');
 });
 

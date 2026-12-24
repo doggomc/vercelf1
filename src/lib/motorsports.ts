@@ -1,4 +1,4 @@
-import { buildPrivateCockpitHref, buildWeeloUrls, isDirectoryLive, type OtherStreamItem } from './other-streams';
+import { buildPrivateCockpitHref, buildWeeloUrls, isDirectoryLive, isFormula1Text, isWeeloF1Event, type OtherStreamItem } from './other-streams';
 import { streamCategory } from './stream-categories';
 export type MotorFeed = { name:string; language:string; opens:number|null; href:string; url:string };
 export type MotorEvent = {id:string; series:string; seriesKey:string; weekend:string; session:string; start:number; end:number|null; state:'live'|'upcoming'|'finished'; feeds:MotorFeed[]};
@@ -55,11 +55,17 @@ export function orderMotorsportEvents(events: MotorEvent[]): MotorEvent[] {
   return events.filter(event => event.state !== 'finished').sort((a, b) => rank(a.state) - rank(b.state) || a.start - b.start);
 }
 
-/** Other Streams' Motorsport category, plus all RacingLap live non-F1
+/** Other Streams' non-F1 Motorsport category, plus all RacingLap live non-F1
  * offerings (including F1 Academy and shows), without guessing event matches. */
 export function motorsportDirectoryItems(items:OtherStreamItem[]):OtherStreamItem[] {
   const seen=new Set<string>(); // A feed kept from a failed refresh is listed once, not twice.
-  return items.filter(item => isDirectoryLive(item) && (item.provider==='weelo' || streamCategory(item.category,item.title)==='Motorsport'))
+  const isF1Item=(item:OtherStreamItem)=>{
+    const combined=`${item.category} ${item.title}`;
+    if (/\bf1\s*(?:academy|tv\s*archive)\b/i.test(combined)) return false;
+    if (item.provider==='weelo') return isWeeloF1Event({series:item.category,title:item.title});
+    return /^(?:f1|formula\s*1)$/i.test(item.category.trim()) || isFormula1Text(combined);
+  };
+  return items.filter(item => isDirectoryLive(item) && !isF1Item(item) && (item.provider==='weelo' || streamCategory(item.category,item.title)==='Motorsport'))
     .map(item => ({...item,category:item.provider==='weelo'?item.category:streamCategory(item.category,item.title)}))
     .filter(item => { if (seen.has(item.key)) return false; seen.add(item.key); return true; });
 }
