@@ -122,8 +122,9 @@ const CATEGORY_COLORS: Record<string, string> = {
   combat: '#EF4444',
   mma: '#EF4444',
   boxing: '#EF4444',
-  motorsport: '#38BDF8',
+  'motorsport': '#38BDF8',
   motorsports: '#38BDF8',
+  'formula 1': '#E10600',
   'formula 2': '#38BDF8',
   'formula 3': '#FB923C',
   'porsche supercup': '#C084FC',
@@ -132,7 +133,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 const UPPER_TOKENS = new Set([
   'ufc', 'nfl', 'nba', 'nhl', 'mlb', 'mls', 'wwe', 'aew', 'pga', 'liv', 'atp', 'wta',
-  'ucl', 'uel', 'fa', 'f2', 'f3', 'f4', 'fe', 'gt', 'gt3', 'wec', 'wrc', 'dtm', 'imsa',
+  'ucl', 'uel', 'fa', 'f1', 'f2', 'f3', 'f4', 'fe', 'gt', 'gt3', 'wec', 'wrc', 'dtm', 'imsa',
   'uhd', '4k', 'fhd', 'hd', 'uk', 'usa', 'us', 'es', 'it', 'de', 'fr', 'nl', 'pt', 'tv',
   'espn', 'tnt', 'cbs', 'nbc', 'abc', 'sky', 'dazn', 'tsn', 'sn',
 ]);
@@ -225,6 +226,20 @@ const EMB_CHANNEL_TITLES: Readonly<Record<string, string>> = {
   mgpde: 'MotoGP · German',
   skyitevent1: 'Sky Italy · Event 1',
   skymotoit: 'Sky Moto · Italy',
+  skyf1: 'Sky Sports F1',
+  skyf1uk: 'Sky Sports F1',
+  skyf1uhd: 'Sky Sports F1 UHD',
+  skyf1de: 'Sky F1 · German',
+  skyf1it: 'Sky F1 · Italian',
+  deuf1: 'Sky F1 · German',
+  espf1: 'DAZN F1 · Spanish',
+  itaf1: 'Sky F1 · Italian',
+  daznf1: 'DAZN F1',
+  dznf1: 'DAZN F1',
+  f1atvp: 'Apple TV · F1',
+  atvf1: 'Apple TV · F1',
+  uhdf1: 'F1 UHD',
+  '506f1': 'Fox Sports 506 · F1',
 };
 
 function formatEmbdlolChannelTitle(rawName: string): string {
@@ -290,7 +305,7 @@ export function buildPpvUrls(
   }
 
   const slug = normalizePpvPath(slugCandidate);
-  if (!slug || isFormula1Text(slug)) return null;
+  if (!slug) return null;
 
   const directUrl = `https://${host}/embed/${slug}`;
   return { slug, host, embedUrl: directUrl, fallbackUrl: directUrl };
@@ -304,7 +319,7 @@ export function buildStreamfreeUrls(rawId: string, rawHost = 'strmfree.st'): { i
   try { id = decodeURIComponent(String(rawId || '').trim()); } catch { return null; }
   const parts = id.split('/');
   if (parts.length !== 2 || !/^[a-z0-9-]{1,40}$/i.test(parts[0]) ||
-      !/^[\p{L}\p{N}_-]{1,180}$/u.test(parts[1]) || isFormula1Text(id)) return null;
+      !/^[\p{L}\p{N}_-]{1,180}$/u.test(parts[1])) return null;
   const path = parts.map(encodeURIComponent).join('/');
   const embedUrl = `https://${host}/embed/${path}`;
   return { id, host, embedUrl, fallbackUrl: embedUrl };
@@ -320,7 +335,7 @@ export function parseStreamfreeStreams(payload: unknown, now = Date.now()): Othe
     const title = String(event.name || '').trim();
     const rawCategory = String(event.category || '').trim();
     const league = String(event.league || '').trim();
-    if (!title || !rawCategory || isFormula1Text(`${title} ${rawCategory} ${league} ${event.stream_key || ''}`)) continue;
+    if (!title || !rawCategory) continue;
     const category = formatEmbdlolTitle(rawCategory);
     // The streams catalogue publishes the main player as `iframe`, not a
     // sources array. Additional sources carry their own explicit live flag.
@@ -339,7 +354,6 @@ export function parseStreamfreeStreams(payload: unknown, now = Date.now()): Othe
       if (!built || built.id.split('/')[0].toLowerCase() !== rawCategory.toLowerCase() || seen.has(built.embedUrl)) continue;
       const broadcast = String(source.broadcast || '').trim();
       const quality = String(source.quality || '').trim();
-      if (isFormula1Text(`${broadcast} ${built.id}`)) continue;
       seen.add(built.embedUrl);
       const distinctTitle = sources.filter(s => s && s.live === true).length > 1 && broadcast ? `${title} · ${broadcast}` : title;
       items.push({
@@ -361,6 +375,7 @@ function inferChannelCategory(rawName: string, rawCategory?: unknown): string {
   if (/\b(?:f2|formula\s*2)\b/.test(s)) return 'Formula 2';
   if (/\b(?:f3|formula\s*3)\b/.test(s)) return 'Formula 3';
   if (/\b(?:motogp|indycar|nascar|wec|wrc|supercup|supercars|sky moto)\b/.test(s)) return 'Motorsport';
+  if (rawName.trim() && isEmbdlolF1Channel(rawName)) return 'Motorsport';
   if (/\b(?:ufc|mma|boxing|fight)\b/.test(s)) return 'Combat';
   if (/\b(?:nfl|cfb)\b/.test(s)) return 'American Football';
   if (/\bnba\b/.test(s)) return 'Basketball';
@@ -380,7 +395,7 @@ export function parseEmbdlolStruct(payload: unknown, backend = DEFAULT_BACKEND):
     const rawId = String(entry.id || '').trim();
     const rawName = String(entry.channelname || entry.name || '').trim();
     if (!rawId || !rawName) continue;
-    if (isLowResStream(rawName) || isEmbdlolF1Channel(rawName)) continue;
+    if (isLowResStream(rawName)) continue;
 
     const urls = buildEmbdlolUrls(rawId, backend);
     if (!urls || seen.has(rawId)) continue;
@@ -427,7 +442,6 @@ export function parsePpvStreams(
   for (const group of categories) {
     if (!group || typeof group !== 'object') continue;
     const groupCategory = String(group.category || '').trim() || 'Live Sport';
-    if (isFormula1Text(groupCategory)) continue;
 
     const streams = Array.isArray(group.streams) ? (group.streams as Array<Record<string, unknown>>) : [];
     for (const item of streams) {
@@ -446,9 +460,6 @@ export function parsePpvStreams(
       const parentIframe = String(item.iframe || '').trim();
       const viewers = Math.max(0, Number.parseInt(String(item.viewers || '0'), 10) || 0);
 
-      const combinedCheck = `${category} ${parentName} ${parentTag} ${parentSourceTag} ${parentUri} ${parentIframe}`;
-      if (isFormula1Text(combinedCheck)) continue;
-
       const substreams = Array.isArray(item.substreams) ? (item.substreams as Array<Record<string, unknown>>) : [];
       const pushVariant = (
         uriName: string,
@@ -458,7 +469,6 @@ export function parsePpvStreams(
         variantViewers: number,
       ) => {
         if (isLowResStream(`${uriName} ${iframeUrl} ${sourceTag} ${variantTitle}`)) return;
-        if (isFormula1Text(`${variantTitle} ${sourceTag} ${uriName} ${iframeUrl}`)) return;
         const resolved = buildPpvUrls(uriName, iframeUrl, backend);
         if (!resolved) return;
         const dedupeKey = `${resolved.host}/${resolved.slug}`;
@@ -530,6 +540,7 @@ export function isWeeloF1Event(ev: Record<string, unknown>): boolean {
 }
 
 const WEELO_SERIES_NAMES: Record<string, string> = {
+  f1: 'Formula 1',
   f2: 'Formula 2',
   f3: 'Formula 3',
   psc: 'Porsche Supercup',
@@ -569,7 +580,7 @@ export function parseWeeloEvents(
     if (!ev || typeof ev !== 'object') continue;
     const evId = String(ev.id || '').trim();
     const isLive = evId && liveMap.has(evId) ? Boolean(liveMap.get(evId)) : Boolean(ev.live);
-    if (!isLive || isWeeloF1Event(ev)) continue;
+    if (!isLive) continue;
 
     const rawSeries = String(ev.series || ev.series_key || 'Motorsport').trim();
     const category = WEELO_SERIES_NAMES[rawSeries.toLowerCase()] || rawSeries || 'Motorsport';
@@ -582,7 +593,7 @@ export function parseWeeloEvents(
       const streamId = String(ch.stream || '').trim();
       const chName = String(ch.name || 'Main Feed').trim();
       const lang = String(ch.lang || '').trim();
-      if (!streamId || (isWeeloF1Event(ev))) continue;
+      if (!streamId) continue;
 
       const urls = buildWeeloUrls(streamId, backend);
       if (!urls || seenStreams.has(streamId)) continue;
@@ -590,7 +601,7 @@ export function parseWeeloEvents(
 
       const title = channels.length > 1 ? `${sessionName} · ${chName}` : sessionName;
       const subParts = [category];
-      if (weekend && !isFormula1Text(weekend)) subParts.push(weekend);
+      if (weekend) subParts.push(weekend);
       if (lang) subParts.push(lang.toUpperCase());
       else if (chName) subParts.push(chName);
 
@@ -617,9 +628,8 @@ export function parseWeeloEvents(
 
   for (const ev of feedEvents) {
     if (!ev || typeof ev !== 'object') continue;
-    if (!Boolean(ev.live) || isWeeloF1Event(ev)) continue;
+    if (!Boolean(ev.live)) continue;
     const rawSeries = String(ev.series || 'Motorsport').trim();
-    if (rawSeries.toLowerCase() === 'general' && isFormula1Text(String(ev.title || ''))) continue;
 
     const category = WEELO_SERIES_NAMES[rawSeries.toLowerCase()] || rawSeries || 'Motorsport';
     const eventTitle = String(ev.title || ev.name || 'Live Session').trim();
@@ -635,7 +645,6 @@ export function parseWeeloEvents(
       if (!streamId || seenStreams.has(streamId)) continue;
       const label = String(st.label || 'Feed').trim();
       const language = String(st.language || '').trim();
-      if (isWeeloF1Event(ev)) continue;
       seenStreams.add(streamId);
 
       const title = streams.length > 1 && label ? `${eventTitle} · ${label}` : eventTitle;
@@ -685,7 +694,7 @@ export const RACINGLAP_ARCHIVE: OtherStreamItem = (() => {
   };
 })();
 
-/** RacingLap API: only currently live non-F1 sessions, including F1 Academy and shows. */
+/** RacingLap API: currently live sessions, including Formula 1, F1 Academy, and shows. */
 export function parseRacingLapOther(payload: unknown, now = Date.now()): OtherStreamItem[] {
   const data=payload as {api?:string;version?:number;events?:unknown[]};
   if (!data || data.api !== 'racinglap' || data.version !== 1 || !Array.isArray(data.events)) throw new Error('Invalid RacingLap catalogue');
@@ -693,9 +702,10 @@ export function parseRacingLapOther(payload: unknown, now = Date.now()): OtherSt
   for (const raw of data.events) {
     if (!raw || typeof raw !== 'object') continue;
     const e=raw as Record<string,any>, series=e.series;
-    if (!series || typeof series !== 'object' || typeof series.key !== 'string' || !series.key || (series.key.toLowerCase()==='f1' || /^(?:f1|formula\s*1)$/i.test(String(series.name || '').trim())) || e.state!=='live' || !Array.isArray(e.channels)) continue;
+    if (!series || typeof series !== 'object' || typeof series.key !== 'string' || !series.key || e.state!=='live' || !Array.isArray(e.channels)) continue;
     const seriesName=String(series.name || series.key).trim().slice(0,80) || 'Motorsport';
-    const category=series.key.toLowerCase()==='show'?'Shows':series.key.toLowerCase()==='f1a'?'F1 Academy':seriesName;
+    const keyLower=series.key.toLowerCase();
+    const category=keyLower==='show'?'Shows':keyLower==='f1a'?'F1 Academy':keyLower==='f1'?'Formula 1':seriesName;
     const session=String(e.session || 'Live Session').trim().slice(0,100);
     const weekend=String(e.weekend || '').trim().slice(0,100);
     for (const ch of e.channels) {
@@ -740,7 +750,7 @@ export function parseTimstreamsTime(raw: unknown): number | null {
 /** Embed the provider's own event page so it controls feed selection and updates. */
 export function buildTimstreamsUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
   const id = String(rawId || '').trim();
-  if (!/^[a-z0-9][a-z0-9-]{0,159}$/i.test(id) || isFormula1Text(id)) return null;
+  if (!/^[a-z0-9][a-z0-9-]{0,159}$/i.test(id)) return null;
   const url = `https://tim-streams.com/watch/${encodeURIComponent(id)}`;
   return { embedUrl: url, fallbackUrl: url };
 }
@@ -782,7 +792,7 @@ export function parseTimstreamsEvents(payload: unknown): OtherStreamItem[] {
     const startAt = parseTimstreamsTime(event.time);
     const streams = Array.isArray(event.streams) ? event.streams as Array<Record<string, unknown>> : [];
     if (!title || !startAt || event.vip === true || !streams.some(stream => stream && stream.vip !== true && typeof stream.url === 'string' && /^https:\/\//i.test(stream.url))) continue;
-    if (seen.has(id) || isFormula1Text(`${title} ${id} ${category}`)) continue;
+    if (seen.has(id)) continue;
     const urls = buildTimstreamsUrls(id);
     if (!urls) continue;
     seen.add(id);
@@ -794,7 +804,7 @@ export function parseTimstreamsEvents(payload: unknown): OtherStreamItem[] {
 /** ZLive publishes a CORS-enabled manifest and a player-only embed API. */
 export function buildZliveUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
   const id = String(rawId || '').trim();
-  if (!/^[a-z0-9_-]{1,150}$/i.test(id) || isFormula1Text(id)) return null;
+  if (!/^[a-z0-9_-]{1,150}$/i.test(id)) return null;
   const url = `https://zlive.st/embed/${encodeURIComponent(id)}`;
   return { embedUrl: url, fallbackUrl: url };
 }
@@ -810,7 +820,7 @@ export function parseZliveSports(payload: unknown): OtherStreamItem[] {
     // ZLive masks the SuperSport name in some listings; keep its player ID unchanged.
     const title = String(channel.name || '').trim().replace(/^s\*persports?\b/i, 'SuperSport').slice(0, 140);
     const group = String(channel.sport || '').trim();
-    if (channel.live !== true || !title || isFormula1Text(`${title} ${id} ${group}`) || isLowResStream(`${title} ${channel.quality || ''}`) || seen.has(id)) continue;
+    if (channel.live !== true || !title || isLowResStream(`${title} ${channel.quality || ''}`) || seen.has(id)) continue;
     const category = /^sports?$/i.test(group) ? 'Sports' : group === 'Kids' ? 'Kids' : '24/7 Channels';
     const urls = buildZliveUrls(id);
     if (!urls) continue;
@@ -825,7 +835,7 @@ export function parseZliveSports(payload: unknown): OtherStreamItem[] {
 /** AuraSports publishes sports events and a player-only embed endpoint. */
 export function buildAuraUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
   const id = String(rawId || '').trim();
-  if (!/^[a-z0-9_-]{1,160}$/i.test(id) || isFormula1Text(id)) return null;
+  if (!/^[a-z0-9_-]{1,160}$/i.test(id)) return null;
   const url = `https://play.aurasportsplayer.cfd/event/${encodeURIComponent(id)}`;
   return { embedUrl: url, fallbackUrl: url };
 }
@@ -842,7 +852,7 @@ export function parseAuraEvents(payload: unknown): OtherStreamItem[] {
       const category = String(event.league_name || event.category || group.category_name || 'Sports').trim().slice(0, 80);
       const state = String(event.status || '').toLowerCase();
       const startAt = Number(event.date);
-      if (!title || seen.has(id) || !['live', 'scheduled'].includes(state) || !Number.isFinite(startAt) || startAt < 1e12 || startAt > 4e12 || isFormula1Text(`${title} ${id} ${category}`)) continue;
+      if (!title || seen.has(id) || !['live', 'scheduled'].includes(state) || !Number.isFinite(startAt) || startAt < 1e12 || startAt > 4e12) continue;
       const urls = buildAuraUrls(id); if (!urls) continue;
       seen.add(id);
       items.push({ key: `aura:${id}`, provider: 'aura', id, title, category, subtitle: `${category} · Aura Sports`, tag: 'Aura Sports', viewers: 0, alwaysLive: false, startAt, status: state === 'live' ? 'live' : 'scheduled', ...urls, color: pickStreamColor('aura', category), artwork: safeStreamArtwork(event.thumbnail), teamLogos: streamTeamLogos((event.teams as any)?.home?.badge, (event.teams as any)?.away?.badge), league: category });
@@ -859,7 +869,7 @@ const BINTV_EVENT_PLAYER = 'https://bintvapp1.pages.dev/player/';
 /** BinTV wraps player URLs in a base64url parameter. Resolve only recognised
  * player hosts and paths; never let a crafted cockpit link select an arbitrary URL. */
 export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
-  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId) && !isFormula1Text(rawId)) { const slug=rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '').replace(/-\d{8}$/, ''); if (!slug) return null; const url=`https://bintvapp1.pages.dev/matches/${slug}/admin`; return {embedUrl:url,fallbackUrl:url}; }
+  if (/^event-[a-z0-9-]{1,150}(?:--src-[a-f0-9]{8})?$/.test(rawId)) { const slug=rawId.slice(6).replace(/--src-[a-f0-9]{8}$/, '').replace(/-\d{8}$/, ''); if (!slug) return null; const url=`https://bintvapp1.pages.dev/matches/${slug}/admin`; return {embedUrl:url,fallbackUrl:url}; }
   const encoded = String(rawId || '').trim();
   if (!/^[A-Za-z0-9_-]{1,800}$/.test(encoded)) return null;
   try {
@@ -870,7 +880,7 @@ export function buildBintvUrls(rawId: string): { embedUrl: string; fallbackUrl: 
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
     const allowed = (BINTV_PLAYER_HOSTS.includes(url.hostname) && /^\/bintv\/[a-z0-9-]{1,160}$/i.test(url.pathname)) ||
       (['realembeds.xyz','embdlol.st'].includes(url.hostname) && /^\/embed\/[a-z0-9_-]{4,80}$/i.test(url.pathname));
-    if (!allowed || isFormula1Text(url.pathname)) return null;
+    if (!allowed) return null;
     const embedUrl = `https://bintv-admin.pages.dev/?id=${encodeURIComponent(encoded)}`;
     return { embedUrl, fallbackUrl: embedUrl };
   } catch { return null; }
@@ -885,7 +895,7 @@ export function parseBintvEventPages(payload: unknown, now = Date.now()): OtherS
   for (const event of matches.slice(0,2000)) {
     const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140), category=String(event?.Category || 'Sports').trim().slice(0,80);
     const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
-    if (!name || (a && b && a.toLowerCase()===b.toLowerCase()) || isFormula1Text(`${name} ${info.eventName || ''} ${category}`) || String(event.status || '').toUpperCase()==='FINISHED') continue;
+    if (!name || (a && b && a.toLowerCase()===b.toLowerCase()) || String(event.status || '').toUpperCase()==='FINISHED') continue;
     const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
     if (!m || !Array.isArray(event.streams) || !event.streams.some((x:any)=>/\.mpd(?:[?#]|$)/i.test(String(x?.stream_url || '')))) continue;
     const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
@@ -922,13 +932,13 @@ export function expandBintvEventCards(payload: unknown, noDelay?: unknown, timEv
 }
 
 export function resolveBintvEventPlayers(payload: unknown, rawId: string, noDelay?: unknown, timEvents?: unknown): BinTVEventPlayer[] {
-  if (!/^event-[a-z0-9-]{1,150}$/.test(rawId) || isFormula1Text(rawId)) return [];
+  if (!/^event-[a-z0-9-]{1,150}$/.test(rawId)) return [];
   const matches=(payload as {matches?:unknown} | null)?.matches;
   if (!Array.isArray(matches)) return [];
   for (const event of matches.slice(0,2000)) {
     const info=event?.eventInfo || {}, name=String(event?.event_name || '').trim().slice(0,140);
     const a=String(info.teamA || '').trim(), b=String(info.teamB || '').trim();
-    if (!name || (a && b && a.toLowerCase() === b.toLowerCase()) || isFormula1Text(`${name} ${info.eventName || ''} ${event.Category || ''}`) || String(event.status || '').toUpperCase() === 'FINISHED') continue;
+    if (!name || (a && b && a.toLowerCase() === b.toLowerCase()) || String(event.status || '').toUpperCase() === 'FINISHED') continue;
     const m=String(info.startTime || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i);
     if (!m) continue;
     const h=Number(m[4])%12+(m[7].toUpperCase()==='PM'?12:0);
@@ -1007,7 +1017,7 @@ export async function fetchBintvEventPlayers(id: string, fetchImpl: typeof fetch
  *  channel that comes back stays hidden until the list is measured again. */
 const BINTV_OFFLINE_CODES = new Set([
   '1gv2rhxc-4292', '2p9ptshb-3537', '3zhczzbl-9086', '5u81h0on-8286',
-  '6dw9r22a-7192', '78hy66n6-8198', '8duxc8wz-191', '9bn5lr9r-5959',
+  '6dw9r22a-7192', '8duxc8wz-191', '9bn5lr9r-5959',
   '9z4cqq8i-8179', 'adfmf81h-6160', 'ahl77cgo-3597', 'b6a3cjbx-9022',
   'bje2rae0-84', 'bsudwrf4-653', 'bwmdfd5u-3733', 'dbo09jwh-5404',
   'dnr1b6k5-3961', 'dxclfs9n-2151', 'fcxpeb2i-9275', 'gbw09ann-983',
@@ -1047,7 +1057,7 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
       const e = raw as Record<string, unknown>;
       const name = String(e.Name || '').trim().slice(0, 140), category = String(e.Category || '').trim().slice(0, 80);
       const alwaysLive = section === '24/7 Channels';
-      if (!name || isFormula1Text(`${name} ${category} ${e.ID || ''}`)) continue;
+      if (!name) continue;
       const starts = String(e.Date || '').trim();
       const date = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/.test(starts) ? Date.parse(starts.replace(' ', 'T').replace(' UTC', ':00Z')) : NaN;
       const sources = Array.isArray(e.Streams) ? e.Streams : [];
@@ -1055,7 +1065,6 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
         if (!source || typeof source !== 'object') continue;
         const stream = source as Record<string, unknown>;
         const label = String(stream.Name || '').trim().slice(0, 80);
-        if (isFormula1Text(label)) continue;
         let wrapper: URL; try { wrapper = new URL(String(stream.Iframe || '')); } catch { continue; }
         if (wrapper.protocol !== 'https:' || wrapper.hostname !== 'bintv-admin.pages.dev' || wrapper.port || wrapper.username || wrapper.password || wrapper.pathname !== '/' || wrapper.hash || [...wrapper.searchParams.keys()].some(k => k !== 'id') || wrapper.searchParams.getAll('id').length !== 1) continue;
         const id = wrapper.searchParams.get('id') || ''; const urls = buildBintvUrls(id);
@@ -1076,7 +1085,7 @@ export function parseBintvStreams(payload: unknown): OtherStreamItem[] {
  * let the provider's player handle playback, with no video relay or site chat. */
 export function buildNtvUrls(rawId: string): { embedUrl: string; fallbackUrl: string } | null {
   const slug = normalizePpvPath(rawId);
-  if (!slug || isFormula1Text(slug)) return null;
+  if (!slug) return null;
   const url = `https://taifood-blog.asia/embed/${slug}`;
   return { embedUrl: url, fallbackUrl: url };
 }
@@ -1089,11 +1098,10 @@ export function parseNtvRaptor(payload: unknown, now = Date.now()): OtherStreamI
     if (!raw || typeof raw !== 'object') continue;
     const event = raw as Record<string, unknown>;
     const name = String(event.title || '').trim().slice(0, 140), category = String(event.category || '').trim().slice(0, 80);
-    const eventId = String(event.id || '');
     const alwaysLive = /24\/7/i.test(String(event.tournament || ''));
     const live = event.live === true || String(event.status || '').toLowerCase() === 'live';
     const startAt = Number(event.date);
-    if (!name || !category || isFormula1Text(`${name} ${category} ${eventId}`)) continue;
+    if (!name || !category) continue;
     if (!live && (!Number.isFinite(startAt) || startAt <= now || startAt > 4e12)) continue;
     const sources = Array.isArray(event.sources) ? event.sources : [];
     for (const source of sources) {
@@ -1102,7 +1110,7 @@ export function parseNtvRaptor(payload: unknown, now = Date.now()): OtherStreamI
       let url: URL; try { url = new URL(String(entry.url || '')); } catch { continue; }
       if (url.protocol !== 'https:' || url.hostname !== 'taifood-blog.asia' || url.port || url.username || url.password || url.search || url.hash || !url.pathname.startsWith('/embed/')) continue;
       const slug = url.pathname.slice('/embed/'.length);
-      if (isLowResStream(slug) || isFormula1Text(`${slug} ${entry.source || ''}`)) continue;
+      if (isLowResStream(slug)) continue;
       const urls = buildNtvUrls(slug); if (!urls || seen.has(urls.embedUrl)) continue;
       seen.add(urls.embedUrl);
       const label = String(entry.source || '').trim().slice(0, 60);
@@ -1130,11 +1138,11 @@ export function parseMatchora(payload: unknown, now = Date.now()): OtherStreamIt
     const category = String(e.sport || '').trim().slice(0, 80), league = String(e.league || '').trim().slice(0, 80);
     const title = [e.home, e.away].map(x => String(x || '').trim()).filter(Boolean).join(' vs ').slice(0, 140);
     const kickoff = Number(e.kickoff) * 1000, eventId = String(e.id || '');
-    if (e.live !== true || e.finished === true || !title || !SODA_SPORTS.test(category) || isFormula1Text(`${title} ${category} ${league} ${eventId}`) || !Number.isFinite(kickoff) || kickoff <= 0 || kickoff > now) continue;
+    if (e.live !== true || e.finished === true || !title || !SODA_SPORTS.test(category) || !Number.isFinite(kickoff) || kickoff <= 0 || kickoff > now) continue;
     for (const rawChannel of Array.isArray(e.channels) ? e.channels : []) {
       if (!rawChannel || typeof rawChannel !== 'object') continue;
       const c = rawChannel as Record<string, unknown>, id = String(c.id || ''), name = String(c.name || '').trim().slice(0, 80);
-      if (c.dead === true || c.playing === false || isFormula1Text(`${name} ${id}`) || isLowResStream(String(c.quality || ''))) continue;
+      if (c.dead === true || c.playing === false || isLowResStream(String(c.quality || ''))) continue;
       const urls = buildMatchoraUrls(id), key = `${eventId}:${id}`;
       if (!urls || seen.has(key)) continue;
       seen.add(key);
@@ -1164,11 +1172,11 @@ export function parseEsportexStreams(payload:unknown,now=Date.now()):OtherStream
       if (!row || typeof row!=='object') continue;
       const event=row as Record<string,unknown>,title=String(event.tag||'').trim().slice(0,140),league=String(event.league||'').trim().slice(0,80),slug=String(event.slug||'').trim();
       const start=time(event.kickoff),end=time(event.endTime);
-      if (!title || !Number.isFinite(start) || !Number.isFinite(end) || end<=start || start>now || now>=end || isFormula1Text(`${title} ${league} ${slug}`) || !Array.isArray(event.iframes)) continue;
+      if (!title || !Number.isFinite(start) || !Number.isFinite(end) || end<=start || start>now || now>=end || !Array.isArray(event.iframes)) continue;
       for (const value of event.iframes.slice(0,50)) {
         if (!value || typeof value!=='object') continue;
         const frame=value as Record<string,unknown>, label=String(frame.server||'').trim().slice(0,70);
-        if (isLowResStream(label) || /^SD\d*(?:\s|\/|$)/i.test(label) || isFormula1Text(label) || typeof frame.url!=='string') continue;
+        if (isLowResStream(label) || /^SD\d*(?:\s|\/|$)/i.test(label) || typeof frame.url!=='string') continue;
         let u:URL; try { u=new URL(frame.url); } catch { continue; }
         if (u.protocol!=='https:' || !['streams.esportex.site','api.esportex.site'].includes(u.hostname) || u.username || u.password || u.port || u.pathname!=='/player' || u.search || !u.hash) continue;
         const id=`${u.hostname.startsWith('streams.')?'s':'a'}:${u.hash.slice(1)}`,urls=buildEsportexUrls(id);
@@ -1197,11 +1205,11 @@ export function parseEmbedse(payload: unknown, now=Date.now()): OtherStreamItem[
     if(!event || typeof event!=='object')continue;
     const e=event as Record<string,any>, title=String(e.title||'').trim().slice(0,140), category=String(e.sport||'Sports').trim().slice(0,80), league=String(e.league||'').trim().slice(0,80);
     const start=Number(e.start)*1000, end=Number(e.end)*1000;
-    if(!title || !Number.isFinite(start) || start>now || !Number.isFinite(end) || end<=now || isFormula1Text(`${title} ${category} ${league} ${e.id}`))continue;
+    if(!title || !Number.isFinite(start) || start>now || !Number.isFinite(end) || end<=now)continue;
     for(const stream of (Array.isArray(e.streams)?e.streams:[]).slice(0,20)) {
       const server=Number(stream?.server), id=`${e.id}-${server}`, urls=buildEmbedseUrls(id);
       if(!urls || !Number.isInteger(server) || seen.has(id))continue;
-      const label=String(stream?.name||'Stream').trim().slice(0,80); if(isFormula1Text(label))continue;
+      const label=String(stream?.name||'Stream').trim().slice(0,80);
       seen.add(id);out.push({key:`embedse:${id}`,provider:'embedse',id,title:`${title} · ${label}`,category,subtitle:[category,league,'EmbedSE',label].filter(Boolean).join(' · '),tag:`EmbedSE · ${label}`,viewers:0,alwaysLive:false,startAt:start,status:'live',...urls,color:pickStreamColor('embedse',category),teamLogos:streamTeamLogos(e.home_logo,e.away_logo),league:league||category});
     }
   }
@@ -1373,8 +1381,6 @@ export function parsePrivateCockpitParams(
   const category = String(params.get('cat') || '').trim().slice(0, 80) || 'Live Feed';
   const subtitle = String(params.get('sub') || '').trim().slice(0, 180) || `${category} · Live`;
   const alwaysLive = params.get('al') === '1';
-
-  if (provider === 'weelo' ? /^(?:f1|formula\s*1)$/i.test(category) : isFormula1Text(`${title} ${category} ${cleanId}`)) return null;
 
   return {
     provider,

@@ -40,7 +40,7 @@ import {
   RACINGLAP_ARCHIVE,
 } from '../src/lib/other-streams';
 
-describe('Other streams non-F1 filtering & private cockpit resolution', () => {
+describe('Other streams filtering & private cockpit resolution', () => {
   it('keeps safe provider artwork and rejects unsafe image URLs', () => {
     expect(safeStreamArtwork('javascript:alert(1)')).toBeUndefined();
     expect(safeStreamArtwork('http://example.com/p.jpg')).toBeUndefined();
@@ -59,22 +59,22 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(ppv[0].league).toBe('League');
   });
 
-  it('lists validated EmbedSE servers as separate event cards', () => {
+  it('lists validated EmbedSE servers as separate event cards including F1', () => {
     const now=1900000000000;
     const match={id:'Ab12Cd34',title:'Team A vs Team B',sport:'soccer',league:'Premier League',start:1899999900,end:1900003600,home_logo:'https://embedse.com/logos/a.webp',away_logo:'https://embedse.com/logos/b.webp',streams:[{id:'abc',server:1,name:'Alpha'},{id:'def',server:2,name:'Bravo'},{server:0,name:'Bad'}]};
     const cards=parseEmbedse({ok:true,matches:[match,{...match,id:'F1test',title:'Formula 1'}]},now);
-    expect(cards.map(x=>x.title)).toEqual(['Team A vs Team B · Alpha','Team A vs Team B · Bravo']);
+    expect(cards.map(x=>x.title)).toEqual(['Team A vs Team B · Alpha','Team A vs Team B · Bravo','Formula 1 · Alpha','Formula 1 · Bravo']);
     expect(cards[0].teamLogos).toHaveLength(2);
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(cards[1]),'https://site.example').search)?.embedUrl).toBe('https://embedse.com/m/Ab12Cd34/2');
     expect(buildEmbedseUrls('../../bad')).toBeNull();
     expect(parseEmbedse({ok:true,matches:[]},now)).toEqual([]);
   });
 
-  it('adds only live non-F1 Matchora sports channel players', () => {
+  it('adds live Matchora sports channel players including F1', () => {
     const now = 1900000000000;
     const base = {id:'event1', home:'Team A', away:'Team B', sport:'Football', league:'League', kickoff:1899999000, live:true, finished:false, channels:[{id:'12345',name:'Sports HD',playing:true,dead:false},{id:'12346',name:'F1',playing:true}]};
     const items = parseMatchora({events:[base, {...base,id:'future',kickoff:1900000001}, {...base,id:'f1',league:'Formula 1'}, {...base,id:'non-sport',sport:'Movies'}, {...base,id:'finished',finished:true}]},now);
-    expect(items).toHaveLength(1);
+    expect(items).toHaveLength(4);
     expect(items[0].embedUrl).toBe('https://matchora.st/embed/channel/12345');
     expect(items[0].fallbackUrl).toBe('https://matchora.pro/embed/channel/12345');
     expect(parsePrivateCockpitParams(buildPrivateCockpitHref(items[0]).split('?')[1])?.embedUrl).toBe(items[0].embedUrl);
@@ -138,7 +138,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       {id:'ppv-4',title:'Formula 1 Grand Prix',category:'Motorsport',live:true,sources:[{url:'https://taifood-blog.asia/embed/f1'}]},
       {id:'ppv-5',title:'Bad',category:'Football',live:true,sources:[{url:'https://evil.example/embed/test'}]},
     ]},now);
-    expect(items.map(i=>i.title)).toEqual(['NFL Network','Team A vs Team B','Cartoon Channel']);
+    expect(items.map(i=>i.title)).toEqual(['NFL Network','Team A vs Team B','Cartoon Channel','Formula 1 Grand Prix']);
     expect(items[0].alwaysLive).toBe(true);
     expect(items[1].status).toBe('scheduled');
     const resolved = parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[1]), 'https://www.freef1.online').search);
@@ -205,7 +205,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
         {ID:'ch4',Name:'Bad Sport',Streams:[{Name:'Bad',Iframe:`https://bintv-admin.pages.dev/?id=${encode('https://evil.example/abc')}`}]},
       ],
     });
-    expect(events.map(e => e.title)).toEqual(['Teams', 'Teams tomorrow', 'ESPN', 'Cartoon Network']);
+    expect(events.map(e => e.title)).toEqual(['Teams', 'Teams tomorrow', 'ESPN', 'Cartoon Network', 'Sky Sports F1']);
     expect(events[0].embedUrl).toBe(wrapper);
     expect(events[1].startAt).toBe(Date.parse('2026-11-15T18:00:00Z'));
     expect(events[2].alwaysLive).toBe(true);
@@ -230,12 +230,37 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       {url:'sky-f1', name:'Sky Sports F1', streams:[{name:'HD',url:'https://shoewiki.click/sky-123'}]},
     ]});
     const items = parseBintvStreams(catalogue);
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(3);
     expect(items[0].title).toBe('Sport Channel · HD');
     expect(items[1].embedUrl).toBe(`https://bintv-admin.pages.dev/?id=${btoa('https://shoewiki.click/bintv/rotated-1').replace(/=/g,'')}`);
     expect(items[0].artwork).toBe('https://cdn.example/channel.jpg');
     expect(items[0].embedUrl).toBe(`https://bintv-admin.pages.dev/?id=${btoa('https://ehgembxe.cfd/bintv/feed-123').replace(/=/g,'')}`);
+    expect(items[2].title).toBe('Sky Sports F1');
+    expect(items[2].embedUrl).toBe(`https://bintv-admin.pages.dev/?id=${btoa('https://shoewiki.click/bintv/sky-123').replace(/=/g,'')}`);
     expect(() => normalizeBintvChannels({})).toThrow();
+  });
+
+  it('includes all four Sky Sports F1 feeds from the BinTV match page including German', () => {
+    const catalogue = normalizeBintvChannels({channels:[
+      {url:'sky-sports-f1', name:'Sky Sports F1', streams:[
+        {name:'English', url:'https://prodigyliquise.ddns.net/f596f98r-6977'},
+        {name:'Italian', url:'https://prodigyliquise.ddns.net/t5mpn192-6504'},
+        {name:'German', url:'https://prodigyliquise.ddns.net/78hy66n6-8198'},
+        {name:'4K HEVC', url:'https://prodigyliquise.ddns.net/c89vxrvc-5087'},
+      ]},
+      {url:'dazn-f1', name:'DAZN F1', streams:[
+        {name:'TimStreams', url:'https://prodigyliquise.ddns.net/5rvazszz-6983'},
+      ]},
+    ]});
+    const items = parseBintvStreams(catalogue);
+    expect(items.map(i => i.title)).toEqual([
+      'Sky Sports F1 · English',
+      'Sky Sports F1 · Italian',
+      'Sky Sports F1 · German',
+      'Sky Sports F1 · 4K HEVC',
+      'DAZN F1',
+    ]);
+    expect(items.every(i => i.embedUrl.startsWith('https://bintv-admin.pages.dev/?id='))).toBe(true);
   });
 
   it('leaves out the 24/7 channels the provider no longer serves', () => {
@@ -251,7 +276,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   it('discovers BinTV event pages from the new feed without exposing raw sources', () => {
     const event={event_name:'Chelsea Vs Arsenal',Category:'Soccer',status:'LIVE',eventInfo:{teamA:'Chelsea',teamB:'Arsenal',teamAFlag:'https://img.example/a.png',teamBFlag:'https://img.example/b.png',event_logo:'http://img.example/league.png',eventName:'Premier League',startTime:'02/12/2026 03:30:00 PM'},streams:[{stream_url:'https://media.example/a.mpd'}]};
     const items=parseBintvEventPages({matches:[event,event,{...event,status:'FINISHED'},{...event,event_name:'Formula 1'}]}, Date.parse('2026-12-02T09:00:00Z'));
-    expect(items).toHaveLength(1); expect(items[0].embedUrl).toBe('https://bintvapp1.pages.dev/matches/chelsea-vs-arsenal/admin');
+    expect(items).toHaveLength(2); expect(items[0].embedUrl).toBe('https://bintvapp1.pages.dev/matches/chelsea-vs-arsenal/admin');
+    expect(items[1].embedUrl).toBe('https://bintvapp1.pages.dev/matches/formula-1/admin');
     expect(items[0].teamLogos).toEqual(['https://img.example/a.png','https://img.example/b.png']);
     expect(items[0].tournamentLogo).toBe('https://img.example/league.png');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://site.example').search)?.embedUrl).toBe(items[0].embedUrl);
@@ -270,7 +296,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       const parsed=parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(cards[i]),'https://site.example').search);
       expect(parsed?.id).toBe(`event-chelsea-vs-arsenal-20261202--src-${bintvPlayerKey(players[i].url)}`);
     }
-    expect(expandBintvEventCards({matches:[{...event,event_name:'Formula 1'}]},null,null,Date.parse('2026-12-02T09:00:00Z'))).toEqual([]);
+    expect(expandBintvEventCards({matches:[{...event,event_name:'Formula 1'}]},null,null,Date.parse('2026-12-02T09:00:00Z'))).toHaveLength(2);
   });
 
   it('resolves BinTV event links to the provider player, not the event landing page', () => {
@@ -349,7 +375,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       { id: 'past', title: 'Finished game', league_name: 'NFL', status: 'finished', date: 1794751200000 },
       { id: '../bad', title: 'Bad', league_name: 'NFL', status: 'live', date: 1794751200000 },
     ] }]);
-    expect(items.map(i => i.id)).toEqual(['espn-123', 'espn-456']);
+    expect(items.map(i => i.id)).toEqual(['espn-123', 'espn-456', 'f1-race']);
     expect(items[0].embedUrl).toBe('https://play.aurasportsplayer.cfd/event/espn-123');
     expect(items[0].status).toBe('live');
     expect(items[0].artwork).toBe('https://auracdn.pages.dev/espn-123.png');
@@ -382,7 +408,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       { id: 'offline', name: 'Offline channel', sport: 'Sports', live: false },
       { id: '../bad', name: 'Bad path', sport: 'Sports', live: true },
     ] });
-    expect(items.map(item => item.title)).toEqual(['TSN 4', 'Adult Swim', 'Movie channel']);
+    expect(items.map(item => item.title)).toEqual(['TSN 4', 'Adult Swim', 'Sky Sports F1', 'Movie channel']);
     expect(items[1].alwaysLive).toBe(true);
     expect(items[0].embedUrl).toBe('https://zlive.st/embed/TSN4');
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]), 'https://www.freef1.online').search)?.embedUrl).toBe(items[0].embedUrl);
@@ -418,7 +444,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       { url: 'secret', name: 'Premium only', genre: 1, time: '2026-11-15T10:00', streams: [{ url: 'https://example.com/player', vip: true }] },
       { url: '../admin', name: 'Invalid', genre: 1, time: '2026-11-15T10:00', streams: [{ url: 'https://example.com/player' }] },
     ] });
-    expect(parsed.map(item => item.id)).toEqual(['home-v-away', 'f2-race']);
+    expect(parsed.map(item => item.id)).toEqual(['home-v-away', 'f2-race', 'formula-1-race']);
     expect(parsed[0].startAt).toBe(Date.parse('2026-11-15T14:00:00Z'));
     expect(parseTimstreamsTime('2026-07-01T09:00')).toBe(Date.parse('2026-07-01T13:00:00Z'));
     expect(buildTimstreamsUrls('../admin')).toBeNull();
@@ -466,8 +492,8 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       { name: 'Waiting match', category: 'soccer', sources: [] },
     ] };
     const items = parseStreamfreeStreams(payload);
-    expect(items).toHaveLength(2);
-    expect(items.map(item => item.title)).toEqual(['Alavés vs England · Main', 'Alavés vs England · Alternate']);
+    expect(items).toHaveLength(3);
+    expect(items.map(item => item.title)).toEqual(['Alavés vs England · Main', 'Alavés vs England · Alternate', 'Formula 1 Grand Prix']);
     for (const item of items) {
       expect(item.provider).toBe('strmfree');
       expect(item.embedUrl).toMatch(/^https:\/\/(strmfree\.st|streamfree\.top)\/embed\//);
@@ -479,11 +505,11 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     }
     expect(buildStreamfreeUrls('soccer/match', 'evil.example')).toBeNull();
     expect(buildStreamfreeUrls('soccer/../admin')).toBeNull();
-    expect(buildStreamfreeUrls('racing/f1-race')).toBeNull();
+    expect(buildStreamfreeUrls('racing/f1-race')?.embedUrl).toBe('https://strmfree.st/embed/racing/f1-race');
     expect(parsePrivateCockpitParams('?s=4&id=soccer%2Fmatch&host=evil.example')).toBeNull();
   });
 
-  it('reads StreamFree catalogue iframe and live additional sources, keeping F1 out', () => {
+  it('reads StreamFree catalogue iframe and live additional sources, including F1', () => {
     const now=Date.parse('2026-11-07T12:00:00Z');
     const streams=[
       {name:'Real Madrid vs Sociedad', category:'soccer', league:'La Liga', match_timestamp:Math.floor(now/1000)-60, iframe:'https://strmfree.st/embed/soccer/real-madrid1080p', additional_sources:[{quality:'FHD',url:'https://strmfree.st/embed/soccer/real-madrid1080p2',live:true},{quality:'HD',url:'https://strmfree.st/embed/soccer/offline',live:false},{url:'https://evil.example/embed/soccer/no',live:true}]},
@@ -492,12 +518,13 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       {name:'Spoof',category:'soccer',iframe:'https://strmfree.st.evil.example/embed/soccer/test'},
     ];
     const items=parseStreamfreeStreams({streams},now);
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     expect(items[0].tag).toContain('Status unverified');
     expect(items[0].embedUrl).toBe('https://strmfree.st/embed/soccer/real-madrid1080p');
     expect(items[1].embedUrl).toBe('https://strmfree.st/embed/soccer/real-madrid1080p2');
     expect(items[2].status).toBe('scheduled');
-    expect(items.filter(isDirectoryLive)).toHaveLength(2);
+    expect(items[3].title).toBe('Sky Sports F1');
+    expect(items.filter(isDirectoryLive)).toHaveLength(3);
     expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://www.freef1.online').search)?.embedUrl).toBe(items[0].embedUrl);
   });
 
@@ -514,7 +541,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(result.items.find(item => item.provider === 'strmfree')?.embedUrl).toBe('https://strmfree.st/embed/tennis/final1080p');
   });
 
-  it('excludes Formula 1 channels from embdlol while keeping non-F1 sports and feeder series', () => {
+  it('identifies Formula 1 channels for embdlol while including all HD feeds in the directory', () => {
     expect(isEmbdlolF1Channel('f1friuhd')).toBe(true);
     expect(isEmbdlolF1Channel('f1mexicofullhd1')).toBe(true);
     expect(isEmbdlolF1Channel('F1 - Las Vegas - Race - Sky')).toBe(true);
@@ -539,13 +566,15 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     });
 
     expect(parsed.map((item) => item.id)).toEqual([
+      '11111111-2222-3333-4444-555555555555',
       '22222222-3333-4444-5555-666666666666',
       '33333333-4444-5555-6666-777777777777',
     ]);
-    expect(parsed[0]?.embedUrl).toBe(
+    expect(parsed[0]?.category).toBe('Motorsport');
+    expect(parsed[1]?.embedUrl).toBe(
       'https://realembeds.xyz/embed/22222222-3333-4444-5555-666666666666',
     );
-    expect(parsed[0]?.fallbackUrl).toBe(
+    expect(parsed[1]?.fallbackUrl).toBe(
       'https://embdlol.st/embed/22222222-3333-4444-5555-666666666666',
     );
   });
@@ -558,15 +587,17 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parsed.map(item => streamCategory(item.category,item.title))).toEqual(['Sports','Sports','Motorsport','Motorsport']);
   });
 
-  it('formats current EMB channel keys without merging feeds or exposing F1 feeds', () => {
+  it('formats current EMB channel keys without merging feeds, including F1 feeds', () => {
     const names = ['tnt2', 'mgpthree', 'mgpes', 'mgpde', 'skyitevent1', 'Supercars 506', 'Supercars UHD', 'Everton vs Liverpool', 'SkyF1', 'DEUF1'];
     const parsed = parseEmbdlolStruct({ channels: names.map((channelname, i) => ({ id: `channel-${i}`, channelname })) });
     expect(parsed.map(item => item.title)).toEqual([
       'TNT 2', 'MotoGP · Feed 3', 'MotoGP · Spanish', 'MotoGP · German',
       'Sky Italy · Event 1', 'Supercars 506', 'Supercars UHD', 'Everton vs Liverpool',
+      'Sky Sports F1', 'Sky F1 · German',
     ]);
     expect(parsed.slice(1, 4).map(item => item.category)).toEqual(['Motorsport', 'Motorsport', 'Motorsport']);
     expect(parsed.slice(5, 7).map(item => item.category)).toEqual(['Motorsport', 'Motorsport']);
+    expect(parsed.slice(8, 10).map(item => item.category)).toEqual(['Motorsport', 'Motorsport']);
     expect(parsed[6]?.tag).toBe('4K UHD');
     expect(new Set(parsed.map(item => item.key)).size).toBe(parsed.length);
     expect(parsed[2]?.embedUrl).toBe('https://realembeds.xyz/embed/channel-2');
@@ -574,7 +605,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(parseEmbdlolStruct({ channels: [{ id: 'feed-123', channelname: 'MGP_ES' }] })[0]?.title).toBe('MotoGP · Spanish');
   });
 
-  it('returns only live non-F1 HD PPV streams and expands distinct HD substreams', () => {
+  it('returns only live HD PPV streams including F1 and expands distinct HD substreams', () => {
     const nowSec = 1_794_236_700;
     const parsed = parsePpvStreams(
       {
@@ -657,6 +688,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     );
 
     expect(parsed.map((item) => item.id)).toEqual([
+      'f1/2026/vegas/sky',
       'nfl/2026-11-09/buf-min',
       'nfl/2026-11-09/buf-min/skycast',
       'nfl-network',
@@ -669,7 +701,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
     expect(liveGame.embedUrl).toBe('https://taifood-blog.asia/embed/nfl/2026-11-09/buf-min');
   });
 
-  it('returns live non-F1 Weelo streams, including F1 shows', () => {
+  it('returns live Weelo streams including F1 and F1 shows', () => {
     const parsed = parseWeeloEvents(
       {
         events: [
@@ -718,14 +750,15 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       },
     );
 
-    expect(parsed.map((item) => item.id)).toEqual(['showstream12', 'f2worldfeed99', 'f2espfeed8888']);
-    expect(parsed[1]?.embedUrl).toBe(
+    expect(parsed.map((item) => item.id)).toEqual(['f1stream1234', 'showstream12', 'f2worldfeed99', 'f2espfeed8888']);
+    expect(parsed[0]?.category).toBe('Formula 1');
+    expect(parsed[2]?.embedUrl).toBe(
       'https://weellz.live/beta?stream=f2worldfeed99',
     );
-    expect(parsed[1]?.fallbackUrl).toBe('https://weellz.live/beta?stream=f2worldfeed99');
+    expect(parsed[2]?.fallbackUrl).toBe('https://weellz.live/beta?stream=f2worldfeed99');
   });
 
-  it('round-trips private cockpit URLs safely and blocks F1 or untrusted hosts', () => {
+  it('round-trips private cockpit URLs safely including F1 and blocks untrusted hosts', () => {
     const [sample] = parsePpvStreams(
       {
         timestamp: 1_794_236_700,
@@ -764,7 +797,7 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
       'https://taifood-blog.asia/embed/247-willow',
     );
 
-    expect(parsePrivateCockpitParams('s=2&id=f1/2026/vegas/sky&title=Formula+1')).toBeNull();
+    expect(parsePrivateCockpitParams('s=2&id=f1/2026/vegas/sky&title=Formula+1')?.embedUrl).toBe('https://taifood-blog.asia/embed/f1/2026/vegas/sky');
     expect(parsePrivateCockpitParams('s=2&id=247-willow&host=http://localhost:3000')).toBeNull();
     expect(parsePrivateCockpitParams('s=unknown&id=abc12345')).toBeNull();
     expect(isFormula1Text('Formula 2 Feature Race')).toBe(false);
@@ -813,10 +846,10 @@ describe('Other streams non-F1 filtering & private cockpit resolution', () => {
   });
 });
 
-it('discovers live RacingLap non-F1 series and shows, preserves player URL and excludes upcoming/F1', () => {
+it('discovers live RacingLap series and shows including F1, preserves player URL and excludes upcoming', () => {
   const event=(key:string, name:string, state='live')=>({id:key,series:{key,name},session:key==='show'?'F1 Pre-Race Show':'Race',weekend:'Las Vegas',state,channels:[{name:'World Feed',language:'en',embed:'https://weellz.live/beta?stream=abcdef123'}]});
   const result=parseRacingLapOther({api:'racinglap',version:1,events:[event('f1','Formula 1'),event('f2','Formula 2'),event('f1a','F1 Academy'),event('show','Show'),event('indycar','IndyCar','upcoming'),{...event('evil','Other'),channels:[{name:'bad',embed:'https://weellz.live.evil.test/beta?stream=abcd'}]}]});
-  expect(result.map(i=>i.category)).toEqual(['Formula 2','F1 Academy','Shows']);
+  expect(result.map(i=>i.category)).toEqual(['Formula 1','Formula 2','F1 Academy','Shows']);
   expect(result.every(i=>i.embedUrl==='https://weellz.live/beta?stream=abcdef123')).toBe(true);
   for (const item of result) expect(parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(item),'https://example.test').search)?.embedUrl).toBe(item.embedUrl);
   expect(()=>parseRacingLapOther({events:[]})).toThrow();

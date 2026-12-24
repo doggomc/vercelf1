@@ -3,9 +3,9 @@ import {parseEsportexStreams,buildEsportexUrls,buildPrivateCockpitHref,parsePriv
 const now=Date.parse('2026-11-25T18:00:00Z');
 const event=(extra:Record<string,unknown>={})=>({slug:'football-test',tag:'Team A vs Team B',league:'Football',kickoff:'2026-11-26 00:00',endTime:'2026-11-26 03:00',iframes:[{server:'FHD/iOS',url:'https://streams.esportex.site/player#cHB2LzMyODIz'},{server:'SD/iOS',url:'https://streams.esportex.site/player#cHB2LzMyODI0'}],...extra});
 describe('EmbedSportex',()=>{
- it('uses the WIB schedule, only live non-F1 events and direct players, preserving fragments',()=>{
+ it('uses the WIB schedule, only live events including F1 and direct players, preserving fragments',()=>{
   const data={success:true,football:[event(),event({slug:'future',kickoff:'2026-11-26 03:00'}),event({slug:'ended',kickoff:'2026-11-25 20:00',endTime:'2026-11-25 23:00'}),event({slug:'f1',tag:'Qatar Grand Prix',league:'Formula 1'})]};
-  const items=parseEsportexStreams(data,now);expect(items).toHaveLength(1);expect(items[0].embedUrl).toBe('https://streams.esportex.site/player#cHB2LzMyODIz');expect(items[0].startAt).toBe(Date.parse('2026-11-25T17:00:00Z'));
+  const items=parseEsportexStreams(data,now);expect(items).toHaveLength(2);expect(items[0].embedUrl).toBe('https://streams.esportex.site/player#cHB2LzMyODIz');expect(items[0].startAt).toBe(Date.parse('2026-11-25T17:00:00Z'));expect(items[1].title).toContain('Qatar Grand Prix');
   const resolved=parsePrivateCockpitParams(new URL(buildPrivateCockpitHref(items[0]),'https://freef1.test').search);expect(resolved?.provider).toBe('esportex');expect(resolved?.embedUrl).toBe(items[0].embedUrl);
  });
  it('rejects spoofed players, additional parameters, unsafe ids and invalid responses',()=>{

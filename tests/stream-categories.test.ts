@@ -17,6 +17,9 @@ describe('stream categories', () => {
     expect(streamCategory('Sports', 'Sky Sports Racing')).toBe('Sports');
     expect(streamCategory('Sports', 'Sky Moto · Italy')).toBe('Motorsport');
     expect(streamCategory('Sports', 'DAZN ES MotoGP')).toBe('Motorsport');
+    expect(streamCategory('24/7 Channels', 'Sky Sports F1 · English')).toBe('Motorsport');
+    expect(streamCategory('24/7 Channels', 'DAZN F1')).toBe('Motorsport');
+    expect(streamCategory('Formula 1', 'Qualifying')).toBe('Motorsport');
   });
 });
 
